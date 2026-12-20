@@ -184,3 +184,25 @@ body { background: #0d1526; }
   box-shadow: 0 5px 0 #16223f; }
 #controls button:active, #moves button:active { transform: translateY(3px); }
 #overlay[hidden] { display: none; }
+
+/* Bluetooth対戦（v1.8） */
+.bt-entry { width:100%; margin-bottom:8px; padding:11px 4px; font-size:clamp(14px,4.2vw,17px);
+  background:linear-gradient(180deg,#2f9bff,#1668d8); box-shadow:0 4px 0 #0d438c; white-space:nowrap; }
+#btLobby { position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
+  background:rgba(3,8,28,.72); padding:6px; z-index:6; }
+#btLobby[hidden] { display:none; }
+#btLobby .card { overflow:hidden; }
+#btLobby h2 { font-size:clamp(22px,6vw,28px); white-space:nowrap; }
+#btStatus { font-size:14px; min-height:2.6em; }
+.bt-list { display:flex; flex-direction:column; gap:6px; overflow-y:auto; min-height:0; margin-bottom:8px; }
+.bt-list:empty { margin-bottom:0; }
+.bt-list button { min-height:46px; padding:9px 10px; font-size:15px; text-align:left; white-space:normal; }
+.bt-head { margin:0 0 4px; font-weight:bold; color:#ffb020; font-size:14px; }
+.bt-players { list-style:none; padding:0; margin:0 0 8px; text-align:left; font-size:15px; line-height:1.7; overflow:visible; }
+#btnBtStart { width:100%; padding:12px; margin-bottom:8px; font-size:19px;
+  background:linear-gradient(180deg,#ff9a1f,#f2760a); box-shadow:0 5px 0 #a34e02; }
+#btnBtClose { margin-bottom:0; }
+
+/* 長い名前でもバナーがはみ出さない */
+#message { max-width:96%; white-space:normal; line-height:1.25; }
+#scoreCpu { white-space:normal; line-height:1.2; text-align:left; }

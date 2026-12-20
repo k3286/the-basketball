@@ -15,8 +15,8 @@ BUNDLETOOL="$HOME/tools/dl/bundletool-all-1.17.2.jar"
 PROJ="$HOME/workspace/the-basketball-android"
 SRC="$PROJ/app/src/main"
 WORK="$PROJ/build-work"
-VERSION_CODE=8
-VERSION_NAME="1.7"
+VERSION_CODE=9
+VERSION_NAME="1.8"
 OUT_APK="$PROJ/the-basketball-v${VERSION_CODE}.apk"
 OUT_AAB="$PROJ/the-basketball-v${VERSION_CODE}.aab"
 
@@ -47,7 +47,8 @@ java -cp "$HOME/tools/gradle-8.9/lib/kotlin-compiler-embeddable-1.9.23.jar:$APKB
   org.jetbrains.kotlin.cli.jvm.K2JVMCompiler \
   -cp "$ANDROID_JAR:$APKBUILD/kotlin-stdlib-real.jar:$WORK/rclasses.jar" \
   -d "$WORK/ktclasses.jar" \
-  "$SRC/java/jp/k3286/thebasketball/MainActivity.kt"
+  "$SRC/java/jp/k3286/thebasketball/MainActivity.kt" \
+  "$SRC/java/jp/k3286/thebasketball/BluetoothLink.kt"
 
 # 4. d8（--min-api 26 必須）
 "$BT/d8" --min-api 26 --lib "$ANDROID_JAR" --output "$WORK/dex" \
@@ -95,7 +96,7 @@ unzip -lv "$OUT_APK" | grep -E "resources.arsc|classes.*dex"
 "$BT/zipalign" -c -v 4 "$OUT_APK" > "$WORK/zipalign.txt"; tail -n 2 "$WORK/zipalign.txt"
 "$BT/apksigner" verify --verbose "$OUT_APK" > "$WORK/apksigner.txt"; head -n 5 "$WORK/apksigner.txt"
 # ブリッジが dex に入っているか（APP_DEV_CHECKS 教訓）
-for s in AndroidLink AndroidUpdate; do
+for s in AndroidLink AndroidUpdate AndroidBt; do
   if grep -a -q "$s" "$WORK"/dex/classes*.dex; then
     echo "dex contains: $s"
   else

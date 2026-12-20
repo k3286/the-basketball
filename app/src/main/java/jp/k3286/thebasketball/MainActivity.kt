@@ -12,6 +12,7 @@ import android.webkit.WebChromeClient
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.Toast
+import org.json.JSONObject
 
 /**
  * ザ・バスケ（1on1 バスケットボールゲーム）
@@ -21,11 +22,13 @@ import android.widget.Toast
  * 外部リンク（フィードバック）と更新案内（Playページ）だけを
  * ブリッジで Android 側へ委ねます。更新確認は JS 側が
  * GitHub Pages の version.json を取得して行います（他アプリと同じ方式）。
+ * Bluetooth対戦の接続は BluetoothLink が担い、判定はホスト側JSが行います。
  * 広告はまだ入れていません（配置は後で決めます）。
  */
 class MainActivity : Activity() {
 
     private lateinit var webView: WebView
+    private lateinit var bluetooth: BluetoothLink
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -81,7 +84,35 @@ class MainActivity : Activity() {
         }
         webView.addJavascriptInterface(LinkBridge(this), "AndroidLink")
         webView.addJavascriptInterface(UpdateBridge(this), "AndroidUpdate")
+        bluetooth = BluetoothLink(this) { type, data -> emitToJs(type, data) }
+        webView.addJavascriptInterface(BluetoothBridge(bluetooth), "AndroidBt")
         webView.loadUrl("file:///android_asset/app/index.html")
+    }
+
+    override fun onRequestPermissionsResult(
+        requestCode: Int, permissions: Array<out String>, grantResults: IntArray
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == BluetoothLink.REQUEST_CODE) {
+            val granted = grantResults.isNotEmpty() && grantResults.all {
+                it == android.content.pm.PackageManager.PERMISSION_GRANTED
+            }
+            bluetooth.onPermissionResult(granted)
+        }
+    }
+
+    override fun onDestroy() {
+        if (::bluetooth.isInitialized) bluetooth.close()
+        super.onDestroy()
+    }
+
+    /** Bluetooth側の通知を JS の window.__btEvent(type, json) へ渡す */
+    private fun emitToJs(type: String, data: JSONObject) {
+        runOnUiThread {
+            val script = "window.__btEvent && window.__btEvent(" +
+                JSONObject.quote(type) + "," + JSONObject.quote(data.toString()) + ")"
+            webView.evaluateJavascript(script, null)
+        }
     }
 
     @Deprecated("Deprecated in Java")
@@ -112,6 +143,19 @@ class MainActivity : Activity() {
                 showError = false
             )
         }
+    }
+
+    /**
+     * JavaScript 側の window.AndroidBt.* から呼ばれる Bluetooth対戦のブリッジ。
+     * 部屋を作る／探す／つなぐ／送る／切るだけを担い、判定はJS側です。
+     */
+    class BluetoothBridge(private val link: BluetoothLink) {
+        @JavascriptInterface fun host() = link.host()
+        @JavascriptInterface fun scan() = link.scan()
+        @JavascriptInterface fun connect(address: String) = link.connect(address)
+        @JavascriptInterface fun send(line: String) = link.send(line)
+        @JavascriptInterface fun sendTo(peer: Int, line: String) = link.sendTo(peer, line)
+        @JavascriptInterface fun close() = link.close()
     }
 
     private fun openExternal(url: String, showError: Boolean) {

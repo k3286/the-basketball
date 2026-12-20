@@ -1,13 +1,16 @@
 # ザ・バスケ
 
 バスケットボール1on1ゲームアプリ。選手を指で動かしてCPUと対戦します。
+近くのスマホ同士のBluetooth対戦（2〜3人）もできます。
 
 - パッケージ名: `jp.k3286.thebasketball`
-- 現在のバージョン: 1.7（versionCode 8）
+- 現在のバージョン: 1.8（versionCode 9）
 - 構成: 単一Activity + WebView（既存アプリと同じ方式）。ゲーム本体は
   `app/src/main/assets/app/` のHTML/CSS/JS
 - 広告: まだ入れていません（配置は後で決めます）
-- Bluetooth対戦: まだ入れていません（まず1人用CPU対戦）
+- Bluetooth対戦: 近くの端末2〜3台で対戦（オフェンス1人・ディフェンス最大2人）。
+  接続は `BluetoothLink.kt`（RFCOMM）、試合の判定はホスト側JS。
+  Bluetoothの許可がなくても1人プレイはそのまま遊べます
 
 ## 遊び方
 
@@ -24,6 +27,11 @@
   合わせて、「スティール」は近づいてボールを狙います
 - 得点・ミス・ブロック・スティールで攻守が交代します
 - 14秒ショットクロック、11点先取。難易度は やさしい／ふつう／つよい
+- Bluetooth対戦: 開始画面の「Bluetooth対戦（2〜3人）」から、1台が
+  「部屋を作る」、他の人は「部屋に参加する」でそのスマホを選びます。
+  集まったらホストが「対戦を始める」を押します。得点した人が次も
+  オフェンス、ブロックやスティールで止めた人が次のオフェンス、
+  ミスや時間切れは次の順番の人がオフェンスになります
 - 遊び方・設定画面からフィードバックを送れます
 - 起動時に更新を確認し、新しい版があれば画面上部に知らせます
   （「Playで更新」でPlayのページへ。×で閉じるとその版は再表示しません）
@@ -47,7 +55,11 @@ Gradleは使わず手動ビルド（`~/TOOLS.md` 参照）。
 
 ```sh
 cd ~/workspace/.render-tools && node the-basketball/test_the_basketball.mjs
+cd ~/workspace/.render-tools && node the-basketball/test_the_basketball_bluetooth.mjs
 ```
+
+Bluetooth対戦のテストは通信をモックしたもので、実機2〜3台での
+接続確認は別途必要です。
 
 スマホ幅360pxとタブレット幅820pxの両方で確認します。
 
@@ -59,7 +71,7 @@ cd ~/workspace/.render-tools && node the-basketball/test_the_basketball.mjs
 自分の versionCode より新しい版があれば知らせます。
 
 - `docs/version.json` は **Playで公開されてから** 上げます（先に上げない）。
-  例：v1.7（versionCode 8）を内部テスト／本番に公開したら、
-  `{"versionCode":8,"versionName":"1.7"}` に書き換えてpushします。
+  例：v1.8（versionCode 9）を内部テスト／本番に公開したら、
+  `{"versionCode":9,"versionName":"1.8"}` に書き換えてpushします。
 - GitHub Pages はリポジトリの Settings → Pages で
   「Deploy from a branch / main / /docs」を選ぶと有効になります。
