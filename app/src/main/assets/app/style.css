@@ -81,7 +81,7 @@ body {
   padding-left: 1.2em; margin: 0 0 10px;
   overflow-y: auto; min-height: 0;
 }
-.diff { display: flex; gap: 8px; justify-content: center; margin-bottom: 10px; }
+.diff, .goal { display: flex; gap: 8px; justify-content: center; margin-bottom: 10px; }
 button {
   font-family: inherit; font-size: 17px; font-weight: bold; border: none;
   border-radius: 16px; padding: 12px 14px; background: #13265a; color: #fff;
@@ -91,8 +91,8 @@ button:active { transform: scale(.97); }
 button:disabled { opacity: .38; }
 button .bl { display: block; line-height: 1.2; }
 button small { display: block; font-size: 11px; font-weight: normal; opacity: .85; margin-top: 2px; }
-.diff button { min-height: 46px; padding: 10px 8px; font-size: clamp(14px, 4vw, 17px); white-space: nowrap; }
-.diff button.sel { background: #2196f3; }
+.diff button, .goal button { flex: 1; min-height: 46px; padding: 10px 8px; font-size: clamp(14px, 4vw, 17px); white-space: nowrap; }
+.diff button.sel, .goal button.sel { background: #2196f3; }
 .primary { background: #1e88e5; color: #fff; }
 /* 開始画面の2ボタンは横並び（試合開始を目立たせる） */
 .menu-btns { display: flex; gap: 10px; margin-bottom: 8px; }
@@ -139,8 +139,8 @@ button small { display: block; font-size: 11px; font-weight: normal; opacity: .8
   .card h1 { font-size: 27px; }
   .sub { margin-bottom: 4px; font-size: 14px; }
   .how { font-size: 13.5px; line-height: 1.35; margin-bottom: 7px; }
-  .diff { margin-bottom: 7px; }
-  .diff button { min-height: 42px; padding: 8px 12px; font-size: 15px; }
+  .diff, .goal { margin-bottom: 7px; }
+  .diff button, .goal button { min-height: 42px; padding: 8px 12px; font-size: 15px; }
   .menu-btns { margin-bottom: 5px; }
   #btnStart { font-size: 19px; padding: 9px 4px; min-height: 46px; }
   #btnHelp { font-size: 14.5px; padding: 9px 2px; min-height: 46px; }
@@ -169,7 +169,7 @@ body { background: #0d1526; }
 .team { background: #16233f; border-color: #26365c; }
 .team.offense { border-color: #ffb020; box-shadow: 0 0 0 1px #ffb020 inset; }
 .mid { background: #0a0f1e; border-color: #26365c; }
-.diff button.sel { background: #ffb020; border-color: #ffb020; color: #231600; }
+.diff button.sel, .goal button.sel { background: #ffb020; border-color: #ffb020; color: #231600; }
 #moves button { background: linear-gradient(180deg,#2a3f6e,#1a2a4d);
   border: 1px solid rgba(255,176,32,.55); box-shadow: 0 4px 0 #101c36; }
 #moves button small { color: #ffb020; font-weight: 700; opacity: 1; }

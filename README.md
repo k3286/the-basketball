@@ -4,7 +4,7 @@
 近くのスマホ同士のBluetooth対戦（2〜3人）もできます。
 
 - パッケージ名: `jp.k3286.thebasketball`
-- 現在のバージョン: 2.0（versionCode 11）
+- 現在のバージョン: 2.1（versionCode 12）
 - 構成: 単一Activity + WebView（既存アプリと同じ方式）。ゲーム本体は
   `app/src/main/assets/app/` のHTML/CSS/JS
 - 広告: Google AdMob のバナー広告を、開始画面と試合終了画面の下部に
@@ -18,7 +18,8 @@
   接続は `BluetoothLink.kt`（RFCOMM）、試合の判定はホスト側JS。
   Bluetoothの許可がなくても1人プレイはそのまま遊べます
 - BGM: 試合中のみ再生（開始画面では鳴りません）。通常はファンク、
-  どちらかが10点（リーチ）で運命風オーケストラ、10対10で合唱＋
+  どちらかが先取まであと1点（リーチ）で運命風オーケストラ、
+  両者リーチで合唱＋
   激しいドラムにクロスフェードで切り替わります。音源は
   `app/src/main/assets/app/bgm/` に同梱（自作シンセサイズ、
   生成スクリプトは `bgm-samples/`）。「音 OFF」で効果音と一緒に
@@ -39,13 +40,17 @@
 - 守備: 選手は手を広げて守ります。「ブロック」は相手のシュートに
   合わせて、「スティール」は近づいてボールを狙います
 - 得点・ミス・ブロック・スティールで攻守が交代します
-- 14秒ショットクロック、11点先取。難易度は やさしい／ふつう／つよい
+- 14秒ショットクロック。先取点数は開始画面で5点・7点・11点から
+  選べます（初期値11点、選択は保存して次回も覚えます）。
+  難易度は やさしい／ふつう／つよい
 - Bluetooth対戦: 開始画面の「Bluetooth対戦（2〜3人）」から、1台が
   「部屋を作る」、他の人は「部屋に参加する」でそのスマホを選びます。
-  集まったらホストが「対戦を始める」を押します。得点した人が次も
+  集まったらホストが「対戦を始める」を押します。先取点数は
+  部屋を出した人（ホスト）の点数設定で試合し、ゲスト側にも
+  設定が伝わって「○点先取」表示も合います。得点した人が次も
   オフェンス、ブロックやスティールで止めた人が次のオフェンス、
   ミスや時間切れは次の順番の人がオフェンスになります
-- BGMはスコアで切り替わります（通常／リーチ／10対10）。
+- BGMはスコアで切り替わります（通常／リーチ＝先取まであと1点／両者リーチ）。
   「音 OFF」で効果音と一緒に止まります
 - 遊び方・設定画面からフィードバックを送れます（他アプリと同じ
   フィードバックフォームが開きます）。プライバシーポリシーも
@@ -78,6 +83,7 @@ cd ~/workspace/.render-tools && node the-basketball/test_the_basketball.mjs
 cd ~/workspace/.render-tools && node the-basketball/test_the_basketball_bluetooth.mjs
 cd ~/workspace/.render-tools && node the-basketball/test_the_basketball_bgm.mjs
 cd ~/workspace/.render-tools && node the-basketball/test_the_basketball_ads.mjs
+cd ~/workspace/.render-tools && node the-basketball/test_the_basketball_goal.mjs
 ```
 
 Bluetooth対戦のテストは通信をモックしたもので、実機2〜3台での
@@ -93,7 +99,7 @@ Bluetooth対戦のテストは通信をモックしたもので、実機2〜3台
 自分の versionCode より新しい版があれば知らせます。
 
 - `docs/version.json` は **Playで公開されてから** 上げます（先に上げない）。
-  例：v2.0（versionCode 11）を内部テスト／本番に公開したら、
-  `{"versionCode":11,"versionName":"2.0"}` に書き換えてpushします。
+  例：v2.1（versionCode 12）を内部テスト／本番に公開したら、
+  `{"versionCode":12,"versionName":"2.1"}` に書き換えてpushします。
 - GitHub Pages はリポジトリの Settings → Pages で
   「Deploy from a branch / main / /docs」を選ぶと有効になります。

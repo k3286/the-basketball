@@ -4,8 +4,8 @@
    論理コート 420x600、ジョイスティック式ドラッグ、check/dead の攻守交代、
    パーティクル・ポーズ描画まで試作と同じ。Android版の追加は
    遊び方・設定／フィードバック／更新のお知らせ／広告表示判定。 */
-const APP_VERSION = '2.0';
-const APP_VERSION_CODE = 11;
+const APP_VERSION = '2.1';
+const APP_VERSION_CODE = 12;
 
 
 var cv=document.getElementById('court'), ctx=cv.getContext('2d');
@@ -13,7 +13,40 @@ var stage=document.getElementById('stage');
 var W=420,H=600;                       // logical court size
 var RIM={x:210,y:112};
 var COURT={x:22,y:30,w:376,h:544};
-var GOAL=11, CLOCK=14;
+var CLOCK=14;
+/* 点数設定（v2.1）: 先取点数を5/7/11点から選択（初期値11、保存して次回も覚える）。
+   GOALは「今の試合の先取点数」。1人プレイとホストは自分の設定、
+   Bluetooth対戦のゲストは部屋を出した人（ホスト）の設定を使う
+   （ゲスト自身の設定は上書きしない）。 */
+var GOAL_OPTIONS=[5,7,11];
+var GOAL_KEY='the-basketball-goal';
+function validGoal(v){ v=parseInt(v,10); return GOAL_OPTIONS.indexOf(v)>=0?v:null; }
+var goalSetting=11;
+try{ goalSetting=validGoal(localStorage.getItem(GOAL_KEY))||11; }catch(e){ /* 保存できない環境では初期値 */ }
+var GOAL=goalSetting;
+function syncGoalUI(){
+  var t=document.getElementById('targetText');
+  if(t) t.textContent=GOAL+'点先取';
+  var bt=document.getElementById('btGoalText');
+  if(bt) bt.textContent='オフェンス1人・ディフェンス最大2人／'+GOAL+'点先取'+
+    (MP.active&&MP.role==='guest'?'（ホストの設定）':'');
+  document.querySelectorAll('.goal button').forEach(function(b){
+    var sel=parseInt(b.getAttribute('data-goal'),10)===goalSetting;
+    b.setAttribute('aria-pressed',sel?'true':'false');
+    b.classList.toggle('sel',sel);
+  });
+}
+function setGoalSetting(v){
+  var g=validGoal(v); if(!g) return;
+  goalSetting=g;
+  try{ localStorage.setItem(GOAL_KEY,String(g)); }catch(e){ /* ignore */ }
+  if(!MP.active||MP.role==='host') GOAL=g;
+  syncGoalUI();
+}
+function applyHostGoal(v){
+  var g=validGoal(v); if(!g) return;
+  GOAL=g; syncGoalUI();
+}
 
 var DIFF={
   easy:  {cpuSpeed:150, defSpeed:168, block:0.45, steal:0.30, shot:0.82, react:0.30, label:'やさしい'},
@@ -93,14 +126,14 @@ var SFX={
 };
 
 /* ---------- BGM（v1.9） ----------
-   通常はファンク、どちらかが10点（リーチ）で運命風オーケストラ、
-   10対10で合唱＋激しいドラム。切り替えはクロスフェード。
+   通常はファンク、どちらかが先取まであと1点（リーチ）で運命風オーケストラ、
+   両者リーチで合唱＋激しいドラム。切り替えはクロスフェード。
    開始画面では鳴らさず、試合中だけ。音OFF・一時停止・試合終了で止まる。
    Bluetooth対戦でも各端末が自分のスコア表示から判定して鳴らす（同期不要）。 */
 var BGM_TRACKS=[
   {src:'bgm/bgm-normal.mp3', vol:0.30},  // 通常
-  {src:'bgm/bgm-reach.mp3',  vol:0.34},  // リーチ（どちらか10点）
-  {src:'bgm/bgm-final.mp3',  vol:0.38}   // 10対10
+  {src:'bgm/bgm-reach.mp3',  vol:0.34},  // リーチ（先取まであと1点）
+  {src:'bgm/bgm-final.mp3',  vol:0.38}   // 両者リーチ
 ];
 var bgm={els:[], current:-1, desired:-1};
 function bgmLevelForScores(scores){
@@ -1269,18 +1302,23 @@ function refreshButtons(force){
 }
 
 /* ---------- controls / menu ---------- */
-document.querySelectorAll('.diff button').forEach(function(b){
-  b.addEventListener('click',function(){
-    diffKey=b.getAttribute('data-diff');
-    document.querySelectorAll('.diff button').forEach(function(x){
-      x.setAttribute('aria-pressed',x===b?'true':'false');
-      x.classList.toggle('sel',x===b);
+function bindChoiceGroup(selector,onPick){
+  document.querySelectorAll(selector+' button').forEach(function(b){
+    b.addEventListener('click',function(){
+      onPick(b);
+      document.querySelectorAll(selector+' button').forEach(function(x){
+        x.setAttribute('aria-pressed',x===b?'true':'false');
+        x.classList.toggle('sel',x===b);
+      });
     });
   });
-});
+}
+bindChoiceGroup('.diff',function(b){ diffKey=b.getAttribute('data-diff'); });
+bindChoiceGroup('.goal',function(b){ setGoalSetting(b.getAttribute('data-goal')); });
 function startMatch(){
   audio();
   if(MP.active){ mpRestartRequest(); return; }
+  GOAL=goalSetting; syncGoalUI();
   G=newGame(); G.started=true;
   particles=[];
   document.getElementById('overlay').hidden=true;
@@ -1314,6 +1352,7 @@ document.getElementById('btnSound').addEventListener('click',function(){
 /* ---------- main loop ---------- */
 resetPositions();
 resize();
+syncGoalUI();
 syncHUD();
 var last=performance.now();
 function frame(now){
@@ -1407,7 +1446,7 @@ window.addEventListener('load', () => { setTimeout(checkForUpdate, 1500); });
 window.__theBasketball = {
   state: () => ({
     mode: G.paused ? 'pause' : G.mode, possession: G.poss, score: { ...G.score },
-    clock: Math.round(G.clock), diff: diffKey,
+    clock: Math.round(G.clock), diff: diffKey, goal: GOAL, goalSetting: goalSetting,
     you: { x: Math.round(you.x / W * 100), y: Math.round(you.y / H * 100),
            arms: you.pose === 'defense' ? 1 : 0.3 },
     cpu: { x: Math.round(cpu.x / W * 100), y: Math.round(cpu.y / H * 100),
@@ -1426,6 +1465,8 @@ window.__theBasketball = {
   setPlayer: (x, y) => { you.x = x / 100 * W; you.y = y / 100 * H; },
   setCpu: (x, y) => { cpu.x = x / 100 * W; cpu.y = y / 100 * H; },
   setScore: (y, c) => { G.score = { you: y, cpu: c }; syncHUD(); },
+  setGoal: v => setGoalSetting(v),
+  checkWin: () => checkWin(),
   dribble: type => doDribbleMove(true, moveKey(type)),
   resetCooldowns: () => { you.moveCool = 0; you.chain = 0; you.chainT = 0;
                           cpu.fallen = 0; cpu.pose = 'defense'; },
@@ -1962,7 +2003,7 @@ function mpSendState(force){
   if(MP.role!=='host') return;
   mpSend({t:'state',mode:MP.mode,poss:MP.poss,scores:MP.scores,
     clock:Math.round(MP.clock*10)/10,paused:MP.paused,winner:MP.winner,
-    big:MP.bigT>0?MP.big:'',names:MP.names,count:MP.count,
+    big:MP.bigT>0?MP.big:'',names:MP.names,count:MP.count,goal:GOAL,
     players:MP.players.map(function(p){
       return {x:Math.round(p.x),y:Math.round(p.y),z:Math.round(p.z),
         vx:Math.round(p.vx),vy:Math.round(p.vy),face:p.face,pose:p.pose,
@@ -1974,6 +2015,7 @@ function mpSendState(force){
 }
 function mpApplyState(s){
   if(MP.count!==s.count){ MP.count=s.count; mpMakePlayers(s.count); }
+  applyHostGoal(s.goal);
   MP.names=s.names||MP.names;
   MP.mode=s.mode; MP.poss=s.poss; MP.scores=s.scores;
   MP.clock=s.clock; MP.paused=!!s.paused; MP.winner=s.winner;
@@ -2000,7 +2042,8 @@ function mpStartMatch(count,names){
   adRefresh();
   document.getElementById('btnPause').textContent='一時停止';
   if(MP.role==='host'){
-    mpSend({t:'start',count:count,names:MP.names});
+    GOAL=goalSetting; syncGoalUI();
+    mpSend({t:'start',count:count,names:MP.names,goal:GOAL});
     mpStartPossession(0,'対戦開始！ あなたのオフェンス');
     mpSendState(true);
   }else{
@@ -2029,6 +2072,7 @@ function mpLeave(message){
   adRefresh();
   el.scoreCpu.style.fontSize='';
   document.querySelector('#cardCpu .tname').textContent='CPU';
+  GOAL=goalSetting; syncGoalUI();
   G=newGame(); resetPositions(); syncHUD(); bgmRefresh();
   if(message) banner(message,1800);
 }
@@ -2073,6 +2117,7 @@ document.getElementById('btnBt').addEventListener('click',function(){
 document.getElementById('btnBtHost').addEventListener('click',function(){
   if(!window.AndroidBt){ btSetStatus('この端末ではBluetooth対戦を使えません。1人プレイはそのまま遊べます。'); return; }
   MP.active=true; MP.role='host'; MP.myId=0; MP.count=1;
+  GOAL=goalSetting; syncGoalUI();
   MP.names=['プレイヤー1']; btRenderPlayers();
   btSetStatus('部屋を作っています… 参加する人に、このスマホを選んでもらってください。');
   AndroidBt.host();
@@ -2111,7 +2156,7 @@ window.__btEvent=function(type,json){
     MP.names[MP.count-1]=d.name||('相手'+(MP.count-1));
     btRenderPlayers();
     btSetStatus(MP.count+'人集まりました。'+(MP.count<3?'もう1人待つか、':'')+'「対戦を始める」を押してください。');
-    mpSendTo(d.peer,{t:'welcome',id:MP.count-1,count:MP.count,names:MP.names});
+    mpSendTo(d.peer,{t:'welcome',id:MP.count-1,count:MP.count,names:MP.names,goal:goalSetting});
   }else if(type==='connected'){
     btSetStatus('つながりました。ホストが始めるのを待っています…');
   }else if(type==='peerLeft'||type==='disconnected'){
@@ -2134,10 +2179,12 @@ function mpOnMessage(m,from){
   }else if(MP.role==='guest'){
     if(m.t==='welcome'){
       MP.myId=m.id; MP.count=m.count; MP.names=m.names||[];
+      applyHostGoal(m.goal);
       btRenderPlayers();
       btSetStatus('部屋に入りました。ホストが始めるのを待っています…');
     }else if(m.t==='start'){
       MP.started=true;
+      applyHostGoal(m.goal);
       mpStartMatch(m.count,m.names||[]);
     }else if(m.t==='state'){
       if(!MP.started){ MP.started=true; document.getElementById('btLobby').hidden=true;
@@ -2151,13 +2198,14 @@ function mpOnMessage(m,from){
 /* レンダーテスト用フック */
 window.__mp={
   state:function(){ return {active:MP.active,role:MP.role,myId:MP.myId,
-    count:MP.count,mode:MP.mode,poss:MP.poss,scores:MP.scores.slice(),
+    count:MP.count,mode:MP.mode,poss:MP.poss,scores:MP.scores.slice(),goal:GOAL,goalSetting:goalSetting,
     clock:Math.round(MP.clock),names:MP.names.slice(),
     players:MP.players.map(function(p){ return {x:Math.round(p.x),y:Math.round(p.y),
       pose:p.pose,fallen:p.fallen>0}; })}; },
   hostStart:function(count){ MP.active=true; MP.role='host'; MP.myId=0;
     MP.names=['あなた','相手1','相手2'].slice(0,count); mpStartMatch(count,MP.names); },
   action:mpAction,
+  checkWin:mpCheckWin,
   setInput:function(id,x,y,mag){ MP.inputs[id]={x:x,y:y,mag:mag}; },
   setPlayer:function(id,x,y){ var p=MP.players[id]; if(p){ p.x=x; p.y=y; } },
   forceScore:function(id,pts){ MP.poss=id; MP.mode='play'; mpScore(pts,false);
