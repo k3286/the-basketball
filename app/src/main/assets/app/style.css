@@ -5,6 +5,11 @@ body {
   display: flex; flex-direction: column; overflow: hidden;
   user-select: none; -webkit-user-select: none;
 }
+/* 更新のお知らせバナー（他アプリ共通） */
+.update-banner { display:flex; align-items:center; gap:10px; background:#1e88e5; color:#fff; padding:8px 12px; font-size:14px; flex:none; }
+.update-banner-msg { flex:1; }
+.update-banner-btn { background:#f60; color:#fff; border:none; border-radius:6px; padding:6px 12px; font-size:14px; cursor:pointer; white-space:nowrap; min-height:36px; }
+.update-banner-close { background:transparent; color:#fff; border:none; font-size:18px; line-height:1; cursor:pointer; padding:4px 6px; min-height:36px; }
 /* スコアバー（試作版: カード型・攻守表示・SHOT CLOCK） */
 #scorebar {
   display: flex; align-items: stretch; gap: 8px;

@@ -15,8 +15,8 @@ BUNDLETOOL="$HOME/tools/dl/bundletool-all-1.17.2.jar"
 PROJ="$HOME/workspace/the-basketball-android"
 SRC="$PROJ/app/src/main"
 WORK="$PROJ/build-work"
-VERSION_CODE=5
-VERSION_NAME="1.4"
+VERSION_CODE=6
+VERSION_NAME="1.5"
 OUT_APK="$PROJ/the-basketball-v${VERSION_CODE}.apk"
 OUT_AAB="$PROJ/the-basketball-v${VERSION_CODE}.aab"
 
@@ -95,7 +95,7 @@ unzip -lv "$OUT_APK" | grep -E "resources.arsc|classes.*dex"
 "$BT/zipalign" -c -v 4 "$OUT_APK" > "$WORK/zipalign.txt"; tail -n 2 "$WORK/zipalign.txt"
 "$BT/apksigner" verify --verbose "$OUT_APK" > "$WORK/apksigner.txt"; head -n 5 "$WORK/apksigner.txt"
 # ブリッジが dex に入っているか（APP_DEV_CHECKS 教訓）
-for s in AndroidLink; do
+for s in AndroidLink AndroidUpdate; do
   if grep -a -q "$s" "$WORK"/dex/classes*.dex; then
     echo "dex contains: $s"
   else

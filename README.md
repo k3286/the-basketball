@@ -3,7 +3,7 @@
 バスケットボール1on1ゲームアプリ。選手を指で動かしてCPUと対戦します。
 
 - パッケージ名: `jp.k3286.thebasketball`
-- 現在のバージョン: 1.4（versionCode 5）
+- 現在のバージョン: 1.5（versionCode 6）
 - 構成: 単一Activity + WebView（既存アプリと同じ方式）。ゲーム本体は
   `app/src/main/assets/app/` のHTML/CSS/JS
 - 広告: まだ入れていません（配置は後で決めます）
@@ -22,6 +22,8 @@
 - 得点・ミス・ブロック・スティールで攻守が交代します
 - 14秒ショットクロック、11点先取。難易度は やさしい／ふつう／つよい
 - 遊び方・設定画面からフィードバックを送れます
+- 起動時に更新を確認し、新しい版があれば画面上部に知らせます
+  （「Playで更新」でPlayのページへ。×で閉じるとその版は再表示しません）
 
 ## ビルド
 
@@ -31,8 +33,8 @@ Gradleは使わず手動ビルド（`~/TOOLS.md` 参照）。
 ./build.sh
 ```
 
-`the-basketball-v3.apk`（デバッグ署名）と、Play提出用の
-`the-basketball-v3.aab`（upload鍵署名）ができます。
+`the-basketball-v<versionCode>.apk`（デバッグ署名）と、Play提出用の
+`the-basketball-v<versionCode>.aab`（upload鍵署名）ができます。
 配布はPlayトラック（内部テスト等）経由が原則で、ファイルサーバーへは上げません。
 
 アイコンはバトル感のあるダンク対ブロックの絵（真剣な目つき）で、
@@ -45,3 +47,16 @@ cd ~/workspace/.render-tools && node the-basketball/test_the_basketball.mjs
 ```
 
 スマホ幅360pxとタブレット幅820pxの両方で確認します。
+
+## 更新のお知らせ（version.json）
+
+他アプリと同じ方式です。アプリは起動時に
+`https://k3286.github.io/the-basketball/version.json`
+（このリポジトリの `docs/version.json`、GitHub Pagesで公開）を取得し、
+自分の versionCode より新しい版があれば知らせます。
+
+- `docs/version.json` は **Playで公開されてから** 上げます（先に上げない）。
+  例：v1.5（versionCode 6）を内部テスト／本番に公開したら、
+  `{"versionCode":6,"versionName":"1.5"}` に書き換えてpushします。
+- GitHub Pages はリポジトリの Settings → Pages で
+  「Deploy from a branch / main / /docs」を選ぶと有効になります。

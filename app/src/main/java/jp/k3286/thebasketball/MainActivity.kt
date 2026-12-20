@@ -18,7 +18,9 @@ import android.widget.Toast
  *
  * 単一 Activity + WebView の構成です（既存アプリと同じ方式）。
  * ゲーム本体は assets/app/ 以下の HTML/CSS/JS で実装し、
- * 外部リンク（フィードバック）だけをブリッジで Android 側へ委ねます。
+ * 外部リンク（フィードバック）と更新案内（Playページ）だけを
+ * ブリッジで Android 側へ委ねます。更新確認は JS 側が
+ * GitHub Pages の version.json を取得して行います（他アプリと同じ方式）。
  * 広告はまだ入れていません（配置は後で決めます）。
  */
 class MainActivity : Activity() {
@@ -78,6 +80,7 @@ class MainActivity : Activity() {
             useWideViewPort = true
         }
         webView.addJavascriptInterface(LinkBridge(this), "AndroidLink")
+        webView.addJavascriptInterface(UpdateBridge(this), "AndroidUpdate")
         webView.loadUrl("file:///android_asset/app/index.html")
     }
 
@@ -93,13 +96,31 @@ class MainActivity : Activity() {
     class LinkBridge(private val activity: MainActivity) {
         @JavascriptInterface
         fun open(url: String) {
-            activity.runOnUiThread {
-                try {
-                    activity.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
-                } catch (e: Exception) {
-                    Toast.makeText(
-                        activity, "リンクを開けませんでした", Toast.LENGTH_SHORT
-                    ).show()
+            activity.openExternal(url, showError = true)
+        }
+    }
+
+    /**
+     * JavaScript 側の window.AndroidUpdate.openStorePage() から呼ばれ、
+     * 更新のお知らせバナーの「Playで更新」で Play ストアのページを開くブリッジ。
+     */
+    class UpdateBridge(private val activity: MainActivity) {
+        @JavascriptInterface
+        fun openStorePage() {
+            activity.openExternal(
+                "https://play.google.com/store/apps/details?id=" + activity.packageName,
+                showError = false
+            )
+        }
+    }
+
+    private fun openExternal(url: String, showError: Boolean) {
+        runOnUiThread {
+            try {
+                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+            } catch (e: Exception) {
+                if (showError) {
+                    Toast.makeText(this, "リンクを開けませんでした", Toast.LENGTH_SHORT).show()
                 }
             }
         }
