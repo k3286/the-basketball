@@ -3,7 +3,7 @@
 バスケットボール1on1ゲームアプリ。選手を指で動かしてCPUと対戦します。
 
 - パッケージ名: `jp.k3286.thebasketball`
-- 現在のバージョン: 1.6（versionCode 7）
+- 現在のバージョン: 1.7（versionCode 8）
 - 構成: 単一Activity + WebView（既存アプリと同じ方式）。ゲーム本体は
   `app/src/main/assets/app/` のHTML/CSS/JS
 - 広告: まだ入れていません（配置は後で決めます）
@@ -11,7 +11,10 @@
 
 ## 遊び方
 
-- 移動: コートを指でドラッグ（Web試作版と同じ画面・動きに揃えています）
+- 移動: コートを指でドラッグ（Web試作版と同じ画面・動きに揃えています。
+  ただしゲーム中のボタンは、左手で選手を動かし右手親指で押せるよう、
+  画面右側に縦に並べています。コートは縦横比を保ったまま左側に表示し、
+  余った部分は木目床の背景で埋めています）
 - 攻撃: 「シュート」でジャンプシュート、ゴール近くではダンク。
   「フェイク」で相手を跳ばせると入りやすくなります
 - ドリブル: クロスオーバー／レッグスルー／ビハインド／スピンの
@@ -56,7 +59,7 @@ cd ~/workspace/.render-tools && node the-basketball/test_the_basketball.mjs
 自分の versionCode より新しい版があれば知らせます。
 
 - `docs/version.json` は **Playで公開されてから** 上げます（先に上げない）。
-  例：v1.6（versionCode 7）を内部テスト／本番に公開したら、
-  `{"versionCode":7,"versionName":"1.6"}` に書き換えてpushします。
+  例：v1.7（versionCode 8）を内部テスト／本番に公開したら、
+  `{"versionCode":8,"versionName":"1.7"}` に書き換えてpushします。
 - GitHub Pages はリポジトリの Settings → Pages で
   「Deploy from a branch / main / /docs」を選ぶと有効になります。

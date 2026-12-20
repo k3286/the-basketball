@@ -39,7 +39,12 @@ body {
 #clock { font-size: 30px; font-weight: bold; line-height: 1.05; color: #ffb300; }
 #clock.low { color: #ff5252; }
 .target { font-size: 11px; color: #9db4dd; }
-#stage { flex: 1; position: relative; min-height: 0; margin: 0 6px; }
+/* ゲーム画面: コート左・ボタン右側に縦並び（v1.7、承認済みイメージどおり） */
+#playarea { flex: 1; display: flex; gap: 8px; padding: 10px 8px; min-height: 0; position: relative; align-items: center; justify-content: center;
+  /* コートの縦横比を保つため余る上下は、体育館の床として木目で埋める */
+  background: repeating-linear-gradient(90deg, #86592e 0 34px, #7a5028 34px 68px); }
+#stage { flex: none; position: relative; min-height: 0; min-width: 0; }
+#rail { flex: none; width: clamp(104px, 29vw, 128px); display: flex; flex-direction: column; gap: 8px; }
 #court { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; display: block; }
 /* 攻守交代バナー（試作版: 全幅の帯・上下オレンジ線） */
 #message {
@@ -58,8 +63,9 @@ body {
 }
 #help[hidden] { display: none; }
 .card {
+  /* コート側の狭い幅でも収まるよう余白は控えめに */
   background: #0d1c42; border: 2px solid #ffb300; border-radius: 20px;
-  padding: 12px 18px; text-align: center; max-width: 440px; width: 100%;
+  padding: 12px 14px; text-align: center; max-width: 440px; width: 100%;
   max-height: 100%; overflow-y: auto;
   display: flex; flex-direction: column;
 }
@@ -85,38 +91,47 @@ button:active { transform: scale(.97); }
 button:disabled { opacity: .38; }
 button .bl { display: block; line-height: 1.2; }
 button small { display: block; font-size: 11px; font-weight: normal; opacity: .85; margin-top: 2px; }
-.diff button { min-height: 46px; padding: 10px 14px; }
+.diff button { min-height: 46px; padding: 10px 8px; font-size: clamp(14px, 4vw, 17px); white-space: nowrap; }
 .diff button.sel { background: #2196f3; }
 .primary { background: #1e88e5; color: #fff; }
 /* 開始画面の2ボタンは横並び（試合開始を目立たせる） */
 .menu-btns { display: flex; gap: 10px; margin-bottom: 8px; }
-#btnStart { flex: 1.35; font-size: 21px; padding: 13px 6px; white-space: nowrap; }
-#btnHelp { flex: 1; font-size: 16px; padding: 13px 4px; white-space: nowrap; }
+#btnStart { flex: 1.35; font-size: clamp(17px, 5vw, 21px); padding: 13px 4px; white-space: nowrap; min-width: 0; }
+#btnHelp { flex: 1; font-size: clamp(13px, 3.8vw, 16px); padding: 13px 2px; white-space: nowrap; min-width: 0; }
 .ghost { background: transparent; border: 2px solid #33509e; width: 100%; margin-bottom: 8px; padding: 10px 14px; }
 .menu-btns .ghost { width: auto; margin-bottom: 0; }
 #btnHelpClose { width: 100%; padding: 11px; }
 .ver { color: #7e97c4; font-size: 12px; margin: 2px 0 0; }
-/* ドリブル技ボタン */
-#moves { display: flex; gap: 8px; padding: 8px 10px 0; background: #050d24; }
-#moves button { flex: 1; font-size: 15px; padding: 9px 2px; min-height: 56px; min-width: 0; }
+/* 右側レール: ドリブル技4つ＋フェイク／シュートを縦に並べる。
+   左手で選手を動かし、右手親指で押す配置（v1.7）。 */
+#moves { flex: 1.7; display: flex; flex-direction: column; gap: 8px; min-height: 0; }
+#moves button { flex: 1; font-size: clamp(15px, 4.4vw, 18px); padding: 6px 2px; min-height: 48px; min-width: 0; }
 #moves button .bl { white-space: nowrap; }
-/* 大きいボタン2つ */
-#controls { display: flex; gap: 10px; padding: 10px 10px 0; background: #050d24; }
-#controls button { flex: 1; font-size: 24px; padding: 16px 6px; min-height: 82px; border-radius: 20px; }
-#controls button small { font-size: 12px; }
+#controls { flex: 1.15; display: flex; flex-direction: column; gap: 8px; min-height: 0; }
+#controls button {
+  width: 100%; font-size: clamp(20px, 6vw, 26px); padding: 8px 4px; min-height: 56px;
+  border-radius: 18px;
+}
+#btnFake { flex: .92; }
+#btnShoot { flex: 1.18; }
+#controls button .bl { white-space: nowrap; }
+#controls button small { font-size: 12px; white-space: nowrap; }
 /* 一時停止・リセット・音 */
 #subcontrols {
   display: flex; gap: 8px;
-  padding: 10px 10px calc(10px + env(safe-area-inset-bottom)); background: #050d24;
+  padding: 8px 10px calc(8px + env(safe-area-inset-bottom)); margin-top: 0; background: #050d24;
 }
 #subcontrols button {
-  font-size: 15px; padding: 10px 16px; min-height: 48px;
+  font-size: 15px; padding: 9px 16px; min-height: 46px;
   background: transparent; border: 2px solid #33509e; border-radius: 14px;
 }
 @media (min-width: 700px) {
   .card h1 { font-size: 54px; }
-  #scorebar, #moves, #controls, #subcontrols { max-width: 680px; width: 100%; margin: 0 auto; }
-  #stage { max-width: 680px; width: calc(100% - 12px); margin: 0 auto; }
+  #scorebar, #subcontrols { max-width: 900px; width: 100%; margin: 0 auto; }
+  #playarea { max-width: 900px; width: 100%; margin: 0 auto; }
+  #rail { width: 152px; }
+  #moves button { font-size: 19px; }
+  #controls button { font-size: 28px; }
 }
 /* 高さの短い画面では開始カードをさらに詰めて、切れずに収める */
 @media (max-height: 720px) {
@@ -129,11 +144,13 @@ button small { display: block; font-size: 11px; font-weight: normal; opacity: .8
   .menu-btns { margin-bottom: 5px; }
   #btnStart { font-size: 19px; padding: 9px 4px; min-height: 46px; }
   #btnHelp { font-size: 14.5px; padding: 9px 2px; min-height: 46px; }
+  #controls button { min-height: 50px; }
+  #moves button { min-height: 44px; }
 }
 
 /* ---- 試作版に合わせた見た目（v1.6） ---- */
 body { background: #0d1526; }
-#stage { border-radius: 18px; overflow: hidden; background: #8a5a33;
+#stage { border-radius: 18px; overflow: hidden; background: #7c5228;
   box-shadow: 0 10px 30px rgba(0,0,0,.45); }
 #message {
   left: 50%; right: auto; top: 16%;

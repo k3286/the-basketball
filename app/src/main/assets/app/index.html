@@ -25,9 +25,23 @@
   </div>
 </header>
 
+<div id="playarea">
 <main id="stage">
   <canvas id="court"></canvas>
   <div id="message" aria-live="polite"></div>
+</main>
+<aside id="rail" aria-label="操作ボタン">
+<div id="moves" aria-label="ドリブルの種類">
+  <button type="button" data-move="crossover"><span class="bl">クロス</span><small>切り返し</small></button>
+  <button type="button" data-move="legs"><span class="bl">レッグ</span><small>股下を通す</small></button>
+  <button type="button" data-move="behind"><span class="bl">ビハインド</span><small>背後を通す</small></button>
+  <button type="button" data-move="spin"><span class="bl">スピン</span><small>回って抜く</small></button>
+</div>
+<footer id="controls">
+  <button type="button" id="btnFake"><span class="bl" id="subLabel">フェイク</span><small id="subNote">相手を跳ばせる</small></button>
+  <button type="button" id="btnShoot" class="primary"><span class="bl" id="mainLabel">シュート</span><small id="mainNote">ジャンプシュート</small></button>
+</footer>
+</aside>
   <div id="overlay">
     <div class="card">
       <h1>ザ・バスケ</h1>
@@ -68,18 +82,8 @@
       <p class="ver" id="verText2"></p>
     </div>
   </div>
-</main>
-
-<div id="moves" aria-label="ドリブルの種類">
-  <button type="button" data-move="crossover"><span class="bl">クロス</span><small>切り返し</small></button>
-  <button type="button" data-move="legs"><span class="bl">レッグ</span><small>股下を通す</small></button>
-  <button type="button" data-move="behind"><span class="bl">ビハインド</span><small>背後を通す</small></button>
-  <button type="button" data-move="spin"><span class="bl">スピン</span><small>回って抜く</small></button>
 </div>
-<footer id="controls">
-  <button type="button" id="btnFake"><span class="bl" id="subLabel">フェイク</span><small id="subNote">相手を跳ばせる</small></button>
-  <button type="button" id="btnShoot" class="primary"><span class="bl" id="mainLabel">シュート</span><small id="mainNote">ジャンプシュート</small></button>
-</footer>
+
 <div id="subcontrols">
   <button type="button" id="btnPause">一時停止</button>
   <button type="button" id="btnReset">リセット</button>

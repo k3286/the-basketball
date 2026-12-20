@@ -4,8 +4,8 @@
    論理コート 420x600、ジョイスティック式ドラッグ、check/dead の攻守交代、
    パーティクル・ポーズ描画まで試作と同じ。Android版の追加は
    遊び方・設定／フィードバック／更新のお知らせのみ。 */
-const APP_VERSION = '1.6';
-const APP_VERSION_CODE = 7;
+const APP_VERSION = '1.7';
+const APP_VERSION_CODE = 8;
 
 
 var cv=document.getElementById('court'), ctx=cv.getContext('2d');
@@ -724,7 +724,23 @@ function updateLoose(dt){
 
 /* ---------- drawing ---------- */
 var view={s:1,ox:0,oy:0,w:0,h:0};
+var playarea=document.getElementById('playarea');
+var rail=document.getElementById('rail');
+/* コート枠そのものを420:600の比率で置く（縦に伸ばさない）。
+   ボタン列もコートと同じ高さに揃える。 */
+function layoutCourt(){
+  var pr=playarea.getBoundingClientRect();
+  if(pr.width<10||pr.height<10) return;
+  var railW=rail.getBoundingClientRect().width||110;
+  var availW=pr.width-16-railW-8;   // 左右paddingとgapを除く
+  var stageH=Math.min(pr.height,availW*H/W);
+  var stageW=stageH*W/H;
+  stage.style.width=Math.round(stageW)+'px';
+  stage.style.height=Math.round(stageH)+'px';
+  rail.style.height=Math.round(Math.min(stageH,780))+'px';
+}
 function resize(){
+  layoutCourt();
   var r=stage.getBoundingClientRect();
   if(r.width<10||r.height<10) return;
   var dpr=Math.min(window.devicePixelRatio||1,2);
@@ -1014,9 +1030,24 @@ function drawPlayer(p,isYou){
     ctx.strokeText('!',p.x,wy); ctx.fillText('!',p.x,wy);
   }
 }
+/* コート外の余白は暗めの木目床で埋める。コート自体は420x600の
+   縦横比のまま描くので、選手やボールが縦長に歪まない（v1.7）。 */
+function drawFloorBackdrop(){
+  var plankW=47*view.s;
+  var startX=view.ox-Math.ceil(view.ox/plankW)*plankW;
+  var i0=Math.round((startX-view.ox)/plankW);
+  for(var x=startX,i=i0;x<view.w;x+=plankW,i++){
+    ctx.fillStyle=((i%2)+2)%2?'#9a6836':'#a3733e';
+    ctx.fillRect(x,0,plankW+1,view.h);
+    ctx.fillStyle='rgba(90,54,22,0.4)';
+    ctx.fillRect(x,0,1.5,view.h);
+  }
+  ctx.fillStyle='rgba(10,16,34,0.18)';
+  ctx.fillRect(0,0,view.w,view.h);
+}
 function draw(){
   ctx.setTransform(view.dpr,0,0,view.dpr,0,0);
-  ctx.fillStyle='#0d1526'; ctx.fillRect(0,0,view.w,view.h);
+  drawFloorBackdrop();
   ctx.translate(view.ox,view.oy); ctx.scale(view.s,view.s);
   if(G.shake>0) ctx.translate((Math.random()-0.5)*G.shake,(Math.random()-0.5)*G.shake);
   drawCourt();
@@ -1253,7 +1284,8 @@ window.__theBasketball = {
     lastMove: lastMove === 'cross' ? 'crossover' : lastMove,
     cpuFallen: cpu.fallen > 0, youFallen: you.fallen > 0,
     ankleBreaks: G.stats.ankle, moving: you.moveT > 0,
-    court: { x: Math.round(view.ox), w: Math.round(W * view.s),
+    court: { x: Math.round(view.ox), y: Math.round(view.oy),
+             w: Math.round(W * view.s), h: Math.round(H * view.s),
              stageW: Math.round(view.w), stageH: Math.round(view.h),
              dpr: view.dpr, canvasW: cv.width, canvasH: cv.height,
              cssW: cv.clientWidth, cssH: cv.clientHeight },
