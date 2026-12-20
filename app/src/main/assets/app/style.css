@@ -54,21 +54,28 @@ body {
 #message.show { opacity: 1; }
 #overlay, #help {
   position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
-  background: rgba(3, 8, 28, .62); padding: 10px; z-index: 3;
+  background: rgba(3, 8, 28, .62); padding: 6px; z-index: 3;
 }
 #help[hidden] { display: none; }
 .card {
   background: #0d1c42; border: 2px solid #ffb300; border-radius: 20px;
-  padding: 16px 20px; text-align: center; max-width: 440px; width: 100%;
+  padding: 12px 18px; text-align: center; max-width: 440px; width: 100%;
   max-height: 100%; overflow-y: auto;
+  display: flex; flex-direction: column;
 }
-.card h1 { margin: 0; font-size: clamp(30px, 9vw, 42px); letter-spacing: .04em; white-space: nowrap; }
-.card h2 { margin: 0 0 10px; font-size: 26px; }
-.sub { margin: 2px 0 8px; color: #ffb300; font-weight: bold; }
-.how { line-height: 1.6; margin: 0 0 12px; }
+.card h1 { margin: 0; font-size: clamp(28px, 8.5vw, 38px); line-height: 1.15; letter-spacing: .04em; white-space: nowrap; }
+.card h2 { margin: 0 0 8px; font-size: 24px; }
+.sub { margin: 2px 0 6px; color: #ffb300; font-weight: bold; }
+.how { line-height: 1.45; margin: 0 0 10px; font-size: 15px; }
 .how span { display: inline-block; }
-.card ul { text-align: left; line-height: 1.75; padding-left: 1.2em; margin: 0 0 14px; }
-.diff { display: flex; gap: 8px; justify-content: center; margin-bottom: 12px; }
+/* 遊び方: 本文だけスクロールし、ボタンは常に見える位置に置く */
+#help .card { overflow: hidden; }
+.card ul {
+  text-align: left; line-height: 1.55; font-size: 15px;
+  padding-left: 1.2em; margin: 0 0 10px;
+  overflow-y: auto; min-height: 0;
+}
+.diff { display: flex; gap: 8px; justify-content: center; margin-bottom: 10px; }
 button {
   font-family: inherit; font-size: 17px; font-weight: bold; border: none;
   border-radius: 16px; padding: 12px 14px; background: #13265a; color: #fff;
@@ -78,11 +85,17 @@ button:active { transform: scale(.97); }
 button:disabled { opacity: .38; }
 button .bl { display: block; line-height: 1.2; }
 button small { display: block; font-size: 11px; font-weight: normal; opacity: .85; margin-top: 2px; }
+.diff button { min-height: 46px; padding: 10px 14px; }
 .diff button.sel { background: #2196f3; }
 .primary { background: #1e88e5; color: #fff; }
-#btnStart { display: block; width: 100%; font-size: 22px; padding: 14px; margin-bottom: 8px; }
-.ghost { background: transparent; border: 2px solid #33509e; width: 100%; margin-bottom: 8px; }
-.ver { color: #7e97c4; font-size: 12px; margin: 8px 0 0; }
+/* 開始画面の2ボタンは横並び（試合開始を目立たせる） */
+.menu-btns { display: flex; gap: 10px; margin-bottom: 8px; }
+#btnStart { flex: 1.35; font-size: 21px; padding: 13px 6px; white-space: nowrap; }
+#btnHelp { flex: 1; font-size: 16px; padding: 13px 4px; white-space: nowrap; }
+.ghost { background: transparent; border: 2px solid #33509e; width: 100%; margin-bottom: 8px; padding: 10px 14px; }
+.menu-btns .ghost { width: auto; margin-bottom: 0; }
+#btnHelpClose { width: 100%; padding: 11px; }
+.ver { color: #7e97c4; font-size: 12px; margin: 2px 0 0; }
 /* ドリブル技ボタン */
 #moves { display: flex; gap: 8px; padding: 8px 10px 0; background: #050d24; }
 #moves button { flex: 1; font-size: 15px; padding: 9px 2px; min-height: 56px; min-width: 0; }
@@ -104,4 +117,16 @@ button small { display: block; font-size: 11px; font-weight: normal; opacity: .8
   .card h1 { font-size: 54px; }
   #scorebar, #moves, #controls, #subcontrols { max-width: 680px; width: 100%; margin: 0 auto; }
   #stage { max-width: 680px; width: calc(100% - 12px); margin: 0 auto; }
+}
+/* 高さの短い画面では開始カードをさらに詰めて、切れずに収める */
+@media (max-height: 720px) {
+  .card { padding: 8px 14px; }
+  .card h1 { font-size: 27px; }
+  .sub { margin-bottom: 4px; font-size: 14px; }
+  .how { font-size: 13.5px; line-height: 1.35; margin-bottom: 7px; }
+  .diff { margin-bottom: 7px; }
+  .diff button { min-height: 42px; padding: 8px 12px; font-size: 15px; }
+  .menu-btns { margin-bottom: 5px; }
+  #btnStart { font-size: 19px; padding: 9px 4px; min-height: 46px; }
+  #btnHelp { font-size: 14.5px; padding: 9px 2px; min-height: 46px; }
 }
