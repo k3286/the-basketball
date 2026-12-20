@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>ザ・バスケ</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header id="scorebar">
+  <div class="team you"><span class="tname">あなた</span><span class="tscore" id="scoreYou">0</span></div>
+  <div class="mid">
+    <div id="possession">あなたの攻撃</div>
+    <div id="clock">14</div>
+    <div class="target">11点先取</div>
+  </div>
+  <div class="team cpu"><span class="tscore" id="scoreCpu">0</span><span class="tname">CPU</span></div>
+</header>
+
+<main id="stage">
+  <canvas id="court"></canvas>
+  <div id="message" aria-live="polite"></div>
+  <div id="overlay">
+    <div class="card">
+      <h1>ザ・バスケ</h1>
+      <p class="sub">1on1 バスケットボール</p>
+      <p class="how">指で選手を動かして、シュートを決めよう。<br>
+      ゴール近くではダンク！<br>
+      守るときは手を広げて、ブロックとスティール。</p>
+      <div class="diff" role="group" aria-label="難易度">
+        <button type="button" data-diff="easy">やさしい</button>
+        <button type="button" data-diff="normal" class="sel">ふつう</button>
+        <button type="button" data-diff="hard">つよい</button>
+      </div>
+      <button type="button" id="btnStart" class="primary">試合開始</button>
+      <button type="button" id="btnHelp" class="ghost">遊び方・設定</button>
+      <p class="ver" id="verText"></p>
+    </div>
+  </div>
+  <div id="help" hidden>
+    <div class="card">
+      <h2>遊び方</h2>
+      <ul>
+        <li><b>移動</b>：コートを指でドラッグ（マウスでもOK）</li>
+        <li><b>攻撃</b>：「シュート」でジャンプシュート、ゴール近くではダンクになります。「フェイク」で相手を跳ばせると入りやすくなります</li>
+        <li><b>ドリブル</b>：クロスオーバー／レッグスルー／ビハインド／スピンのボタンで技を出します。相手が近いときにタイミングよく決まると<b>アンクルブレイク</b>！相手が転んでフリーになれます</li>
+        <li><b>守備</b>：選手は手を広げて守ります。「ブロック」は相手のシュートに合わせて、「スティール」は近づいてボールを狙います</li>
+        <li>得点・ミス・ブロック・スティールで攻守が交代します</li>
+        <li>14秒以内にシュートしないと交代。11点先取で勝ちです</li>
+      </ul>
+      <button type="button" id="btnFeedback" class="ghost">フィードバックを送る</button>
+      <button type="button" id="btnHelpClose" class="primary">閉じる</button>
+      <p class="ver" id="verText2"></p>
+    </div>
+  </div>
+</main>
+
+<div id="moves" aria-label="ドリブルの種類">
+  <button type="button" data-move="crossover">クロス<br>オーバー</button>
+  <button type="button" data-move="legs">レッグ<br>スルー</button>
+  <button type="button" data-move="behind">ビハインド</button>
+  <button type="button" data-move="spin">スピン</button>
+</div>
+<footer id="controls">
+  <button type="button" id="btnFake">フェイク</button>
+  <button type="button" id="btnShoot" class="primary">シュート</button>
+  <button type="button" id="btnPause">一時停止</button>
+</footer>
+
+<script src="app.js"></script>
+</body>
+</html>
