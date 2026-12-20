@@ -130,3 +130,40 @@ button small { display: block; font-size: 11px; font-weight: normal; opacity: .8
   #btnStart { font-size: 19px; padding: 9px 4px; min-height: 46px; }
   #btnHelp { font-size: 14.5px; padding: 9px 2px; min-height: 46px; }
 }
+
+/* ---- 試作版に合わせた見た目（v1.6） ---- */
+body { background: #0d1526; }
+#stage { border-radius: 18px; overflow: hidden; background: #8a5a33;
+  box-shadow: 0 10px 30px rgba(0,0,0,.45); }
+#message {
+  left: 50%; right: auto; top: 16%;
+  transform: translate(-50%,-50%) scale(.9);
+  background: rgba(10,15,30,.82); border: 2px solid #ffb020; border-radius: 999px;
+  padding: 10px 20px; font-size: clamp(18px,5.4vw,26px); font-weight: 900;
+  transition: opacity .18s, transform .18s; z-index: 5;
+  text-shadow: 0 2px 0 rgba(0,0,0,.35);
+}
+#message.show { transform: translate(-50%,-50%) scale(1); }
+#over { position: absolute; inset: 0; display: flex; align-items: center;
+  justify-content: center; background: rgba(8,12,24,.72); padding: 18px; z-index: 4; }
+#over[hidden] { display: none; }
+#btnAgain { width: 100%; font-size: 20px; padding: 14px; margin-top: 10px;
+  background: linear-gradient(180deg,#ff9a1f,#f2760a); box-shadow: 0 6px 0 #a34e02; }
+.team { background: #16233f; border-color: #26365c; }
+.team.offense { border-color: #ffb020; box-shadow: 0 0 0 1px #ffb020 inset; }
+.mid { background: #0a0f1e; border-color: #26365c; }
+.diff button.sel { background: #ffb020; border-color: #ffb020; color: #231600; }
+#moves button { background: linear-gradient(180deg,#2a3f6e,#1a2a4d);
+  border: 1px solid rgba(255,176,32,.55); box-shadow: 0 4px 0 #101c36; }
+#moves button small { color: #ffb020; font-weight: 700; opacity: 1; }
+#moves button:disabled small { color: #9fb2d8; }
+#btnShoot { background: linear-gradient(180deg,#ff9a1f,#f2760a);
+  box-shadow: 0 5px 0 #a34e02; }
+#btnShoot.dunk { background: linear-gradient(180deg,#ff5f45,#e8321e);
+  box-shadow: 0 5px 0 #8f1d10; }
+#btnShoot.block { background: linear-gradient(180deg,#2f9bff,#1668d8);
+  box-shadow: 0 5px 0 #0d438c; }
+#btnFake { background: linear-gradient(180deg,#3a4f82,#27365e);
+  box-shadow: 0 5px 0 #16223f; }
+#controls button:active, #moves button:active { transform: translateY(3px); }
+#overlay[hidden] { display: none; }

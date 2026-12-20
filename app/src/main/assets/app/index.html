@@ -34,15 +34,22 @@
       <p class="sub">1on1 バスケットボール</p>
       <p class="how"><span>指で選手を動かして、</span><span>シュートを決めよう。</span><span>ゴール近くではダンク！</span><span>守るときは手を広げて、</span><span>ブロックとスティール。</span></p>
       <div class="diff" role="group" aria-label="難易度">
-        <button type="button" data-diff="easy">やさしい</button>
-        <button type="button" data-diff="normal" class="sel">ふつう</button>
-        <button type="button" data-diff="hard">つよい</button>
+        <button type="button" data-diff="easy" aria-pressed="false">やさしい</button>
+        <button type="button" data-diff="normal" class="sel" aria-pressed="true">ふつう</button>
+        <button type="button" data-diff="hard" aria-pressed="false">つよい</button>
       </div>
       <div class="menu-btns">
         <button type="button" id="btnStart" class="primary">試合開始</button>
         <button type="button" id="btnHelp" class="ghost">遊び方・設定</button>
       </div>
       <p class="ver" id="verText"></p>
+    </div>
+  </div>
+  <div id="over" hidden>
+    <div class="card">
+      <h1 id="overTitle">勝利！</h1>
+      <p class="how" id="overText"></p>
+      <button type="button" id="btnAgain" class="primary">もう一試合</button>
     </div>
   </div>
   <div id="help" hidden>
@@ -70,8 +77,8 @@
   <button type="button" data-move="spin"><span class="bl">スピン</span><small>回って抜く</small></button>
 </div>
 <footer id="controls">
-  <button type="button" id="btnFake"><span class="bl">フェイク</span><small>相手を跳ばす</small></button>
-  <button type="button" id="btnShoot" class="primary"><span class="bl">シュート</span><small>決めにいく</small></button>
+  <button type="button" id="btnFake"><span class="bl" id="subLabel">フェイク</span><small id="subNote">相手を跳ばせる</small></button>
+  <button type="button" id="btnShoot" class="primary"><span class="bl" id="mainLabel">シュート</span><small id="mainNote">ジャンプシュート</small></button>
 </footer>
 <div id="subcontrols">
   <button type="button" id="btnPause">一時停止</button>
