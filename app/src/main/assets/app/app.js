@@ -3,8 +3,8 @@
    選手をドラッグで動かし、攻撃はジャンプシュート／ダンク／フェイク、
    守備は手を広げた構えからブロック／スティール。
    得点・ミス・ブロック・スティールで攻守交代、11点先取。 */
-const APP_VERSION = '1.3';
-const APP_VERSION_CODE = 4;
+const APP_VERSION = '1.4';
+const APP_VERSION_CODE = 5;
 const WIN_SCORE = 11;
 const SHOT_CLOCK = 14;
 
@@ -43,10 +43,21 @@ function now() { return performance.now() / 1000; }
 
 function resize() {
   DPR = Math.min(window.devicePixelRatio || 1, 2);
-  const r = canvas.parentElement.getBoundingClientRect();
-  if (Math.abs(r.width - W) < 1 && Math.abs(r.height - H) < 1) return;
-  W = r.width; H = r.height;
-  canvas.width = Math.round(W * DPR); canvas.height = Math.round(H * DPR);
+  // ステージの実サイズを測り、canvasのCSSサイズもpxで明示する。
+  // 内部解像度はDPR倍にするので、描画時は必ずctx.setTransform(DPR,...)で
+  // 座標を合わせる（合わせないと実機で左上に小さく描かれる。v1.3までの不具合）。
+  const stage = canvas.parentElement;
+  const r = stage.getBoundingClientRect();
+  const w = Math.round(r.width), h = Math.round(r.height);
+  if (w < 10 || h < 10) return;
+  if (Math.abs(w - W) < 1 && Math.abs(h - H) < 1 &&
+      canvas.width === Math.round(w * DPR)) return;
+  W = w; H = h;
+  canvas.style.width = W + 'px';
+  canvas.style.height = H + 'px';
+  canvas.width = Math.round(W * DPR);
+  canvas.height = Math.round(H * DPR);
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
 }
 window.addEventListener('resize', resize);
 
@@ -531,6 +542,7 @@ function drawBall() {
 }
 
 function draw() {
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   drawCourt();
   const spinWho = G.moveAnim && G.moveAnim.type === 'spin' ? G.moveAnim.who : '';
   drawPlayer(G.cpu, '#e53935', '#b71c1c', 'CPU', now() < G.cpuFallUntil, spinWho === 'cpu', '4', G.possession === 'cpu');
@@ -628,7 +640,7 @@ window.__theBasketball = {
     lastMove: G.lastMove, cpuFallen: now() < G.cpuFallUntil,
     youFallen: now() < G.youFallUntil, ankleBreaks: G.ankleBreaks,
     moving: !!G.moveAnim,
-    court: (() => { const r = courtRect(); return { x: Math.round(r.x), w: Math.round(r.w), stageW: Math.round(W), stageH: Math.round(H) }; })(),
+    court: (() => { const r = courtRect(); return { x: Math.round(r.x), w: Math.round(r.w), stageW: Math.round(W), stageH: Math.round(H), dpr: DPR, canvasW: canvas.width, canvasH: canvas.height, cssW: canvas.clientWidth, cssH: canvas.clientHeight }; })(),
   }),
   setPlayer: (x, y) => { G.you.x = x; G.you.y = y; },
   setCpu: (x, y) => { G.cpu.x = x; G.cpu.y = y; },

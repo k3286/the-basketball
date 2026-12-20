@@ -3,7 +3,7 @@
 バスケットボール1on1ゲームアプリ。選手を指で動かしてCPUと対戦します。
 
 - パッケージ名: `jp.k3286.thebasketball`
-- 現在のバージョン: 1.3（versionCode 4）
+- 現在のバージョン: 1.4（versionCode 5）
 - 構成: 単一Activity + WebView（既存アプリと同じ方式）。ゲーム本体は
   `app/src/main/assets/app/` のHTML/CSS/JS
 - 広告: まだ入れていません（配置は後で決めます）
