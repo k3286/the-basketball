@@ -3,7 +3,7 @@
 バスケットボール1on1ゲームアプリ。選手を指で動かしてCPUと対戦します。
 
 - パッケージ名: `jp.k3286.thebasketball`
-- 現在のバージョン: 1.0（versionCode 1）
+- 現在のバージョン: 1.1（versionCode 2）
 - 構成: 単一Activity + WebView（既存アプリと同じ方式）。ゲーム本体は
   `app/src/main/assets/app/` のHTML/CSS/JS
 - 広告: まだ入れていません（配置は後で決めます）
@@ -31,11 +31,12 @@ Gradleは使わず手動ビルド（`~/TOOLS.md` 参照）。
 ./build.sh
 ```
 
-`the-basketball-v1.apk`（デバッグ署名）と、Play提出用の
-`the-basketball-v1.aab`（upload鍵署名）ができます。
+`the-basketball-v2.apk`（デバッグ署名）と、Play提出用の
+`the-basketball-v2.aab`（upload鍵署名）ができます。
 配布はPlayトラック（内部テスト等）経由が原則で、ファイルサーバーへは上げません。
 
-アイコンは `make_icon.py` で生成します（木目コート＋選手＋ボール）。
+アイコンはバトル感のあるダンク対ブロックの絵（真剣な目つき）で、
+`make_icon.py` が元画像から各サイズを生成します。
 
 ## テスト
 

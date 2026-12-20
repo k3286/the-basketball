@@ -3,8 +3,8 @@
    選手をドラッグで動かし、攻撃はジャンプシュート／ダンク／フェイク、
    守備は手を広げた構えからブロック／スティール。
    得点・ミス・ブロック・スティールで攻守交代、11点先取。 */
-const APP_VERSION = '1.0';
-const APP_VERSION_CODE = 1;
+const APP_VERSION = '1.1';
+const APP_VERSION_CODE = 2;
 const WIN_SCORE = 11;
 const SHOT_CLOCK = 14;
 

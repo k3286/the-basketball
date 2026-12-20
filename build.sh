@@ -15,8 +15,8 @@ BUNDLETOOL="$HOME/tools/dl/bundletool-all-1.17.2.jar"
 PROJ="$HOME/workspace/the-basketball-android"
 SRC="$PROJ/app/src/main"
 WORK="$PROJ/build-work"
-VERSION_CODE=1
-VERSION_NAME="1.0"
+VERSION_CODE=2
+VERSION_NAME="1.1"
 OUT_APK="$PROJ/the-basketball-v${VERSION_CODE}.apk"
 OUT_AAB="$PROJ/the-basketball-v${VERSION_CODE}.aab"
 
