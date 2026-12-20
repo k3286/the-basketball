@@ -3,9 +3,9 @@
    Web試作版（バスケ1on1試作）のロジック・描画・操作感をそのまま移植。
    論理コート 420x600、ジョイスティック式ドラッグ、check/dead の攻守交代、
    パーティクル・ポーズ描画まで試作と同じ。Android版の追加は
-   遊び方・設定／フィードバック／更新のお知らせのみ。 */
-const APP_VERSION = '1.9';
-const APP_VERSION_CODE = 10;
+   遊び方・設定／フィードバック／更新のお知らせ／広告表示判定。 */
+const APP_VERSION = '2.0';
+const APP_VERSION_CODE = 11;
 
 
 var cv=document.getElementById('court'), ctx=cv.getContext('2d');
@@ -238,6 +238,7 @@ function checkWin(){
       'あなた <b>'+G.score.you+'</b> − <b>'+G.score.cpu+'</b> CPU<br>'+
       'ダンク '+G.stats.dunk+'回 ・ アンクルブレイク '+G.stats.ankle+'回<br>ブロック '+G.stats.block+'回 ・ スティール '+G.stats.steal+'回';
     document.getElementById('over').hidden=false;
+    adRefresh();
     if(G.winner==='you') burst(210,240,90,['#ffb020','#2f7bff','#ffffff','#ff4757'],260);
     return true;
   }
@@ -1202,6 +1203,24 @@ function draw(){
   }
 }
 
+
+/* ---------- バナー広告の表示判定 ----------
+   開始画面（overlay）と試合終了画面（over）の下部にだけ出す。
+   ゲーム画面には出さない。表示可否は Android 側の AndroidAd ブリッジへ
+   通知し、変わったときだけ送る。ブリッジが無い環境（ブラウザ等）では
+   何もしない。 */
+var adVisible=null;
+var adOverlayEl=document.getElementById('overlay');
+var adOverEl=document.getElementById('over');
+function adRefresh(){
+  var show=!adOverlayEl.hidden || !adOverEl.hidden;
+  if(show===adVisible) return;
+  adVisible=show;
+  if(window.AndroidAd && AndroidAd.setBannerVisible)
+    AndroidAd.setBannerVisible(show);
+}
+window.__ad={ refresh:adRefresh, visible:function(){ return adVisible; } };
+
 /* ---------- HUD ---------- */
 var el={};
 el={scoreYou:document.getElementById('scoreYou'),scoreCpu:document.getElementById('scoreCpu'),roleYou:document.getElementById('roleYou'),roleCpu:document.getElementById('roleCpu'),teamYou:document.getElementById('cardYou'),teamCpu:document.getElementById('cardCpu'),clock:document.getElementById('clock'),mainLabel:document.getElementById('mainLabel'),mainNote:document.getElementById('mainNote'),subLabel:document.getElementById('subLabel'),subNote:document.getElementById('subNote'),btnMain:document.getElementById('btnShoot'),btnSub:document.getElementById('btnFake')};
@@ -1223,6 +1242,7 @@ function syncHUD(){
   syncClock();
   refreshButtons(true);
   bgmRefresh();
+  adRefresh();
 }
 function refreshButtons(force){
   var main,note,cls,sub,subNote;
@@ -1261,11 +1281,11 @@ document.querySelectorAll('.diff button').forEach(function(b){
 function startMatch(){
   audio();
   if(MP.active){ mpRestartRequest(); return; }
-  var keepMode=G.mode;
   G=newGame(); G.started=true;
   particles=[];
   document.getElementById('overlay').hidden=true;
   document.getElementById('over').hidden=true;
+  adRefresh();
   document.getElementById('btnPause').textContent='一時停止';
   startPossession('you','試合開始！ あなたのオフェンス');
   SFX.whistle();
@@ -1317,8 +1337,13 @@ function openExternal(url){
   if(window.AndroidLink && AndroidLink.open) AndroidLink.open(url);
   else window.open(url,'_blank');
 }
+const FEEDBACK_URL = 'https://docs.google.com/forms/d/e/1FAIpQLSdjpb5M2tBvlSvaW4_9JNNCQXbIRAhSEvvzs9u5tfqqeKmGqQ/viewform';
 document.getElementById('btnFeedback').addEventListener('click',function(){
-  openExternal('https://k3286.github.io/');
+  openExternal(FEEDBACK_URL);
+});
+const PRIVACY_URL = 'https://k3286.github.io/the-basketball/privacy-policy.html';
+document.getElementById('btnPrivacy').addEventListener('click',function(){
+  openExternal(PRIVACY_URL);
 });
 document.getElementById('verText').textContent='バージョン '+APP_VERSION;
 document.getElementById('verText2').textContent='ザ・バスケ バージョン '+APP_VERSION;
@@ -1896,6 +1921,7 @@ function mpSyncHUD(){
     MP.role==='host'?(MP.paused?'再開':'一時停止'):'やめる';
   mpSyncClock(); mpRefreshButtons(true);
   bgmRefresh();
+  adRefresh();
 }
 function mpRefreshButtons(force){
   var meOff=MP.poss===MP.myId, main,note,cls,sub,subNote;
@@ -1971,6 +1997,7 @@ function mpStartMatch(count,names){
   document.getElementById('overlay').hidden=true;
   document.getElementById('over').hidden=true;
   document.getElementById('btLobby').hidden=true;
+  adRefresh();
   document.getElementById('btnPause').textContent='一時停止';
   if(MP.role==='host'){
     mpSend({t:'start',count:count,names:MP.names});
@@ -1999,6 +2026,7 @@ function mpLeave(message){
   document.getElementById('btLobby').hidden=true;
   document.getElementById('over').hidden=true;
   document.getElementById('overlay').hidden=false;
+  adRefresh();
   el.scoreCpu.style.fontSize='';
   document.querySelector('#cardCpu .tname').textContent='CPU';
   G=newGame(); resetPositions(); syncHUD(); bgmRefresh();

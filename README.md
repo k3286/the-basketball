@@ -4,10 +4,16 @@
 近くのスマホ同士のBluetooth対戦（2〜3人）もできます。
 
 - パッケージ名: `jp.k3286.thebasketball`
-- 現在のバージョン: 1.9（versionCode 10）
+- 現在のバージョン: 2.0（versionCode 11）
 - 構成: 単一Activity + WebView（既存アプリと同じ方式）。ゲーム本体は
   `app/src/main/assets/app/` のHTML/CSS/JS
-- 広告: まだ入れていません（配置は後で決めます）
+- 広告: Google AdMob のバナー広告を、開始画面と試合終了画面の下部に
+  だけ表示します（ゲーム画面には出しません）。アプリID
+  `ca-app-pub-9693378212132122~9025555618`、バナーユニット
+  `ca-app-pub-9693378212132122/8694703927`。まだストア未公開のため
+  AdMob 側は要審査・配信制限ありで、本番公開後に AdMob のアプリを
+  ストア掲載とリンクする必要があります。デバッグビルドではテスト
+  ユニットを使います。広告の読み込みに失敗してもゲームは止まりません
 - Bluetooth対戦: 近くの端末2〜3台で対戦（オフェンス1人・ディフェンス最大2人）。
   接続は `BluetoothLink.kt`（RFCOMM）、試合の判定はホスト側JS。
   Bluetoothの許可がなくても1人プレイはそのまま遊べます
@@ -41,7 +47,12 @@
   ミスや時間切れは次の順番の人がオフェンスになります
 - BGMはスコアで切り替わります（通常／リーチ／10対10）。
   「音 OFF」で効果音と一緒に止まります
-- 遊び方・設定画面からフィードバックを送れます
+- 遊び方・設定画面からフィードバックを送れます（他アプリと同じ
+  フィードバックフォームが開きます）。プライバシーポリシーも
+  同じ画面から開けます
+  （https://k3286.github.io/the-basketball/privacy-policy.html）
+- 開始画面と試合終了画面の下にバナー広告が表示されます
+  （ゲーム中は表示されません）
 - 起動時に更新を確認し、新しい版があれば画面上部に知らせます
   （「Playで更新」でPlayのページへ。×で閉じるとその版は再表示しません）
 
@@ -66,6 +77,7 @@ Gradleは使わず手動ビルド（`~/TOOLS.md` 参照）。
 cd ~/workspace/.render-tools && node the-basketball/test_the_basketball.mjs
 cd ~/workspace/.render-tools && node the-basketball/test_the_basketball_bluetooth.mjs
 cd ~/workspace/.render-tools && node the-basketball/test_the_basketball_bgm.mjs
+cd ~/workspace/.render-tools && node the-basketball/test_the_basketball_ads.mjs
 ```
 
 Bluetooth対戦のテストは通信をモックしたもので、実機2〜3台での
@@ -81,7 +93,7 @@ Bluetooth対戦のテストは通信をモックしたもので、実機2〜3台
 自分の versionCode より新しい版があれば知らせます。
 
 - `docs/version.json` は **Playで公開されてから** 上げます（先に上げない）。
-  例：v1.9（versionCode 10）を内部テスト／本番に公開したら、
-  `{"versionCode":10,"versionName":"1.9"}` に書き換えてpushします。
+  例：v2.0（versionCode 11）を内部テスト／本番に公開したら、
+  `{"versionCode":11,"versionName":"2.0"}` に書き換えてpushします。
 - GitHub Pages はリポジトリの Settings → Pages で
   「Deploy from a branch / main / /docs」を選ぶと有効になります。

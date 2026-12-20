@@ -11,6 +11,7 @@ import android.webkit.JsResult
 import android.webkit.WebChromeClient
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import android.widget.FrameLayout
 import android.widget.Toast
 import org.json.JSONObject
 
@@ -23,12 +24,14 @@ import org.json.JSONObject
  * ブリッジで Android 側へ委ねます。更新確認は JS 側が
  * GitHub Pages の version.json を取得して行います（他アプリと同じ方式）。
  * Bluetooth対戦の接続は BluetoothLink が担い、判定はホスト側JSが行います。
- * 広告はまだ入れていません（配置は後で決めます）。
+ * バナー広告（AdMob）は開始画面と試合終了画面の下部にだけ出し、
+ * ゲーム画面には出しません（表示可否は JS 側が通知）。
  */
 class MainActivity : Activity() {
 
     private lateinit var webView: WebView
     private lateinit var bluetooth: BluetoothLink
+    private var bannerAd: BannerAd? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -86,6 +89,10 @@ class MainActivity : Activity() {
         webView.addJavascriptInterface(UpdateBridge(this), "AndroidUpdate")
         bluetooth = BluetoothLink(this) { type, data -> emitToJs(type, data) }
         webView.addJavascriptInterface(BluetoothBridge(bluetooth), "AndroidBt")
+        // バナー広告（表示切り替えは JS の AndroidAd ブリッジ経由）
+        val ad = BannerAd(this, findViewById<FrameLayout>(R.id.adContainer), BANNER_UNIT_ID)
+        bannerAd = ad
+        webView.addJavascriptInterface(ad.bridge(), "AndroidAd")
         webView.loadUrl("file:///android_asset/app/index.html")
     }
 
@@ -101,9 +108,26 @@ class MainActivity : Activity() {
         }
     }
 
+    override fun onPause() {
+        bannerAd?.pause()
+        super.onPause()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        bannerAd?.resume()
+    }
+
     override fun onDestroy() {
+        bannerAd?.destroy()
+        bannerAd = null
         if (::bluetooth.isInitialized) bluetooth.close()
         super.onDestroy()
+    }
+
+    companion object {
+        // AdMob バナー広告ユニット
+        private const val BANNER_UNIT_ID = "ca-app-pub-9693378212132122/8694703927"
     }
 
     /** Bluetooth側の通知を JS の window.__btEvent(type, json) へ渡す */

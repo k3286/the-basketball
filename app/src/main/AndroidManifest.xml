@@ -2,8 +2,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="jp.k3286.thebasketball">
 
-    <!-- 更新のお知らせ確認（version.json取得）のため -->
+    <!-- 更新のお知らせ確認（version.json取得）とバナー広告（Google AdMob）のため -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="com.google.android.gms.permission.AD_ID" />
     <!-- Bluetooth対戦（近くの端末同士の接続）のため。
          許可されなくても1人プレイはそのまま遊べます。 -->
     <uses-permission android:name="android.permission.BLUETOOTH"
@@ -25,6 +26,10 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:theme="@android:style/Theme.Material.Light.NoActionBar">
+        <!-- Google AdMob アプリID -->
+        <meta-data
+            android:name="com.google.android.gms.ads.APPLICATION_ID"
+            android:value="ca-app-pub-9693378212132122~9025555618" />
         <activity
             android:name=".MainActivity"
             android:configChanges="orientation|screenSize|keyboardHidden"
