@@ -8,13 +8,21 @@
 </head>
 <body>
 <header id="scorebar">
-  <div class="team you"><span class="tname">あなた</span><span class="tscore" id="scoreYou">0</span></div>
+  <div class="team you" id="cardYou">
+    <span class="dot blue"></span>
+    <span class="tinfo"><span class="tname">あなた</span><span class="trole" id="roleYou">オフェンス</span></span>
+    <span class="tscore" id="scoreYou">0</span>
+  </div>
   <div class="mid">
-    <div id="possession">あなたの攻撃</div>
+    <div class="clocklabel">SHOT CLOCK</div>
     <div id="clock">14</div>
     <div class="target">11点先取</div>
   </div>
-  <div class="team cpu"><span class="tscore" id="scoreCpu">0</span><span class="tname">CPU</span></div>
+  <div class="team cpu" id="cardCpu">
+    <span class="tscore" id="scoreCpu">0</span>
+    <span class="tinfo right"><span class="tname">CPU</span><span class="trole" id="roleCpu">ディフェンス</span></span>
+    <span class="dot red"></span>
+  </div>
 </header>
 
 <main id="stage">
@@ -56,16 +64,20 @@
 </main>
 
 <div id="moves" aria-label="ドリブルの種類">
-  <button type="button" data-move="crossover">クロス<br>オーバー</button>
-  <button type="button" data-move="legs">レッグ<br>スルー</button>
-  <button type="button" data-move="behind">ビハインド</button>
-  <button type="button" data-move="spin">スピン</button>
+  <button type="button" data-move="crossover"><span class="bl">クロス</span><small>切り返し</small></button>
+  <button type="button" data-move="legs"><span class="bl">レッグ</span><small>股下を通す</small></button>
+  <button type="button" data-move="behind"><span class="bl">ビハインド</span><small>背後を通す</small></button>
+  <button type="button" data-move="spin"><span class="bl">スピン</span><small>回って抜く</small></button>
 </div>
 <footer id="controls">
-  <button type="button" id="btnFake">フェイク</button>
-  <button type="button" id="btnShoot" class="primary">シュート</button>
-  <button type="button" id="btnPause">一時停止</button>
+  <button type="button" id="btnFake"><span class="bl">フェイク</span><small>相手を跳ばす</small></button>
+  <button type="button" id="btnShoot" class="primary"><span class="bl">シュート</span><small>決めにいく</small></button>
 </footer>
+<div id="subcontrols">
+  <button type="button" id="btnPause">一時停止</button>
+  <button type="button" id="btnReset">リセット</button>
+  <button type="button" id="btnSound">音 ON</button>
+</div>
 
 <script src="app.js"></script>
 </body>

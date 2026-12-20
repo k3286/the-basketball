@@ -1,79 +1,101 @@
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { margin: 0; padding: 0; height: 100%; }
 body {
-  font-family: sans-serif; background: #0a1a4a; color: #fff;
+  font-family: sans-serif; background: #050d24; color: #fff;
   display: flex; flex-direction: column; overflow: hidden;
   user-select: none; -webkit-user-select: none;
 }
+/* スコアバー（試作版: カード型・攻守表示・SHOT CLOCK） */
 #scorebar {
-  display: flex; align-items: center; justify-content: space-between;
-  padding: 8px 14px; background: #081233; gap: 8px;
+  display: flex; align-items: stretch; gap: 8px;
+  padding: 10px 10px 8px; background: #050d24;
 }
-.team { display: flex; align-items: center; gap: 10px; min-width: 110px; }
+.team {
+  flex: 1.25; display: flex; align-items: center; gap: 8px;
+  background: #0d1c42; border: 2px solid #1c3268; border-radius: 16px;
+  padding: 8px 12px; min-width: 0;
+}
 .team.cpu { justify-content: flex-end; }
-.tname { font-weight: bold; font-size: 17px; }
-.you .tname { color: #6fc3ff; } .cpu .tname { color: #ff8a80; }
-.tscore { font-size: 34px; font-weight: bold; line-height: 1; min-width: 44px; text-align: center; }
-.mid { text-align: center; }
-#possession { font-size: 15px; font-weight: bold; color: #ffd54f; }
-#clock { font-size: 24px; font-weight: bold; line-height: 1.1; }
+.team.offense { border-color: #ffb300; }
+.dot { width: 18px; height: 18px; border-radius: 50%; flex: none; }
+.dot.blue { background: #2196f3; } .dot.red { background: #f44336; }
+.tinfo { display: flex; flex-direction: column; line-height: 1.25; min-width: 0; }
+.tinfo.right { text-align: right; align-items: flex-end; }
+.tname { font-weight: bold; font-size: 17px; white-space: nowrap; }
+.trole { font-size: 12px; color: #9db4dd; white-space: nowrap; }
+.trole.off { color: #ffb300; font-weight: bold; }
+.tscore { font-size: 34px; font-weight: bold; line-height: 1; margin-left: auto; }
+.team.cpu .tscore { margin-left: 0; margin-right: auto; }
+.mid {
+  flex: .8; text-align: center; background: #0d1c42;
+  border: 2px solid #1c3268; border-radius: 16px; padding: 5px 2px;
+}
+.clocklabel { font-size: 10px; letter-spacing: .08em; color: #c7d5f2; font-weight: bold; }
+#clock { font-size: 30px; font-weight: bold; line-height: 1.05; color: #ffb300; }
 #clock.low { color: #ff5252; }
-.target { font-size: 11px; color: #b0bec5; }
-#stage { flex: 1; position: relative; min-height: 0; }
+.target { font-size: 11px; color: #9db4dd; }
+#stage { flex: 1; position: relative; min-height: 0; margin: 0 6px; }
 #court { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; display: block; }
+/* 攻守交代バナー（試作版: 全幅の帯・上下オレンジ線） */
 #message {
-  position: absolute; left: 50%; top: 16%; transform: translate(-50%, -50%);
-  font-size: clamp(26px, 8vw, 54px); font-weight: bold; color: #fff;
-  text-shadow: 0 3px 0 rgba(0,0,0,.45), 0 0 22px rgba(255,145,0,.8);
+  position: absolute; left: -6px; right: -6px; top: 13%;
+  transform: translateY(-50%);
+  background: rgba(10, 14, 28, .82);
+  border-top: 3px solid #ffb300; border-bottom: 3px solid #ffb300;
+  padding: 10px 6px; text-align: center;
+  font-size: clamp(19px, 5.6vw, 34px); font-weight: bold; color: #fff;
   pointer-events: none; opacity: 0; transition: opacity .18s; white-space: nowrap;
 }
 #message.show { opacity: 1; }
 #overlay, #help {
   position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
-  background: rgba(4, 10, 38, .55); padding: 16px;
+  background: rgba(3, 8, 28, .62); padding: 16px; z-index: 3;
 }
 #help[hidden] { display: none; }
 .card {
-  background: #10215e; border: 3px solid #ffd54f; border-radius: 20px;
+  background: #0d1c42; border: 2px solid #ffb300; border-radius: 20px;
   padding: 22px 24px; text-align: center; max-width: 440px; width: 100%;
-  max-height: 92%; overflow-y: auto;
+  max-height: 94%; overflow-y: auto;
 }
 .card h1 { margin: 0; font-size: 42px; letter-spacing: .04em; }
 .card h2 { margin: 0 0 10px; font-size: 26px; }
-.sub { margin: 2px 0 12px; color: #ffd54f; font-weight: bold; }
+.sub { margin: 2px 0 12px; color: #ffb300; font-weight: bold; }
 .how { line-height: 1.7; margin: 0 0 16px; }
 .card ul { text-align: left; line-height: 1.75; padding-left: 1.2em; margin: 0 0 14px; }
 .diff { display: flex; gap: 8px; justify-content: center; margin-bottom: 16px; }
 button {
   font-family: inherit; font-size: 17px; font-weight: bold; border: none;
-  border-radius: 14px; padding: 13px 18px; background: #263a7d; color: #fff;
+  border-radius: 16px; padding: 12px 14px; background: #13265a; color: #fff;
   cursor: pointer; min-height: 50px;
 }
 button:active { transform: scale(.97); }
-button:disabled { opacity: .45; }
-.diff button.sel { background: #ff9100; color: #1a1000; }
-.primary { background: #ff9100; color: #1a1000; }
+button:disabled { opacity: .38; }
+button .bl { display: block; line-height: 1.2; }
+button small { display: block; font-size: 11px; font-weight: normal; opacity: .85; margin-top: 2px; }
+.diff button.sel { background: #2196f3; }
+.primary { background: #1e88e5; color: #fff; }
 #btnStart { display: block; width: 100%; font-size: 22px; padding: 16px; margin-bottom: 10px; }
-.ghost { background: transparent; border: 2px solid #5c74c9; width: 100%; margin-bottom: 8px; }
-.ver { color: #90a4c8; font-size: 12px; margin: 8px 0 0; }
-#moves {
-  display: flex; gap: 8px; padding: 8px 12px 0; background: #081233;
+.ghost { background: transparent; border: 2px solid #33509e; width: 100%; margin-bottom: 8px; }
+.ver { color: #7e97c4; font-size: 12px; margin: 8px 0 0; }
+/* ドリブル技ボタン */
+#moves { display: flex; gap: 8px; padding: 8px 10px 0; background: #050d24; }
+#moves button { flex: 1; font-size: 15px; padding: 9px 2px; min-height: 56px; min-width: 0; }
+#moves button .bl { white-space: nowrap; }
+/* 大きいボタン2つ */
+#controls { display: flex; gap: 10px; padding: 10px 10px 0; background: #050d24; }
+#controls button { flex: 1; font-size: 24px; padding: 16px 6px; min-height: 82px; border-radius: 20px; }
+#controls button small { font-size: 12px; }
+/* 一時停止・リセット・音 */
+#subcontrols {
+  display: flex; gap: 8px;
+  padding: 10px 10px calc(10px + env(safe-area-inset-bottom)); background: #050d24;
 }
-#moves button { flex: 1; font-size: 14px; line-height: 1.25; padding: 9px 2px; min-height: 48px; background: #1b2f6e; }
-#moves button:disabled { opacity: .35; }
-#controls {
-  display: flex; gap: 10px; padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
-  background: #081233;
+#subcontrols button {
+  font-size: 15px; padding: 10px 16px; min-height: 48px;
+  background: transparent; border: 2px solid #33509e; border-radius: 14px;
 }
-#controls button { flex: 1; font-size: 19px; padding: 16px 6px; }
-#btnShoot { flex: 1.5; font-size: 23px; }
 @media (min-width: 700px) {
   .card h1 { font-size: 54px; }
-  #moves {
-  display: flex; gap: 8px; padding: 8px 12px 0; background: #081233;
-}
-#moves button { flex: 1; font-size: 14px; line-height: 1.25; padding: 9px 2px; min-height: 48px; background: #1b2f6e; }
-#moves button:disabled { opacity: .35; }
-#controls { max-width: 640px; width: 100%; margin: 0 auto; }
-  #moves { max-width: 640px; width: 100%; margin: 0 auto; }
+  #scorebar, #moves, #controls, #subcontrols { max-width: 680px; width: 100%; margin: 0 auto; }
+  #stage { max-width: 680px; width: calc(100% - 12px); margin: 0 auto; }
 }

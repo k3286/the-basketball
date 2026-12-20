@@ -3,8 +3,8 @@
    選手をドラッグで動かし、攻撃はジャンプシュート／ダンク／フェイク、
    守備は手を広げた構えからブロック／スティール。
    得点・ミス・ブロック・スティールで攻守交代、11点先取。 */
-const APP_VERSION = '1.1';
-const APP_VERSION_CODE = 2;
+const APP_VERSION = '1.2';
+const APP_VERSION_CODE = 3;
 const WIN_SCORE = 11;
 const SHOT_CLOCK = 14;
 
@@ -12,12 +12,14 @@ const $ = id => document.getElementById(id);
 const canvas = $('court'), ctx = canvas.getContext('2d');
 let W = 0, H = 0, DPR = 1;
 // コート座標系: x 0..100, y 0..100（ゴールは上 y=10）
-const HOOP = { x: 50, y: 11 };
+const HOOP = { x: 50, y: 16 }; // 試作: リム(210,112)/420x600
+// 試作版の速度換算: CPU攻撃150/182/212・守備168/198/228（420幅基準）
 const DIFF = {
-  easy:   { cpuSpeed: 26, defSpeed: 30, cpuShoot: 0.42, stealResist: 0.35, blockSkill: 0.25, label: 'やさしい' },
-  normal: { cpuSpeed: 34, defSpeed: 40, cpuShoot: 0.55, stealResist: 0.55, blockSkill: 0.45, label: 'ふつう' },
-  hard:   { cpuSpeed: 43, defSpeed: 51, cpuShoot: 0.68, stealResist: 0.75, blockSkill: 0.65, label: 'つよい' },
+  easy:   { cpuSpeed: 36, defSpeed: 40, cpuShoot: 0.82, stealResist: 0.45, blockSkill: 0.70, react: 0.30, label: 'やさしい' },
+  normal: { cpuSpeed: 43, defSpeed: 47, cpuShoot: 1.0,  stealResist: 0.25, blockSkill: 0.93, react: 0.20, label: 'ふつう' },
+  hard:   { cpuSpeed: 50, defSpeed: 54, cpuShoot: 1.14, stealResist: 0.07, blockSkill: 1.13, react: 0.12, label: 'つよい' },
 };
+const PLAYER_SPEED = 53; // 試作224単位/秒の換算
 
 const G = {
   mode: 'menu',           // menu | play | shot | pause | over
@@ -25,13 +27,13 @@ const G = {
   possession: 'you',      // you | cpu
   score: { you: 0, cpu: 0 },
   clock: SHOT_CLOCK,
-  you:  { x: 50, y: 62, jump: 0, jumpV: 0, arms: 0 },
-  cpu:  { x: 50, y: 40, jump: 0, jumpV: 0, arms: 0 },
+  you:  { x: 50, y: 73, jump: 0, jumpV: 0, arms: 0 },
+  cpu:  { x: 50, y: 58, jump: 0, jumpV: 0, arms: 0 },
   ball: { x: 50, y: 58, z: 0, state: 'held', t: 0, from: null, to: null, make: false, points: 2, dunk: false, shooter: 'you' },
   pointer: null,
   fakeUntil: 0, fakeCooldownUntil: 0, stealCooldownUntil: 0, blockWindowUntil: 0,
   cpuPlan: 0, cpuDir: 1, msgTimer: 0, lastTs: 0, dribble: 0,
-  moveAnim: null, moveCooldownUntil: 0, cpuFallUntil: 0, youFallUntil: 0,
+  moveAnim: null, moveCooldownUntil: 0, cpuFallUntil: 0, youFallUntil: 0, sound: true,
   freeUntil: 0, lastMove: '', ankleBreaks: 0, cpuMoveAt: 0,
 };
 
@@ -60,11 +62,11 @@ function resetPossession(offense) {
   G.ball.state = 'held'; G.ball.z = 0;
   const off = offense === 'you' ? G.you : G.cpu;
   const def = offense === 'you' ? G.cpu : G.you;
-  off.x = 50; off.y = 64; off.jump = 0; off.jumpV = 0;
-  def.x = 50; def.y = 44; def.jump = 0; def.jumpV = 0;
+  off.x = 50; off.y = 73; // 試作: 攻撃(210,438) off.jump = 0; off.jumpV = 0;
+  def.x = 50; def.y = 58; // 試作: 守備(210,352) def.jump = 0; def.jumpV = 0;
   G.cpuPlan = now() + 2.2 + Math.random() * 2.4;
   G.moveAnim = null; G.cpuFallUntil = 0; G.youFallUntil = 0; G.freeUntil = 0;
-  G.cpuMoveAt = now() + 1.2 + Math.random() * 1.6;
+  G.cpuMoveAt = now() + 3.0; G.cpuStealAt = now() + 2.4; G.cpuTelegraphUntil = 0; G.cpuTarget = null; G.cpuTargetAt = 0;
   G.cpuDir = Math.random() < 0.5 ? -1 : 1;
   updateHud();
 }
@@ -84,18 +86,40 @@ function showMessage(text, ms) {
   G.msgTimer = setTimeout(() => el.classList.remove('show'), ms || 1300);
 }
 
+let audioCtx = null;
+function beep(freq, ms) {
+  if (!G.sound) return;
+  try {
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.frequency.value = freq; o.type = 'sine';
+    g.gain.setValueAtTime(0.12, audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + ms / 1000);
+    o.connect(g).connect(audioCtx.destination); o.start(); o.stop(audioCtx.currentTime + ms / 1000);
+  } catch (e) { /* 音が出なくても止めない */ }
+}
+function setBigButtons(offense) {
+  $('btnShoot').innerHTML = offense
+    ? '<span class="bl">シュート</span><small>決めにいく</small>'
+    : '<span class="bl">ブロック</span><small>跳んで止める</small>';
+  $('btnFake').innerHTML = offense
+    ? '<span class="bl">フェイク</span><small>相手を跳ばす</small>'
+    : '<span class="bl">スティール</span><small>ボールを奪う</small>';
+}
 function updateHud() {
   $('scoreYou').textContent = G.score.you;
   $('scoreCpu').textContent = G.score.cpu;
-  $('possession').textContent =
-    G.mode === 'over' ? '試合終了' :
-    G.possession === 'you' ? 'あなたの攻撃' : 'あなたの守備';
+  const offense = G.possession === 'you';
+  $('roleYou').textContent = offense ? '● オフェンス' : 'ディフェンス';
+  $('roleCpu').textContent = offense ? 'ディフェンス' : '● オフェンス';
+  $('roleYou').classList.toggle('off', offense);
+  $('roleCpu').classList.toggle('off', !offense);
+  $('cardYou').classList.toggle('offense', offense);
+  $('cardCpu').classList.toggle('offense', !offense);
   const c = Math.max(0, Math.ceil(G.clock));
   $('clock').textContent = c;
   $('clock').classList.toggle('low', c <= 4 && G.mode === 'play');
-  const offense = G.possession === 'you';
-  $('btnShoot').textContent = offense ? 'シュート' : 'ブロック';
-  $('btnFake').textContent = offense ? 'フェイク' : 'スティール';
+  setBigButtons(offense);
   const live = G.mode === 'play';
   $('btnShoot').disabled = !live;
   $('btnFake').disabled = !live;
@@ -130,30 +154,28 @@ function shoot(shooter) {
   const def = shooter === 'you' ? G.cpu : G.you;
   const dHoop = dist(off, HOOP);
   const dDef = dist(off, def);
-  const dunk = dHoop < 17;
-  const points = dHoop > 46 ? 3 : 2;
+  const dunk = dHoop < 28 && dDef > 8; // 試作: リム118以内・守備34超
+  const points = dHoop > 57 ? 3 : 2; // 試作: 3P境界238
   const diff = DIFF[G.diff];
-  let p;
-  if (dunk) {
-    p = 0.92 - (dDef < 13 ? 0.28 : 0);
-  } else if (shooter === 'you') {
-    p = 0.78 - dHoop * 0.008 - (dDef < 14 ? 0.30 : dDef < 22 ? 0.14 : 0);
-    if (now() < G.fakeUntil) p += 0.22;           // フェイク成功直後
-    if (now() < G.freeUntil) p += 0.25;           // アンクルブレイクでフリー
-  } else {
-    p = diff.cpuShoot - dHoop * 0.004 - (dDef < 14 ? 0.26 : dDef < 22 ? 0.12 : 0);
-  }
-  p = clamp(p, 0.08, 0.95);
+  // 試作: 成功率 距離<120で80% / <190で66% / <=238で56% / 3P44%
+  let p = dHoop < 28 ? 0.80 : dHoop < 45 ? 0.66 : dHoop <= 57 ? 0.56 : 0.44;
+  if (dunk) p = 0.92;
+  if (dDef < 23) p -= 0.30 * (1 - dDef / 23);       // 守備95以内で最大-30%
+  const defFallen = shooter === 'you' ? now() < G.cpuFallUntil : now() < G.youFallUntil;
+  if (defFallen) p += 0.20;                          // 転倒中+20%
+  if (shooter === 'you' && now() < G.fakeUntil) p += 0.15;
+  if (shooter === 'cpu') p *= diff.cpuShoot;         // CPU難易度倍率
+  p = clamp(p, 0.08, 0.93);
 
   // ブロック判定（守備が近くで跳んでいる／CPUの技量）
   let blocked = false;
-  if (dDef < 16) {
+  if (dDef < 19) { // 試作: ブロック78以内
     if (shooter === 'cpu' && now() < G.blockWindowUntil && G.you.jump > 0.25) blocked = true;
     if (shooter === 'you' && Math.random() < diff.blockSkill * (dunk ? 0.55 : 1) && now() >= G.fakeUntil) {
       blocked = true; def.jumpV = 5.2;
     }
   }
-  off.jumpV = dunk ? 6.4 : 5.0;
+  off.jumpV = dunk ? 7.2 : 6.2; beep(dunk ? 520 : 440, 140);
   G.ball.state = 'flight'; G.ball.t = 0;
   G.ball.from = { x: off.x, y: off.y - 3 };
   G.ball.to = blocked ? { x: def.x + (Math.random() * 24 - 12), y: def.y + 16 }
@@ -168,13 +190,13 @@ function shoot(shooter) {
 
 function resolveShot() {
   const b = G.ball, shooter = b.shooter, other = shooter === 'you' ? 'cpu' : 'you';
-  if (b.blocked) { endPossession(other, 'ブロック！'); return; }
+  if (b.blocked) { beep(180, 180); endPossession(other, other === 'you' ? 'ブロック成功！ あなたのオフェンス' : 'ブロックされた… CPUのオフェンス'); return; }
   if (b.make) {
     G.score[shooter] += b.points;
     updateHud();
-    endPossession(other, b.dunk ? 'ダンク成功！ +' + b.points : '決まった！ +' + b.points);
+    beep(880, 220); endPossession(other, (shooter === 'you' ? (b.dunk ? 'ダンク決まった！ +' : '決まった！ +') + b.points : '決められた…') + (other === 'you' ? ' あなたのオフェンス' : ' CPUのオフェンス'));
   } else {
-    endPossession(other, 'ミス！');
+    endPossession(other, other === 'you' ? 'CPUのミス！ あなたのオフェンス' : 'ミス… CPUのオフェンス');
   }
 }
 
@@ -182,11 +204,11 @@ function resolveShot() {
 function fake() {
   if (G.mode !== 'play' || G.possession !== 'you') return;
   if (now() < G.fakeCooldownUntil) return;
-  G.fakeCooldownUntil = now() + 2.4;
+  G.fakeCooldownUntil = now() + 0.8; // 試作クールダウン
   G.you.jumpV = 2.2;
   const dDef = dist(G.you, G.cpu);
-  if (dDef < 24 && Math.random() < 0.72) {
-    G.cpu.jumpV = 5.4;                 // 相手が跳ばされた
+  if (dDef < 25 && Math.random() < 0.72) {
+    G.cpu.jumpV = 6.6;                 // 相手が跳ばされた
     G.fakeUntil = now() + 1.1;
     showMessage('フェイク成功！', 800);
   } else {
@@ -196,16 +218,16 @@ function fake() {
 
 /* ---------- ドリブルの技とアンクルブレイク ---------- */
 const MOVES = {
-  crossover: { label: 'クロスオーバー', side: 13, fwd: 3,  breakP: 0.30 },
-  legs:      { label: 'レッグスルー',   side: 9,  fwd: 7,  breakP: 0.34 },
-  behind:    { label: 'ビハインド',     side: -12, fwd: 5, breakP: 0.36 },
-  spin:      { label: 'スピン',         side: 7,  fwd: 10, breakP: 0.38 },
+  crossover: { label: 'クロスオーバー', side: 27, fwd: 4,  dur: 0.30, cd: 0.95, breakP: 0.34 },
+  legs:      { label: 'レッグスルー',   side: 14, fwd: 18, dur: 0.32, cd: 0.95, breakP: 0.27 },
+  behind:    { label: 'ビハインド',     side: -20, fwd: -6, dur: 0.32, cd: 0.95, breakP: 0.20 },
+  spin:      { label: 'スピン',         side: 18, fwd: 20, dur: 0.38, cd: 1.05, breakP: 0.26 },
 };
 function dribbleMove(type) {
   if (G.mode !== 'play' || G.possession !== 'you') return false;
   if (now() < G.moveCooldownUntil || G.moveAnim) return false;
   const mv = MOVES[type]; if (!mv) return false;
-  G.moveCooldownUntil = now() + 1.15;
+  G.moveCooldownUntil = now() + mv.cd;
   G.lastMove = type;
   const dir = G.you.x < 50 ? 1 : -1;
   const from = { x: G.you.x, y: G.you.y };
@@ -216,15 +238,18 @@ function dribbleMove(type) {
   G.moveAnim = { type, who: 'you', t: 0, from, to };
   // アンクルブレイク判定: 相手が近く、まだ転んでいないとき
   const dDef = dist(G.you, G.cpu);
-  const close = dDef > 6 && dDef < 25 && now() >= G.cpuFallUntil;
-  const timing = dDef >= 11 && dDef <= 20 ? 1.35 : 0.8;   // ちょうどいい間合い
-  const resist = { easy: 0.75, normal: 1, hard: 1.3 }[G.diff];
-  if (close && Math.random() < mv.breakP * timing / resist) {
-    G.cpuFallUntil = now() + 1.7;
-    G.freeUntil = now() + 1.9;
+  const close = dDef < 25 && now() >= G.cpuFallUntil; // 試作: 104以内で判定
+  const timing = 1 + (25 - dDef) / 25 * 0.53; // 近いほど加算（試作: 最大+18%）
+  const spam = Math.pow(0.6, Math.min(3, G.recentMoves || 0)); // 連発ペナルティ
+  G.recentMoves = (now() - (G.lastMoveAt || 0) < 2.4) ? (G.recentMoves || 0) + 1 : 0;
+  G.lastMoveAt = now();
+  const resist = 1 / { easy: 1.3, normal: 1.05, hard: 0.8 }[G.diff]; // 試作の難易度倍率
+  if (close && Math.random() < Math.min(0.88, mv.breakP * timing * spam / resist)) {
+    G.cpuFallUntil = now() + 1.5; // 試作: 転倒1.5秒
+    G.freeUntil = now() + 1.8;
     G.ankleBreaks++;
     G.cpu.jumpV = 2.6;
-    showMessage('アンクルブレイク！', 1500);
+    beep(1200, 260); showMessage('ANKLE BREAK!', 1500);
   } else {
     showMessage(mv.label + '！', 650);
   }
@@ -243,10 +268,10 @@ function cpuDribbleMove() {
   G.lastMove = 'cpu:' + type;
   // あなたが近すぎると、たまによろける（つよいほど多い）
   const d = dist(G.cpu, G.you);
-  const p = { easy: 0.05, normal: 0.14, hard: 0.26 }[G.diff];
+  const p = mv.breakP * { easy: 0.38, normal: 0.58, hard: 0.8 }[G.diff] * 1.6;
   if (d > 6 && d < 20 && Math.random() < p) {
-    G.youFallUntil = now() + 1.1;
-    showMessage('よろけた！', 900);
+    G.youFallUntil = now() + 1.15; // 試作: 被転倒1.15秒
+    showMessage('ANKLE BREAK!', 1200);
   } else {
     showMessage('CPU ' + mv.label, 600);
   }
@@ -255,18 +280,18 @@ function cpuDribbleMove() {
 function steal() {
   if (G.mode !== 'play' || G.possession !== 'cpu') return;
   if (now() < G.stealCooldownUntil) return;
-  G.stealCooldownUntil = now() + 1.6;
+  G.stealCooldownUntil = now() + 0.95;
   const d = dist(G.you, G.cpu);
-  if (d < 15 && Math.random() > DIFF[G.diff].stealResist) {
-    endPossession('you', 'スティール成功！');
+  if (d < 19 && Math.random() < clamp((1.05 - d / 20) * 0.95, 0.08, 0.82)) {
+    beep(660, 180); endPossession('you', 'スティール成功！ あなたのオフェンス');
   } else {
-    showMessage(d < 15 ? 'スティール失敗' : '遠すぎる', 700);
-    if (d < 15) G.cpuDir = G.cpu.x < 50 ? 1 : -1;  // かわされる
+    showMessage(d < 19 ? 'スティール失敗' : '遠すぎる', 700);
+    if (d < 19) { G.youStumbleUntil = now() + 0.55; G.cpuDir = G.cpu.x < 50 ? 1 : -1; } // 失敗よろけ
   }
 }
 function blockJump() {
   if (G.mode !== 'play' || G.possession !== 'cpu') return;
-  if (G.you.jump <= 0.05) G.you.jumpV = 5.6;
+  if (G.you.jump <= 0.05) G.you.jumpV = 6.8;
   G.blockWindowUntil = now() + 0.55;
 }
 
@@ -283,7 +308,7 @@ function update(dt) {
   // ジャンプ物理（両者共通）
   for (const p of [G.you, G.cpu]) {
     if (p.jumpV !== 0 || p.jump > 0) {
-      p.jump += p.jumpV * dt; p.jumpV -= 15 * dt;
+      p.jump += p.jumpV * dt; p.jumpV -= 16 * dt;
       if (p.jump <= 0) { p.jump = 0; p.jumpV = 0; }
     }
     p.arms += ((p === (G.possession === 'you' ? G.cpu : G.you) ? 1 : 0.25) - p.arms) * Math.min(1, dt * 6);
@@ -292,11 +317,11 @@ function update(dt) {
 
   if (G.mode === 'shot') {
     const b = G.ball;
-    b.t += dt / (b.dunk ? 0.55 : 0.85);
+    b.t += dt / (b.dunk ? 0.62 : clamp(0.55 + dist(b.from, HOOP) * 2.2 / 520, 0.62, 1.05)); // 試作の放物線時間
     const t = Math.min(1, b.t);
     b.x = b.from.x + (b.to.x - b.from.x) * t;
     b.y = b.from.y + (b.to.y - b.from.y) * t;
-    b.z = Math.sin(t * Math.PI) * (b.dunk ? 5 : 11);
+    b.z = Math.sin(t * Math.PI) * (b.dunk ? 7 : 13);
     if (b.t >= 1) resolveShot();
     return;
   }
@@ -304,7 +329,7 @@ function update(dt) {
 
   G.clock -= dt;
   if (G.clock <= 0) {
-    endPossession(G.possession === 'you' ? 'cpu' : 'you', '時間切れ！');
+    endPossession(G.possession === 'you' ? 'cpu' : 'you', G.possession === 'you' ? '時間切れ… CPUのオフェンス' : '時間切れ！ あなたのオフェンス');
     return;
   }
   updateHud();
@@ -312,7 +337,7 @@ function update(dt) {
   // ドリブルの技のアニメーション
   if (G.moveAnim) {
     const a = G.moveAnim;
-    a.t += dt / 0.38;
+    a.t += dt / (MOVES[a.type] ? MOVES[a.type].dur : 0.32);
     const t = Math.min(1, a.t), e = 1 - (1 - t) * (1 - t);
     const p = a.who === 'you' ? G.you : G.cpu;
     p.x = a.from.x + (a.to.x - a.from.x) * e;
@@ -321,15 +346,26 @@ function update(dt) {
   }
   // あなたの移動（ドラッグ先へ。転んでいるときは動けない）
   if (G.pointer && now() >= G.youFallUntil && !(G.moveAnim && G.moveAnim.who === 'you')) {
-    moveToward(G.you, G.pointer.x, G.pointer.y, 62, dt);
+    const pd = dist(G.you, G.pointer);
+    const pSpeed = now() < (G.youStumbleUntil || 0) ? 19 : PLAYER_SPEED * clamp(pd / 14, 0.25, 1);
+    moveToward(G.you, G.pointer.x, G.pointer.y, pSpeed, dt);
   }
 
   const diff = DIFF[G.diff];
   if (G.possession === 'you') {
     // CPU守備: あなたとゴールの間に入り、手を広げて付く
-    const tx = G.you.x + (HOOP.x - G.you.x) * 0.28;
-    const ty = G.you.y + (HOOP.y - G.you.y) * 0.30;
+    const dH = Math.max(1, dist(G.you, HOOP));
+    const tx = G.you.x + (HOOP.x - G.you.x) / dH * 16; // 試作: 間合い66
+    const ty = G.you.y + (HOOP.y - G.you.y) / dH * 16;
     if (G.cpu.jump <= 0.05 && now() >= G.cpuFallUntil) moveToward(G.cpu, tx, ty, diff.defSpeed, dt);
+    // CPUスティール（試作: 76以内・間隔2.6〜4.8秒）
+    if (now() > (G.cpuStealAt || 0) && dist(G.cpu, G.you) < 18 && now() >= G.cpuFallUntil) {
+      G.cpuStealAt = now() + 2.6 + Math.random() * 2.2;
+      const sd = dist(G.cpu, G.you);
+      const sp = clamp((1.05 - sd / 20) * { easy: 0.55, normal: 0.75, hard: 0.93 }[G.diff], 0.08, 0.82);
+      if (Math.random() < sp) { endPossession('cpu', 'スティールされた… CPUのオフェンス'); return; }
+      showMessage('かわした！', 700);
+    }
   } else {
     // CPU攻撃: ドリブルで近づき、時々方向転換、頃合いでシュート
     const dHoop = dist(G.cpu, HOOP);
@@ -340,9 +376,12 @@ function update(dt) {
       cpuDribbleMove();
       G.cpuMoveAt = now() + 1.8 + Math.random() * 2.0;
     }
-    const open = dist(G.cpu, G.you) > 20 || now() < G.youFallUntil;
-    if ((now() > G.cpuPlan && (open || dHoop < 26)) || dHoop < 15 || G.clock < 2.5) {
-      shoot('cpu');
+    const open = dist(G.cpu, G.you) > 22 || now() < G.youFallUntil;
+    if (G.cpuTelegraphUntil && now() >= G.cpuTelegraphUntil) {
+      G.cpuTelegraphUntil = 0; shoot('cpu');
+    } else if (!G.cpuTelegraphUntil &&
+        ((now() > G.cpuPlan && (open || dHoop < 30)) || dHoop < 18 || G.clock < 2.6)) {
+      G.cpuTelegraphUntil = now() + 0.48; // 試作: シュート予告0.48秒
     }
   }
   // ボールは保持者の手元
@@ -362,76 +401,120 @@ function update(dt) {
 /* ---------- 描画 ---------- */
 function drawCourt() {
   const r = courtRect();
-  ctx.fillStyle = '#0a1a4a'; ctx.fillRect(0, 0, W, H);
-  // 木目フロア
+  ctx.fillStyle = '#050d24'; ctx.fillRect(0, 0, W, H);
   ctx.save();
-  ctx.beginPath(); ctx.roundRect(r.x, r.y, r.w, r.h, 18); ctx.clip();
-  ctx.fillStyle = '#d9a86c'; ctx.fillRect(r.x, r.y, r.w, r.h);
-  const plank = r.h / 22;
-  for (let i = 0; i < 22; i++) {
-    ctx.fillStyle = i % 2 ? 'rgba(160,105,50,.16)' : 'rgba(255,225,170,.14)';
-    ctx.fillRect(r.x, r.y + i * plank, r.w, plank);
-    ctx.fillStyle = 'rgba(120,75,35,.5)';
-    ctx.fillRect(r.x, r.y + i * plank, r.w, 1.5);
+  ctx.beginPath(); ctx.roundRect(r.x, r.y, r.w, r.h, 14); ctx.clip();
+  // 木目フロア（縦板）
+  ctx.fillStyle = '#d29a5b'; ctx.fillRect(r.x, r.y, r.w, r.h);
+  const plank = r.w / 9;
+  for (let i = 0; i < 9; i++) {
+    ctx.fillStyle = i % 2 ? 'rgba(150,95,40,.18)' : 'rgba(255,220,165,.16)';
+    ctx.fillRect(r.x + i * plank, r.y, plank, r.h);
+    ctx.fillStyle = 'rgba(115,70,30,.55)';
+    ctx.fillRect(r.x + i * plank, r.y, 1.6, r.h);
+    // 板の継ぎ目
+    ctx.fillRect(r.x + i * plank, r.y + ((i * 37) % 100) / 100 * r.h, plank, 1.4);
   }
-  ctx.strokeStyle = '#fff'; ctx.lineWidth = Math.max(2, r.w * 0.008);
   const X = v => r.x + v / 100 * r.w, Y = v => r.y + v / 100 * r.h;
+  ctx.strokeStyle = '#fff'; ctx.lineWidth = Math.max(2.2, r.w * 0.009);
+  // ペイント（紺）
+  ctx.fillStyle = '#274b7a';
+  ctx.fillRect(X(34), Y(2), r.w * 0.32, r.h * 0.30);
   ctx.strokeRect(X(3), Y(2), r.w * 0.94, r.h * 0.96);
-  // ペイントエリアとフリースローサークル
   ctx.strokeRect(X(34), Y(2), r.w * 0.32, r.h * 0.30);
+  // フリースローサークル
   ctx.beginPath(); ctx.arc(X(50), Y(32), r.w * 0.16, 0, Math.PI * 2); ctx.stroke();
+  // 制限区域の弧
+  ctx.beginPath(); ctx.arc(X(50), Y(11), r.w * 0.11, 0, Math.PI); ctx.stroke();
   // 3ポイントライン
   ctx.beginPath();
-  ctx.moveTo(X(8), Y(2)); ctx.lineTo(X(8), Y(24));
-  ctx.arc(X(50), Y(11), r.w * 0.44, Math.PI * 0.82, Math.PI * 0.18, true);
+  ctx.moveTo(X(8), Y(2)); ctx.lineTo(X(8), Y(25));
+  ctx.arc(X(50), Y(11), r.w * 0.455, Math.PI * 0.83, Math.PI * 0.17, true);
   ctx.lineTo(X(92), Y(2)); ctx.stroke();
-  // ハーフラインとセンターサークル
-  ctx.beginPath(); ctx.moveTo(X(3), Y(98)); ctx.lineTo(X(97), Y(98)); ctx.stroke();
-  ctx.beginPath(); ctx.arc(X(50), Y(98), r.w * 0.15, Math.PI, Math.PI * 2); ctx.stroke();
+  // センターサークル（下部）
+  ctx.beginPath(); ctx.arc(X(50), Y(98), r.w * 0.17, Math.PI, Math.PI * 2); ctx.stroke();
   ctx.restore();
   // バックボードとリング
   const hoop = px(HOOP), s = hoop.s;
-  ctx.fillStyle = 'rgba(255,255,255,.92)';
-  ctx.fillRect(hoop.x - 7 * s, hoop.y - 5.2 * s, 14 * s, 1.6 * s);
+  ctx.fillStyle = 'rgba(240,246,255,.95)';
+  ctx.fillRect(hoop.x - 8 * s, hoop.y - 6.4 * s, 16 * s, 5.6 * s);
+  ctx.strokeStyle = '#274b7a'; ctx.lineWidth = Math.max(1.6, s * 0.45);
+  ctx.strokeRect(hoop.x - 3.6 * s, hoop.y - 5.2 * s, 7.2 * s, 4.4 * s);
   ctx.strokeStyle = '#e65100'; ctx.lineWidth = Math.max(2.5, s * 0.7);
   ctx.beginPath(); ctx.ellipse(hoop.x, hoop.y, 3.4 * s, 1.7 * s, 0, 0, Math.PI * 2); ctx.stroke();
-  ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = Math.max(1.2, s * 0.35);
+  ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.lineWidth = Math.max(1.2, s * 0.35);
   for (let i = -2; i <= 2; i++) {
     ctx.beginPath();
     ctx.moveTo(hoop.x + i * 1.5 * s, hoop.y + 1.2 * s);
-    ctx.lineTo(hoop.x + i * 0.8 * s, hoop.y + 5.4 * s);
+    ctx.lineTo(hoop.x + i * 0.8 * s, hoop.y + 5.6 * s);
     ctx.stroke();
   }
 }
 
-function drawPlayer(p, color, dark, label, fallen, spinning) {
-  const q = px(p), s = q.s;
-  const lift = p.jump * 3.2 * s;
-  // 影
+function drawPlayer(p, color, dark, label, fallen, spinning, number, isOffense) {
+  const q = px(p), s = q.s * 1.18; // 試作版のキャラの大きさに合わせる
+  const lift = p.jump * 3.4 * s;
+  // 影とオフェンスのリング
   ctx.fillStyle = 'rgba(0,0,0,.28)';
-  ctx.beginPath(); ctx.ellipse(q.x, q.y + 5.4 * s, 5.2 * s, 2 * s, 0, 0, Math.PI * 2); ctx.fill();
-  const cy = q.y - lift;
+  ctx.beginPath(); ctx.ellipse(q.x, q.y + 8.6 * s, 5.4 * s, 1.9 * s, 0, 0, Math.PI * 2); ctx.fill();
+  if (isOffense) {
+    ctx.strokeStyle = color; ctx.lineWidth = Math.max(2.4, s * 0.7);
+    ctx.beginPath(); ctx.ellipse(q.x, q.y + 8.6 * s, 6.2 * s, 2.3 * s, 0, 0, Math.PI * 2); ctx.stroke();
+  }
+  const cy = q.y - lift; // 体の中心
   ctx.save();
-  if (fallen) { ctx.translate(q.x, q.y + 3 * s); ctx.rotate(1.25); ctx.translate(-q.x, -(q.y + 3 * s)); }
-  if (spinning) { ctx.translate(q.x, cy); ctx.scale(Math.cos(now() * 16), 1); ctx.translate(-q.x, -cy); }
-  // 手（守備は大きく広げる）
-  const spread = (4.5 + p.arms * 6.5) * s, handY = cy - p.arms * 3.4 * s;
-  ctx.strokeStyle = dark; ctx.lineWidth = Math.max(3, s * 1.5); ctx.lineCap = 'round';
-  ctx.beginPath(); ctx.moveTo(q.x - 3 * s, cy); ctx.lineTo(q.x - spread, handY); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(q.x + 3 * s, cy); ctx.lineTo(q.x + spread, handY); ctx.stroke();
-  // 体
+  if (fallen) { // 座り込んで星が回る
+    ctx.translate(q.x, q.y + 6 * s); ctx.rotate(1.15); ctx.translate(-q.x, -(q.y + 6 * s));
+  }
+  if (spinning) { ctx.translate(q.x, cy); ctx.scale(Math.cos(now() * 15), 1); ctx.translate(-q.x, -cy); }
+  const skin = '#f2c79b';
+  // 脚とシューズ
+  ctx.strokeStyle = skin; ctx.lineWidth = Math.max(3, s * 1.7); ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(q.x - 2.2 * s, cy + 4.6 * s); ctx.lineTo(q.x - 2.6 * s, cy + 8.2 * s); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(q.x + 2.2 * s, cy + 4.6 * s); ctx.lineTo(q.x + 2.6 * s, cy + 8.2 * s); ctx.stroke();
+  ctx.fillStyle = '#fff';
+  ctx.beginPath(); ctx.ellipse(q.x - 2.7 * s, cy + 8.7 * s, 2 * s, 1 * s, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(q.x + 2.7 * s, cy + 8.7 * s, 2 * s, 1 * s, 0, 0, Math.PI * 2); ctx.fill();
+  // 腕（守備は大きく上に広げる、攻撃は下ろす）
+  const spread = (5.5 + p.arms * 5.5) * s;
+  const handY = cy - 1 * s - p.arms * 6.5 * s + (1 - p.arms) * 3.5 * s;
+  ctx.strokeStyle = skin; ctx.lineWidth = Math.max(3, s * 1.6);
+  ctx.beginPath(); ctx.moveTo(q.x - 3.6 * s, cy - 2.4 * s); ctx.lineTo(q.x - spread, handY); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(q.x + 3.6 * s, cy - 2.4 * s); ctx.lineTo(q.x + spread, handY); ctx.stroke();
+  // ユニフォーム（上）とパンツ
   ctx.fillStyle = color;
-  ctx.beginPath(); ctx.arc(q.x, cy, 5.4 * s, 0, Math.PI * 2); ctx.fill();
-  ctx.strokeStyle = '#fff'; ctx.lineWidth = Math.max(2, s * 0.7); ctx.stroke();
-  // 頭
-  ctx.fillStyle = '#f2c79b';
-  ctx.beginPath(); ctx.arc(q.x, cy - 1.2 * s, 2.7 * s, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.roundRect(q.x - 4.4 * s, cy - 3.6 * s, 8.8 * s, 6.4 * s, 2 * s); ctx.fill();
+  ctx.fillStyle = dark;
+  ctx.beginPath(); ctx.roundRect(q.x - 4.2 * s, cy + 2.6 * s, 8.4 * s, 3 * s, 1.4 * s); ctx.fill();
+  // 背番号
+  ctx.fillStyle = '#fff'; ctx.font = 'bold ' + Math.max(12, s * 4.2) + 'px sans-serif';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(number, q.x, cy - 0.2 * s);
+  // 頭・顔・ヘッドバンド
+  ctx.fillStyle = skin;
+  ctx.beginPath(); ctx.arc(q.x, cy - 6.8 * s, 3.3 * s, 0, Math.PI * 2); ctx.fill();
   ctx.fillStyle = '#263238';
-  ctx.beginPath(); ctx.arc(q.x, cy - 2.1 * s, 2.7 * s, Math.PI, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(q.x, cy - 7.7 * s, 3.3 * s, Math.PI * 1.02, Math.PI * 1.98); ctx.fill();
+  ctx.fillStyle = color;
+  ctx.fillRect(q.x - 3.3 * s, cy - 8.1 * s, 6.6 * s, 1.5 * s);
+  ctx.fillStyle = '#263238';
+  ctx.beginPath(); ctx.arc(q.x - 1.2 * s, cy - 6.6 * s, 0.42 * s, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(q.x + 1.2 * s, cy - 6.6 * s, 0.42 * s, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = '#263238'; ctx.lineWidth = Math.max(1.4, s * 0.4);
+  ctx.beginPath(); ctx.arc(q.x, cy - 5.9 * s, 1.1 * s, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
   ctx.restore();
-  ctx.fillStyle = '#fff'; ctx.font = 'bold ' + Math.max(11, s * 3.4) + 'px sans-serif';
-  ctx.textAlign = 'center';
-  ctx.fillText(fallen ? label + ' 💫' : label, q.x, q.y + 10.5 * s);
+  if (fallen) {
+    ctx.font = Math.max(14, s * 5) + 'px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText('💫', q.x + 6 * s, q.y - 2 * s);
+  }
+  // 名前ラベル（頭の上・黒い丸み帯）
+  ctx.font = 'bold ' + Math.max(10, s * 3.1) + 'px sans-serif';
+  const tw = ctx.measureText(label).width + 14;
+  ctx.fillStyle = 'rgba(8,12,28,.78)';
+  ctx.beginPath(); ctx.roundRect(q.x - tw / 2, cy - 14.6 * s, tw, Math.max(16, s * 4.4), 8); ctx.fill();
+  ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(label, q.x, cy - 14.6 * s + Math.max(16, s * 4.4) / 2 + 1);
+  ctx.textBaseline = 'alphabetic';
 }
 
 function drawBall() {
@@ -450,9 +533,15 @@ function drawBall() {
 function draw() {
   drawCourt();
   const spinWho = G.moveAnim && G.moveAnim.type === 'spin' ? G.moveAnim.who : '';
-  drawPlayer(G.cpu, '#e53935', '#8e1414', 'CPU', now() < G.cpuFallUntil, spinWho === 'cpu');
-  drawPlayer(G.you, '#1e88e5', '#0d47a1', 'あなた', now() < G.youFallUntil, spinWho === 'you');
+  drawPlayer(G.cpu, '#e53935', '#b71c1c', 'CPU', now() < G.cpuFallUntil, spinWho === 'cpu', '4', G.possession === 'cpu');
+  drawPlayer(G.you, '#1e88e5', '#1565c0', 'あなた', now() < G.youFallUntil, spinWho === 'you', '7', G.possession === 'you');
   drawBall();
+  if (G.cpuTelegraphUntil && now() < G.cpuTelegraphUntil) {
+    const q = px(G.cpu);
+    ctx.fillStyle = '#ffb300'; ctx.font = 'bold ' + Math.max(22, q.s * 8) + 'px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('!', q.x, q.y - 17 * q.s + Math.sin(now() * 18) * 3);
+  }
 }
 
 function frame(ts) {
@@ -508,6 +597,17 @@ $('btnFeedback').addEventListener('click', () => {
   else window.open(url, '_blank');
 });
 
+$('btnReset').addEventListener('click', () => {
+  if (G.mode === 'menu') return;
+  G.score = { you: 0, cpu: 0 }; G.mode = 'play';
+  $('overlay').style.display = 'none';
+  resetPossession('you'); showMessage('試合開始！');
+});
+$('btnSound').addEventListener('click', () => {
+  G.sound = !G.sound;
+  $('btnSound').textContent = G.sound ? '音 ON' : '音 OFF';
+  if (G.sound) beep(880, 120);
+});
 $('verText').textContent = 'バージョン ' + APP_VERSION;
 $('verText2').textContent = 'ザ・バスケ バージョン ' + APP_VERSION;
 resize();
