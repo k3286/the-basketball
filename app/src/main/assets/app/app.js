@@ -4,8 +4,8 @@
    論理コート 420x600、ジョイスティック式ドラッグ、check/dead の攻守交代、
    パーティクル・ポーズ描画まで試作と同じ。Android版の追加は
    遊び方・設定／フィードバック／更新のお知らせのみ。 */
-const APP_VERSION = '1.8';
-const APP_VERSION_CODE = 9;
+const APP_VERSION = '1.9';
+const APP_VERSION_CODE = 10;
 
 
 var cv=document.getElementById('court'), ctx=cv.getContext('2d');
@@ -92,6 +92,103 @@ var SFX={
   cheer:function(){ noise(0.75,0.13,950); tone(523,784,0.4,'triangle',0.06); setTimeout(function(){tone(659,988,0.4,'triangle',0.06);},130); }
 };
 
+/* ---------- BGM（v1.9） ----------
+   通常はファンク、どちらかが10点（リーチ）で運命風オーケストラ、
+   10対10で合唱＋激しいドラム。切り替えはクロスフェード。
+   開始画面では鳴らさず、試合中だけ。音OFF・一時停止・試合終了で止まる。
+   Bluetooth対戦でも各端末が自分のスコア表示から判定して鳴らす（同期不要）。 */
+var BGM_TRACKS=[
+  {src:'bgm/bgm-normal.mp3', vol:0.30},  // 通常
+  {src:'bgm/bgm-reach.mp3',  vol:0.34},  // リーチ（どちらか10点）
+  {src:'bgm/bgm-final.mp3',  vol:0.38}   // 10対10
+];
+var bgm={els:[], current:-1, desired:-1};
+function bgmLevelForScores(scores){
+  var reach=0;
+  for(var i=0;i<scores.length;i++){
+    if(scores[i]>=GOAL) return -1;  // 決着後は鳴らさない
+    if(scores[i]>=GOAL-1) reach++;
+  }
+  return reach>=2?2:(reach===1?1:0);
+}
+function bgmDesiredLevel(){
+  if(!soundOn) return -1;
+  if(MP.active){
+    if(!MP.started||MP.paused||MP.mode==='lobby'||MP.mode==='over') return -1;
+    return bgmLevelForScores(MP.scores.slice(0,MP.count||MP.scores.length));
+  }
+  if(!G.started||G.paused||G.mode==='menu'||G.mode==='over') return -1;
+  return bgmLevelForScores([G.score.you,G.score.cpu]);
+}
+function bgmEnsure(){
+  if(bgm.els.length) return bgm.els;
+  bgm.els=BGM_TRACKS.map(function(t){
+    var a=new Audio(t.src);
+    a.loop=true; a.preload='auto'; a.volume=0;
+    return a;
+  });
+  return bgm.els;
+}
+function bgmFade(el,target,ms,done){
+  if(el._bgmFade) clearInterval(el._bgmFade);
+  var from=el.volume, t0=performance.now();
+  el._bgmFade=setInterval(function(){
+    var k=ms>0?Math.min(1,(performance.now()-t0)/ms):1;
+    el.volume=clamp(from+(target-from)*k,0,1);
+    if(k>=1){
+      clearInterval(el._bgmFade); el._bgmFade=0;
+      if(done) done();
+    }
+  },40);
+}
+function bgmPlay(el,target,ms){
+  var p;
+  try{ p=el.play(); }catch(e){ p=null; }
+  if(p&&p.catch) p.catch(function(){ /* 自動再生不可なら次の操作で再試行 */ });
+  bgmFade(el,target,ms);
+}
+function bgmRefresh(){
+  var desired=bgmDesiredLevel();
+  var els=bgmEnsure();
+  if(desired<0){
+    // 音OFFは即めに、終了・一時停止は少しフェードして止める（位置は保持）
+    els.forEach(function(el){
+      if(!el.paused) bgmFade(el,0,soundOn?500:150,function(){ el.pause(); });
+    });
+    bgm.desired=-1;
+    return;
+  }
+  bgm.desired=desired;
+  var el=els[desired], target=BGM_TRACKS[desired].vol;
+  if(bgm.current!==desired){
+    els.forEach(function(other,i){
+      if(i!==desired&&!other.paused)
+        bgmFade(other,0,900,function(){ other.pause(); other.currentTime=0; });
+    });
+    bgm.current=desired;
+    el.volume=0;
+    bgmPlay(el,target,900);
+  }else if(el.paused){
+    bgmPlay(el,target,500);
+  }else if(!el._bgmFade&&Math.abs(el.volume-target)>0.01){
+    bgmFade(el,target,400);
+  }
+}
+document.addEventListener('visibilitychange',function(){
+  if(document.hidden){
+    bgm.els.forEach(function(el){ if(!el.paused){ el.pause(); } });
+  }else bgmRefresh();
+});
+window.__bgm={
+  levelForScores:bgmLevelForScores,
+  refresh:bgmRefresh,
+  state:function(){
+    return {desired:bgm.desired,current:bgm.current,soundOn:soundOn,
+      tracks:bgm.els.map(function(el){ return {paused:el.paused,
+        volume:Math.round(el.volume*100)/100,src:el.getAttribute('src')}; })};
+  }
+};
+
 /* ---------- helpers ---------- */
 function clamp(v,a,b){ return v<a?a:(v>b?b:v); }
 function dist(a,b){ var dx=a.x-b.x, dy=a.y-b.y; return Math.sqrt(dx*dx+dy*dy); }
@@ -134,6 +231,7 @@ function swapPossession(reason){
 function checkWin(){
   if(G.score.you>=GOAL||G.score.cpu>=GOAL){
     G.mode='over'; G.winner=G.score.you>=GOAL?'you':'cpu';
+    bgmRefresh();
     SFX.buzzer();
     document.getElementById('overTitle').textContent = G.winner==='you'?'勝利！':'敗北…';
     document.getElementById('overText').innerHTML =
@@ -1124,6 +1222,7 @@ function syncHUD(){
   el.teamCpu.classList.toggle('hasball',G.poss==='cpu'); el.teamCpu.classList.toggle('offense',G.poss==='cpu');
   syncClock();
   refreshButtons(true);
+  bgmRefresh();
 }
 function refreshButtons(force){
   var main,note,cls,sub,subNote;
@@ -1182,12 +1281,14 @@ document.getElementById('btnPause').addEventListener('click',function(){
   if(!G.started) return;
   G.paused=!G.paused;
   this.textContent=G.paused?'再開':'一時停止';
+  bgmRefresh();
 });
 document.getElementById('btnSound').addEventListener('click',function(){
   soundOn=!soundOn;
   this.textContent=soundOn?'音 ON':'音 OFF';
   this.setAttribute('aria-pressed',soundOn?'true':'false');
   if(soundOn) audio();
+  bgmRefresh();
 });
 
 /* ---------- main loop ---------- */
@@ -1375,7 +1476,7 @@ function mpNextInOrder(){ return (MP.poss+1)%MP.count; }
 function mpCheckWin(){
   for(var i=0;i<MP.count;i++){
     if(MP.scores[i]>=GOAL){
-      MP.mode='over'; MP.winner=i; SFX.buzzer();
+      MP.mode='over'; MP.winner=i; bgmRefresh(); SFX.buzzer();
       mpShowOver(); mpSendState(true);
       return true;
     }
@@ -1794,6 +1895,7 @@ function mpSyncHUD(){
   document.getElementById('btnPause').textContent=
     MP.role==='host'?(MP.paused?'再開':'一時停止'):'やめる';
   mpSyncClock(); mpRefreshButtons(true);
+  bgmRefresh();
 }
 function mpRefreshButtons(force){
   var meOff=MP.poss===MP.myId, main,note,cls,sub,subNote;
@@ -1888,6 +1990,7 @@ function mpPauseRequest(btn){
   if(MP.role!=='host'){ mpLeave('対戦をやめました'); return; }
   MP.paused=!MP.paused;
   btn.textContent=MP.paused?'再開':'一時停止';
+  bgmRefresh();
   mpSendState(true);
 }
 function mpLeave(message){
@@ -1898,7 +2001,7 @@ function mpLeave(message){
   document.getElementById('overlay').hidden=false;
   el.scoreCpu.style.fontSize='';
   document.querySelector('#cardCpu .tname').textContent='CPU';
-  G=newGame(); resetPositions(); syncHUD();
+  G=newGame(); resetPositions(); syncHUD(); bgmRefresh();
   if(message) banner(message,1800);
 }
 /* --- 部屋画面 --- */
