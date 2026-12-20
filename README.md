@@ -4,7 +4,7 @@
 近くのスマホ同士のBluetooth対戦（2〜3人）もできます。
 
 - パッケージ名: `jp.k3286.thebasketball`
-- 現在のバージョン: 2.1（versionCode 12）
+- 現在のバージョン: 2.2（versionCode 13）
 - 構成: 単一Activity + WebView（既存アプリと同じ方式）。ゲーム本体は
   `app/src/main/assets/app/` のHTML/CSS/JS
 - 広告: Google AdMob のバナー広告を、開始画面と試合終了画面の下部に
@@ -26,6 +26,16 @@
   止まり、一時停止・試合終了でも止まります。Bluetooth対戦でも
   各端末で鳴ります（同期はしません）
 
+## 画面
+
+| 開始画面（5点先取を選択） | プレイ画面（5点先取・スリーは2ポイント表示） | Bluetooth対戦の部屋 |
+|---|---|---|
+| ![開始画面](docs/images/menu.png) | ![プレイ画面](docs/images/play.png) | ![Bluetooth対戦の部屋](docs/images/bluetooth.png) |
+
+| 遊び方 | 試合終了画面 |
+|---|---|
+| ![遊び方](docs/images/help/help.png) | ![試合終了画面](docs/images/gameover.png) |
+
 ## 遊び方
 
 - 移動: コートを指でドラッグ（Web試作版と同じ画面・動きに揃えています。
@@ -43,6 +53,9 @@
 - 14秒ショットクロック。先取点数は開始画面で5点・7点・11点から
   選べます（初期値11点、選択は保存して次回も覚えます）。
   難易度は やさしい／ふつう／つよい
+- 得点は通常のシュート2点、3ポイントラインの外から3点、ダンク2点。
+  ただし5点先取のときだけ、通常1点、ダンクとスリーが2点になります
+  （Bluetooth対戦でもホストの点数設定に従います）
 - Bluetooth対戦: 開始画面の「Bluetooth対戦（2〜3人）」から、1台が
   「部屋を作る」、他の人は「部屋に参加する」でそのスマホを選びます。
   集まったらホストが「対戦を始める」を押します。先取点数は
@@ -84,6 +97,7 @@ cd ~/workspace/.render-tools && node the-basketball/test_the_basketball_bluetoot
 cd ~/workspace/.render-tools && node the-basketball/test_the_basketball_bgm.mjs
 cd ~/workspace/.render-tools && node the-basketball/test_the_basketball_ads.mjs
 cd ~/workspace/.render-tools && node the-basketball/test_the_basketball_goal.mjs
+cd ~/workspace/.render-tools && node the-basketball/test_the_basketball_scoring.mjs
 ```
 
 Bluetooth対戦のテストは通信をモックしたもので、実機2〜3台での
@@ -99,7 +113,7 @@ Bluetooth対戦のテストは通信をモックしたもので、実機2〜3台
 自分の versionCode より新しい版があれば知らせます。
 
 - `docs/version.json` は **Playで公開されてから** 上げます（先に上げない）。
-  例：v2.1（versionCode 12）を内部テスト／本番に公開したら、
-  `{"versionCode":12,"versionName":"2.1"}` に書き換えてpushします。
+  例：v2.2（versionCode 13）を内部テスト／本番に公開したら、
+  `{"versionCode":13,"versionName":"2.2"}` に書き換えてpushします。
 - GitHub Pages はリポジトリの Settings → Pages で
   「Deploy from a branch / main / /docs」を選ぶと有効になります。

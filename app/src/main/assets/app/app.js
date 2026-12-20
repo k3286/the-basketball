@@ -4,8 +4,8 @@
    論理コート 420x600、ジョイスティック式ドラッグ、check/dead の攻守交代、
    パーティクル・ポーズ描画まで試作と同じ。Android版の追加は
    遊び方・設定／フィードバック／更新のお知らせ／広告表示判定。 */
-const APP_VERSION = '2.1';
-const APP_VERSION_CODE = 12;
+const APP_VERSION = '2.2';
+const APP_VERSION_CODE = 13;
 
 
 var cv=document.getElementById('court'), ctx=cv.getContext('2d');
@@ -47,6 +47,16 @@ function applyHostGoal(v){
   var g=validGoal(v); if(!g) return;
   GOAL=g; syncGoalUI();
 }
+/* 得点ルール（v2.2）: 5点先取のときだけ通常1点・ダンクと
+   3ポイントラインの外からのシュート（スリー）が2点。
+   7点・11点先取は通常2点・スリー3点・ダンク2点の従来どおり。
+   Bluetooth対戦でもGOAL（ホスト設定）で判定するので同じルールになる。 */
+function scoreRule(){ return GOAL===5?{normal:1,three:2,dunk:2}:{normal:2,three:3,dunk:2}; }
+function isThreeRange(p){ return distXY(p.x,p.y,RIM)>238; }
+function shotPoints(p){ var r=scoreRule(); return isThreeRange(p)?r.three:r.normal; }
+function dunkPoints(){ return scoreRule().dunk; }
+/* シュートボタンの補足表示（今の位置で入れたら何点か） */
+function shotNote(p){ return shotPoints(p)+'ポイント'; }
 
 var DIFF={
   easy:  {cpuSpeed:150, defSpeed:168, block:0.45, steal:0.30, shot:0.82, react:0.30, label:'やさしい'},
@@ -62,7 +72,7 @@ function mkPlayer(color,dark,num){
 }
 var you=mkPlayer('#2f7bff','#1750b8','7');
 var cpu=mkPlayer('#ff4757','#b81f30','4'); cpu.hair='#101010';
-var ball={x:210,y:430,z:0,state:'dribble',t:0,dur:1,fx:0,fy:0,tx:0,ty:0,make:false,pts:2,shooter:null,blocked:false,spin:0};
+var ball={x:210,y:430,z:0,state:'dribble',t:0,dur:1,fx:0,fy:0,tx:0,ty:0,make:false,pts:2,three:false,shooter:null,blocked:false,spin:0};
 var G=null;
 function newGame(){
   return {mode:'menu', poss:'you', score:{you:0,cpu:0}, clock:CLOCK, timer:0,
@@ -229,7 +239,6 @@ function distXY(x,y,b){ var dx=x-b.x, dy=y-b.y; return Math.sqrt(dx*dx+dy*dy); }
 function off(){ return G.poss==='you'?you:cpu; }
 function def(){ return G.poss==='you'?cpu:you; }
 function isDunkRange(p){ return distXY(p.x,p.y,RIM)<118; }
-function ptsFor(p){ return distXY(p.x,p.y,RIM)>238?3:2; }
 
 var bannerEl=document.getElementById('message'), bannerTimer=0;
 function banner(text,ms){
@@ -294,7 +303,7 @@ function startShot(shooterIsYou){
   o.moveT=0; o.moveType=null;
   var dunk=isDunkRange(o) && dist(o,d)>34;
   ball.shooter=shooterIsYou?'you':'cpu';
-  ball.pts=ptsFor(o);
+  ball.pts=shotPoints(o); ball.three=isThreeRange(o);
   ball.blocked=false;
   G.shotPhase=0;
   if(dunk){
@@ -369,7 +378,7 @@ function finishShot(){
   if(ball.make){
     scorePoints(shooterIsYou,ball.pts,false);
     SFX.swish();
-    bigText(ball.pts===3?'3ポイント！':'ナイスシュート！');
+    bigText(ball.three?ball.pts+'ポイント！':'ナイスシュート！');
     ball.state='loose'; ball.t=0; ball.fx=RIM.x; ball.fy=RIM.y+6;
     ball.tx=RIM.x+(Math.random()*40-20); ball.ty=RIM.y+66;
     if(checkWin()) return;
@@ -401,7 +410,7 @@ function finishDunk(){
     return;
   }
   o.x=RIM.x+(o.x<RIM.x?-16:16); o.y=RIM.y+34;
-  scorePoints(shooterIsYou,2,true);
+  scorePoints(shooterIsYou,dunkPoints(),true);
   SFX.dunk(); G.shake=8;
   ball.state='loose'; ball.t=0; ball.fx=RIM.x; ball.fy=RIM.y+8;
   ball.tx=RIM.x+(Math.random()*50-25); ball.ty=RIM.y+78;
@@ -1282,7 +1291,7 @@ function refreshButtons(force){
   if(G.poss==='you'){
     var dunk=isDunkRange(you)&&dist(you,cpu)>34;
     main=dunk?'ダンク！':'シュート';
-    note=dunk?'ゴールへ飛び込め':(ptsFor(you)===3?'3ポイント':'ジャンプシュート');
+    note=dunk?'飛び込んで'+dunkPoints()+'ポイント':shotNote(you);
     cls=dunk?'primary dunk':'primary';
     sub='フェイク'; subNote='相手を跳ばせる';
   }else{
@@ -1466,6 +1475,12 @@ window.__theBasketball = {
   setCpu: (x, y) => { cpu.x = x / 100 * W; cpu.y = y / 100 * H; },
   setScore: (y, c) => { G.score = { you: y, cpu: c }; syncHUD(); },
   setGoal: v => setGoalSetting(v),
+  scoring: () => ({ rule: scoreRule(),
+    near: shotPoints({x:RIM.x,y:RIM.y+100}),
+    far: shotPoints({x:RIM.x,y:RIM.y+300}),
+    dunk: dunkPoints(),
+    noteNear: shotNote({x:RIM.x,y:RIM.y+100}),
+    noteFar: shotNote({x:RIM.x,y:RIM.y+300}) }),
   checkWin: () => checkWin(),
   dribble: type => doDribbleMove(true, moveKey(type)),
   resetCooldowns: () => { you.moveCool = 0; you.chain = 0; you.chainT = 0;
@@ -1668,7 +1683,7 @@ function mpStartShot(){
   var o=mpOff();
   var nearest=Math.min.apply(null,mpDefs().map(function(d){ return dist(o,d); }));
   o.moveT=0; o.moveType=null;
-  ball.shooter=MP.poss; ball.pts=ptsFor(o); ball.blocked=false;
+  ball.shooter=MP.poss; ball.pts=shotPoints(o); ball.three=isThreeRange(o); ball.blocked=false;
   if(isDunkRange(o)&&nearest>34){
     MP.mode='dunk'; MP.timer=0.62;
     o.pose='dunk'; o.poseT=0.62; ball.state='held';
@@ -1728,7 +1743,7 @@ function mpScore(pts,isDunk){
 function mpFinishShot(){
   if(ball.make){
     mpScore(ball.pts,false); SFX.swish();
-    mpBig(ball.pts===3?'3ポイント！':'ナイスシュート！');
+    mpBig(ball.three?ball.pts+'ポイント！':'ナイスシュート！');
     ball.state='loose'; ball.t=0; ball.fx=RIM.x; ball.fy=RIM.y+6;
     ball.tx=RIM.x+(Math.random()*40-20); ball.ty=RIM.y+66;
     if(mpCheckWin()) return;
@@ -1760,7 +1775,7 @@ function mpFinishDunk(){
     }
   }
   o.x=RIM.x+(o.x<RIM.x?-16:16); o.y=RIM.y+34;
-  mpScore(2,true); SFX.dunk(); G.shake=8;
+  mpScore(dunkPoints(),true); SFX.dunk(); G.shake=8;
   ball.state='loose'; ball.t=0; ball.fx=RIM.x; ball.fy=RIM.y+8;
   ball.tx=RIM.x+(Math.random()*50-25); ball.ty=RIM.y+78;
   if(mpCheckWin()) return;
@@ -1972,7 +1987,7 @@ function mpRefreshButtons(force){
     mpDefs().forEach(function(d){ nearest=Math.min(nearest,dist(me,d)); });
     var dunk=isDunkRange(me)&&nearest>34;
     main=dunk?'ダンク！':'シュート';
-    note=dunk?'ゴールへ飛び込め':(ptsFor(me)===3?'3ポイント':'ジャンプシュート');
+    note=dunk?'飛び込んで'+dunkPoints()+'ポイント':shotNote(me);
     cls=dunk?'primary dunk':'primary';
     sub='フェイク'; subNote='相手を跳ばせる';
   }else{
