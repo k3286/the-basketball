@@ -3,8 +3,8 @@
    選手をドラッグで動かし、攻撃はジャンプシュート／ダンク／フェイク、
    守備は手を広げた構えからブロック／スティール。
    得点・ミス・ブロック・スティールで攻守交代、11点先取。 */
-const APP_VERSION = '1.2';
-const APP_VERSION_CODE = 3;
+const APP_VERSION = '1.3';
+const APP_VERSION_CODE = 4;
 const WIN_SCORE = 11;
 const SHOT_CLOCK = 14;
 
@@ -44,15 +44,15 @@ function now() { return performance.now() / 1000; }
 function resize() {
   DPR = Math.min(window.devicePixelRatio || 1, 2);
   const r = canvas.parentElement.getBoundingClientRect();
+  if (Math.abs(r.width - W) < 1 && Math.abs(r.height - H) < 1) return;
   W = r.width; H = r.height;
   canvas.width = Math.round(W * DPR); canvas.height = Math.round(H * DPR);
 }
 window.addEventListener('resize', resize);
 
-// コート座標 → 画面座標（縦長コートを中央に）
+// コート座標 → 画面座標（ステージ全体いっぱいに広げる。試作版と同じく幅も高さも使う）
 function courtRect() {
-  const cw = Math.min(W * 0.96, H * 0.72), ch = cw / 0.72;
-  return { x: (W - cw) / 2, y: (H - ch) / 2, w: cw, h: Math.min(ch, H * 0.98) };
+  return { x: W * 0.01, y: H * 0.01, w: W * 0.98, h: H * 0.98 };
 }
 function px(p) { const r = courtRect(); return { x: r.x + p.x / 100 * r.w, y: r.y + p.y / 100 * r.h, s: r.w / 100 }; }
 
@@ -545,6 +545,7 @@ function draw() {
 }
 
 function frame(ts) {
+  resize(); // WebView表示直後の小さいサイズで固定されないよう毎回確認
   const dt = Math.min(0.05, G.lastTs ? (ts - G.lastTs) / 1000 : 0.016);
   G.lastTs = ts;
   if (G.mode !== 'pause') update(dt);
@@ -627,6 +628,7 @@ window.__theBasketball = {
     lastMove: G.lastMove, cpuFallen: now() < G.cpuFallUntil,
     youFallen: now() < G.youFallUntil, ankleBreaks: G.ankleBreaks,
     moving: !!G.moveAnim,
+    court: (() => { const r = courtRect(); return { x: Math.round(r.x), w: Math.round(r.w), stageW: Math.round(W), stageH: Math.round(H) }; })(),
   }),
   setPlayer: (x, y) => { G.you.x = x; G.you.y = y; },
   setCpu: (x, y) => { G.cpu.x = x; G.cpu.y = y; },
