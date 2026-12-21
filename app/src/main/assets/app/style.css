@@ -1,4 +1,5 @@
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+[hidden] { display: none !important; }
 html, body { margin: 0; padding: 0; height: 100%; }
 body {
   font-family: sans-serif; background: #050d24; color: #fff;
