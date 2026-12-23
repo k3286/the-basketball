@@ -58,17 +58,19 @@ class BannerAd(
     /** バナー枠ごと表示・非表示を切り替える（JS の AdBridge から呼ばれる） */
     fun setVisible(visible: Boolean) {
         activity.runOnUiThread {
-            container.visibility = if (visible) View.VISIBLE else View.GONE
-            if (visible) adView?.resume() else adView?.pause()
+            try {
+                container.visibility = if (visible) View.VISIBLE else View.GONE
+                if (visible) adView?.resume() else adView?.pause()
+            } catch (e: Exception) { /* 広告で本体を止めない */ }
         }
     }
 
-    fun pause() = adView?.pause()
+    fun pause() { try { adView?.pause() } catch (e: Exception) { } }
 
-    fun resume() = adView?.resume()
+    fun resume() { try { adView?.resume() } catch (e: Exception) { } }
 
     fun destroy() {
-        adView?.destroy()
+        try { adView?.destroy() } catch (e: Exception) { }
         adView = null
     }
 

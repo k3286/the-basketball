@@ -77,17 +77,17 @@ class BluetoothLink(
         val action = pendingAction
         pendingAction = null
         if (granted) action?.invoke()
-        else emitError("Bluetoothの許可が必要です。許可しなくても1人プレイは遊べます。")
+        else emitError("btPermNeeded")
     }
 
     private fun readyAdapter(): BluetoothAdapter? {
         val a = adapter
         if (a == null) {
-            emitError("この端末ではBluetoothを使えません。1人プレイはそのまま遊べます。")
+            emitError("btUnavailableDevice")
             return null
         }
         if (!a.isEnabled) {
-            emitError("Bluetoothがオフです。オンにしてから、もう一度試してください。")
+            emitError("btOff")
             try {
                 activity.startActivity(Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE))
             } catch (e: Exception) { /* 設定画面を開けなくても致命的ではない */ }
@@ -97,10 +97,10 @@ class BluetoothLink(
     }
 
     private fun deviceName(device: BluetoothDevice?): String =
-        try { device?.name ?: "相手" } catch (e: SecurityException) { "相手" }
+        try { device?.name ?: "Rival" } catch (e: SecurityException) { "Rival" }
 
-    private fun emitError(message: String) =
-        emit("error", JSONObject().put("message", message))
+    private fun emitError(key: String) =
+        emit("error", JSONObject().put("key", key))
 
     // ---------- ホスト（部屋を作る） ----------
     fun host() = withPermissions {
@@ -117,24 +117,28 @@ class BluetoothLink(
             try {
                 val server = a.listenUsingRfcommWithServiceRecord(SERVICE_NAME, SERVICE_UUID)
                 serverSocket = server
-                emit("status", JSONObject().put(
-                    "message",
-                    "部屋を作りました。参加する人に、このスマホを選んでもらってください。"))
-                while (!closed && guestSockets.count { it != null } < MAX_GUESTS) {
+                emit("status", JSONObject().put("key", "roomCreated"))
+                while (!closed && synchronized(guestSockets) { guestSockets.count { it != null } } < MAX_GUESTS) {
                     val socket = server.accept()
-                    var peer = guestSockets.indexOf(null)
-                    if (peer < 0) { guestSockets.add(socket); peer = guestSockets.size - 1 }
-                    else guestSockets[peer] = socket
+                    val peer = synchronized(guestSockets) {
+                        var p = guestSockets.indexOf(null)
+                        if (p < 0) { guestSockets.add(socket); p = guestSockets.size - 1 }
+                        else guestSockets[p] = socket
+                        p
+                    }
                     emit("peerJoined", JSONObject()
                         .put("name", deviceName(socket.remoteDevice))
-                        .put("peer", peer))
+                        .put("peer", peer)
+                        .put("id", peer + 1))
                     startReader(socket, peer + 1) {
-                        if (guestSockets.getOrNull(peer) === socket) guestSockets[peer] = null
-                        if (!closed) emit("peerLeft", JSONObject().put("peer", peer))
+                        synchronized(guestSockets) {
+                            if (guestSockets.getOrNull(peer) === socket) guestSockets[peer] = null
+                        }
+                        if (!closed) emit("peerLeft", JSONObject().put("peer", peer).put("id", peer + 1))
                     }
                 }
             } catch (e: Exception) {
-                if (!closed) emitError("部屋を作れませんでした。もう一度試してください。")
+                if (!closed) emitError("roomCreateFailBt")
             }
         }.start()
     }
@@ -149,8 +153,7 @@ class BluetoothLink(
             a.bondedDevices?.forEach { device ->
                 emit("device", JSONObject()
                     .put("name", deviceName(device))
-                    .put("address", device.address)
-                    .put("bonded", true))
+                    .put("address", device.address))
             }
         } catch (e: SecurityException) { /* 権限不足時は検索結果だけ */ }
         registerReceiver()
@@ -158,7 +161,7 @@ class BluetoothLink(
             if (a.isDiscovering) a.cancelDiscovery()
             a.startDiscovery()
         } catch (e: SecurityException) {
-            emitError("近くのスマホを探せませんでした。Bluetoothの許可を確認してください。")
+            emitError("scanFail")
         }
     }
 
@@ -173,13 +176,12 @@ class BluetoothLink(
                 val socket = device.createRfcommSocketToServiceRecord(SERVICE_UUID)
                 socket.connect()
                 hostSocket = socket
-                emit("connected", JSONObject().put("name", deviceName(device)))
+                emit("connected", JSONObject())
                 startReader(socket, 0) {
                     if (!closed) emit("disconnected", JSONObject())
                 }
             } catch (e: Exception) {
-                if (!closed) emitError(
-                    "つなげませんでした。相手が「部屋を作る」を押しているか確認して、もう一度試してください。")
+                if (!closed) emitError("connectFailBt")
             }
         }.start()
     }
@@ -199,8 +201,7 @@ class BluetoothLink(
                     if (device != null) {
                         emit("device", JSONObject()
                             .put("name", deviceName(device))
-                            .put("address", device.address)
-                            .put("bonded", false))
+                            .put("address", device.address))
                     }
                 }
             }
@@ -227,30 +228,60 @@ class BluetoothLink(
         }.start()
     }
 
+    // 送信はソケットごとにFIFO。状態メッセージだけは未送信分を
+    // 最新で上書きする（古い状態の滞留防止）。start等の単発が
+    // 状態の後ろで飢餓状態にならないよう、順序は崩さない。
+    private val sendQueues = mutableMapOf<BluetoothSocket, ArrayDeque<String>>()
+    private val sendScheduled = mutableSetOf<BluetoothSocket>()
+
+    private fun writeLine(socket: BluetoothSocket, line: String) {
+        try {
+            val out = socket.outputStream
+            synchronized(out) {
+                out.write((line + "\n").toByteArray(Charsets.UTF_8))
+                out.flush()
+            }
+        } catch (e: Exception) {
+            // 切断は読み取り側で検知する
+        }
+    }
+
     private fun writeTo(socket: BluetoothSocket, line: String) {
+        synchronized(sendQueues) {
+            val q = sendQueues.getOrPut(socket) { ArrayDeque() }
+            if (line.contains("\"t\":\"state\"")) {
+                q.removeAll { it.contains("\"t\":\"state\"") }
+            }
+            q.addLast(line)
+            if (!sendScheduled.add(socket)) return
+        }
         io.execute {
-            try {
-                val out = socket.outputStream
-                synchronized(out) {
-                    out.write((line + "\n").toByteArray(Charsets.UTF_8))
-                    out.flush()
-                }
-            } catch (e: Exception) {
-                // 切断は読み取り側で検知する
+            while (true) {
+                val next = synchronized(sendQueues) {
+                    val q = sendQueues[socket]
+                    val v = if (q.isNullOrEmpty()) null else q.removeFirst()
+                    if (v == null) sendScheduled.remove(socket)
+                    v
+                } ?: break
+                writeLine(socket, next)
             }
         }
     }
+
+    private fun guestSnapshot(): List<BluetoothSocket> =
+        synchronized(guestSockets) { guestSockets.filterNotNull() }
 
     /** ホストなら全ゲストへ、ゲストならホストへ送る */
     fun send(line: String) {
         val host = hostSocket
         if (host != null) writeTo(host, line)
-        else guestSockets.filterNotNull().forEach { writeTo(it, line) }
+        else guestSnapshot().forEach { writeTo(it, line) }
     }
 
     /** ホストが特定のゲスト（0始まり）だけに送る */
     fun sendTo(peer: Int, line: String) {
-        guestSockets.getOrNull(peer)?.let { writeTo(it, line) }
+        val socket = synchronized(guestSockets) { guestSockets.getOrNull(peer) }
+        socket?.let { writeTo(it, line) }
     }
 
     fun close() {
@@ -266,10 +297,13 @@ class BluetoothLink(
         }
         try { serverSocket?.close() } catch (e: Exception) { }
         serverSocket = null
-        guestSockets.filterNotNull().forEach {
-            try { it.close() } catch (e: Exception) { }
+        synchronized(guestSockets) {
+            guestSockets.filterNotNull().forEach {
+                try { it.close() } catch (e: Exception) { }
+            }
+            guestSockets.clear()
         }
-        guestSockets.clear()
+        synchronized(sendQueues) { sendQueues.clear(); sendScheduled.clear() }
         try { hostSocket?.close() } catch (e: Exception) { }
         hostSocket = null
     }

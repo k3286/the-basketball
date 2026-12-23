@@ -1,11 +1,23 @@
 # ザ・バスケ
 
+[English README](README.en.md)
+
 バスケットボール1on1ゲームアプリ。選手を指で動かしてCPUと対戦します。
 近くのスマホ同士のBluetooth対戦（2〜3人）と、離れた人との
 オンライン対戦（2〜3人、部屋コード方式）もできます。
 
 - パッケージ名: `jp.k3286.thebasketball`
-- 現在のバージョン: 2.6（versionCode 17、2026-12-23に本番公開済み）
+- 現在のバージョン: 3.2（versionCode 23、英語対応＝端末言語で自動切替＋設定で手動切替、UI小整理、リファクタリング。v3.1のボールの継ぎ目を本物のバスケットボールの配置＝横一直線・縦の線・左右の曲線に修正、大きさと質感はそのまま。v3.0のキャラクター選択＝いつもの7・黒人23・白人1・宇宙人99・お猿36、対戦相手にも自分の姿が見える／質感のあるボール、v2.9の対戦の滑らかさ改善＝ゲスト側の補間描画・状態送信頻度アップ・ホスト側の入力平滑化を含む。v2.8で実機対戦確認済み。v3.1は2026-12-24 00:37に本番公開済み）
+- 英語対応: v3.2でアプリ内を日本語／英語切替にしました（端末言語で自動判定、遊び方・設定画面で手動切替も可能）。
+  英語ストア文案は `store-assets/store-listing-en.md`、英語の遊び方は
+  `docs/help-en.html`（日本語版 `docs/help.html` と対）、英語プライバシー
+  ポリシーは `docs/privacy-policy-en.html`、配信国を広げる準備の調査は
+  `store-assets/overseas-distribution-checklist.md` にまとめています。
+  現在の配信は日本のみで、英語スクリーンショットと配信国の追加は
+  v3.2の本配信時に合わせて行います
+- キャラクター: 開始画面の「キャラクターを選ぶ」で選択し、次回も覚えます。CPUは自分と違うキャラクターがランダムに付きます。Bluetooth対戦・オンライン対戦では各自の選択が同期され、相手の画面にもその姿で表示されます（旧バージョンの相手は「いつもの」の姿で表示）。実在チームのロゴ・名前は使わず、ユニフォームの色の雰囲気だけ寄せています
+- 本番公開済み: 3.1（versionCode 22、2026-12-24 00:37公開。
+  前版2.6（versionCode 17）は2026-12-23公開）
 - 構成: 単一Activity + WebView（既存アプリと同じ方式）。ゲーム本体は
   `app/src/main/assets/app/` のHTML/CSS/JS
 - 広告: Google AdMob のバナー広告を、開始画面と試合終了画面の下部に
@@ -34,13 +46,17 @@
 
 ## 画面
 
-| 開始画面（5点先取を選択） | プレイ画面（5点先取・スリーは2ポイント表示） | Bluetooth対戦の部屋 |
+| 開始画面（11点先取を選択） | キャラクター選択 | プレイ画面（11点先取・CPUは白人1） |
 |---|---|---|
-| ![開始画面](docs/images/menu.png) | ![プレイ画面](docs/images/play.png) | ![Bluetooth対戦の部屋](docs/images/bluetooth.png) |
+| ![開始画面](docs/images/menu.png) | ![キャラクター選択](docs/images/character.png) | ![プレイ画面](docs/images/play.png) |
 
-| 遊び方 | 試合終了画面 |
-|---|---|
-| ![遊び方](docs/images/help/help.png) | ![試合終了画面](docs/images/gameover.png) |
+| Bluetooth対戦の部屋（3人） | Bluetooth対戦中（3人） | 遊び方 |
+|---|---|---|
+| ![Bluetooth対戦の部屋](docs/images/bluetooth.png) | ![Bluetooth対戦中](docs/images/bluetooth-play.png) | ![遊び方](docs/images/help/help.png) |
+
+| 試合終了画面 |
+|---|
+| ![試合終了画面](docs/images/gameover.png) |
 
 ## 遊び方
 
@@ -77,12 +93,19 @@
   コードを入力して参加します。集まったらホストが「対戦を始める」を
   押します。先取点数と交代ルールはBluetooth対戦と同じです。
   インターネット接続が必要です
+- キャラクター: 開始画面の「キャラクターを選ぶ」で、いつもの7・黒人23・
+  白人1・宇宙人99・お猿36から選べます。選んだ姿は覚えていて、CPUは
+  自分と違うキャラクターがランダムに付き、Bluetooth対戦・オンライン対戦
+  でも相手にその姿で見えます
 - BGMはスコアで切り替わります（通常／リーチ＝先取まであと1点／両者リーチ）。
   「音 OFF」で効果音と一緒に止まります
 - 遊び方・設定画面からフィードバックを送れます（他アプリと同じ
   フィードバックフォームが開きます）。プライバシーポリシーも
   同じ画面から開けます
-  （https://k3286.github.io/the-basketball/privacy-policy.html）
+  （https://k3286.github.io/the-basketball/privacy-policy.html）。
+  外部ページ版の遊び方は `docs/help.html`（英語版 `docs/help-en.html`）、
+  英語プライバシーポリシーは `docs/privacy-policy-en.html` です
+  （いずれもpush後にGitHub Pagesで公開）
 - 開始画面と試合終了画面の下にバナー広告が表示されます
   （ゲーム中は表示されません）
 - 起動時に更新を確認し、新しい版があれば画面上部に知らせます
@@ -107,13 +130,25 @@ Gradleは使わず手動ビルド（`~/TOOLS.md` 参照）。
 
 ```sh
 cd ~/workspace/.render-tools && node the-basketball/test_the_basketball.mjs
-cd ~/workspace/.render-tools && node the-basketball/test_the_basketball_bluetooth.mjs
-cd ~/workspace/.render-tools && node the-basketball/test_the_basketball_bgm.mjs
 cd ~/workspace/.render-tools && node the-basketball/test_the_basketball_ads.mjs
+cd ~/workspace/.render-tools && node the-basketball/test_the_basketball_ball.mjs
+cd ~/workspace/.render-tools && node the-basketball/test_the_basketball_bgm.mjs
+cd ~/workspace/.render-tools && node the-basketball/test_the_basketball_bluetooth.mjs
+cd ~/workspace/.render-tools && node the-basketball/test_the_basketball_buttons.mjs
+cd ~/workspace/.render-tools && node the-basketball/test_the_basketball_cardfit.mjs
+cd ~/workspace/.render-tools && node the-basketball/test_the_basketball_character.mjs
+cd ~/workspace/.render-tools && node the-basketball/test_the_basketball_controller.mjs
+cd ~/workspace/.render-tools && node the-basketball/test_the_basketball_crash_guard.mjs
+cd ~/workspace/.render-tools && node the-basketball/test_the_basketball_dribble_pose.mjs
 cd ~/workspace/.render-tools && node the-basketball/test_the_basketball_goal.mjs
-cd ~/workspace/.render-tools && node the-basketball/test_the_basketball_scoring.mjs
+cd ~/workspace/.render-tools && node the-basketball/test_the_basketball_mp_sync.mjs
 cd ~/workspace/.render-tools && node the-basketball/test_the_basketball_online.mjs
+cd ~/workspace/.render-tools && node the-basketball/test_the_basketball_prototype.mjs
 cd ~/workspace/.render-tools && node the-basketball/test_the_basketball_rotation.mjs
+cd ~/workspace/.render-tools && node the-basketball/test_the_basketball_scoring.mjs
+cd ~/workspace/.render-tools && node the-basketball/test_the_basketball_update.mjs
+cd ~/workspace/.render-tools && node the-basketball/test_the_basketball_refactor.mjs
+cd ~/workspace/.render-tools && node the-basketball/test_the_basketball_i18n.mjs
 ```
 
 Bluetooth対戦・オンライン対戦のテストは通信をモックしたもので、
@@ -130,7 +165,8 @@ Bluetooth対戦・オンライン対戦のテストは通信をモックした�
 自分の versionCode より新しい版があれば知らせます。
 
 - `docs/version.json` は **Playで公開されてから** 上げます（先に上げない）。
-  例：v2.6（versionCode 17）を内部テスト／本番に公開したら、
-  `{"versionCode":17,"versionName":"2.6"}` に書き換えてpushします。
+  v3.1（versionCode 22）は2026-12-24 00:37に本番公開済みのため、
+  `{"versionCode":22,"versionName":"3.1"}` に更新済みです。
+  v3.2は本番公開後に23 / 3.2へ上げます。
 - GitHub Pages はリポジトリの Settings → Pages で
   「Deploy from a branch / main / /docs」を選ぶと有効になります。

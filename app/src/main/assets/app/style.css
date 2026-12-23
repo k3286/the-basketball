@@ -1,28 +1,29 @@
-* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none; }
+#controller, #controller button, #stage, #court { touch-action: none; }
 [hidden] { display: none !important; }
 html, body { margin: 0; padding: 0; height: 100%; }
 body {
-  font-family: sans-serif; background: #050d24; color: #fff;
+  font-family: sans-serif; color: #fff;
   display: flex; flex-direction: column; overflow: hidden;
   user-select: none; -webkit-user-select: none;
 }
 /* 更新のお知らせバナー（他アプリ共通） */
-.update-banner { display:flex; align-items:center; gap:10px; background:#1e88e5; color:#fff; padding:8px 12px; font-size:14px; flex:none; }
+.update-banner { display:flex; align-items:center; gap:10px; background:#1e88e5; color:#fff; padding:8px 12px; font-size:14px; flex:none; position:relative; z-index:10; }
 .update-banner-msg { flex:1; }
 .update-banner-btn { background:#f60; color:#fff; border:none; border-radius:6px; padding:6px 12px; font-size:14px; cursor:pointer; white-space:nowrap; min-height:36px; }
 .update-banner-close { background:transparent; color:#fff; border:none; font-size:18px; line-height:1; cursor:pointer; padding:4px 6px; min-height:36px; }
 /* スコアバー（試作版: カード型・攻守表示・SHOT CLOCK） */
 #scorebar {
   display: flex; align-items: stretch; gap: 8px;
-  padding: 10px 10px 8px; background: #050d24;
+  padding: 7px 8px 6px; background: #050d24;
 }
 .team {
   flex: 1.25; display: flex; align-items: center; gap: 6px;
-  background: #0d1c42; border: 2px solid #1c3268; border-radius: 16px;
+  border: 2px solid; border-radius: 16px;
   padding: 8px 10px; min-width: 0; overflow: hidden;
 }
 .team.cpu { justify-content: flex-end; }
-.team.offense { border-color: #ffb300; }
 .dot { width: 14px; height: 14px; border-radius: 50%; flex: none; }
 .dot.blue { background: #2196f3; } .dot.red { background: #f44336; }
 .tinfo { display: flex; flex-direction: column; line-height: 1.25; min-width: 0; overflow: hidden; }
@@ -33,36 +34,29 @@ body {
 .tscore { font-size: 30px; font-weight: bold; line-height: 1; margin-left: auto; flex: none; }
 .team.cpu .tscore { margin-left: 0; margin-right: auto; }
 .mid {
-  flex: .8; text-align: center; background: #0d1c42;
-  border: 2px solid #1c3268; border-radius: 16px; padding: 5px 2px;
+  flex: .8; text-align: center;
+  border: 2px solid; border-radius: 16px; padding: 5px 2px;
 }
 .clocklabel { font-size: 10px; letter-spacing: .08em; color: #c7d5f2; font-weight: bold; }
 #clock { font-size: 30px; font-weight: bold; line-height: 1.05; color: #ffb300; }
 #clock.low { color: #ff5252; }
 .target { font-size: 11px; color: #9db4dd; }
-/* ゲーム画面: コート左・ボタン右側に縦並び（v1.7、承認済みイメージどおり） */
-#playarea { flex: 1; display: flex; gap: 8px; padding: 10px 8px; min-height: 0; position: relative; align-items: center; justify-content: center;
-  /* コートの縦横比を保つため余る上下は、体育館の床として木目で埋める */
+/* ゲーム画面: コートを大きく表示し、操作は下のコントローラーへ（v2.5） */
+#playarea { flex: 1; display: flex; padding: 6px 8px 4px; min-height: 0; position: relative; align-items: center; justify-content: center;
   background: repeating-linear-gradient(90deg, #86592e 0 34px, #7a5028 34px 68px); }
 #stage { flex: none; position: relative; min-height: 0; min-width: 0; }
-#rail { flex: none; width: clamp(104px, 29vw, 128px); display: flex; flex-direction: column; gap: 8px; }
-#court { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; display: block; }
+#court { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 /* 攻守交代バナー（試作版: 全幅の帯・上下オレンジ線） */
 #message {
-  position: absolute; left: -6px; right: -6px; top: 13%;
-  transform: translateY(-50%);
-  background: rgba(10, 14, 28, .82);
-  border-top: 3px solid #ffb300; border-bottom: 3px solid #ffb300;
-  padding: 10px 6px; text-align: center;
-  font-size: clamp(19px, 5.6vw, 34px); font-weight: bold; color: #fff;
-  pointer-events: none; opacity: 0; transition: opacity .18s; white-space: nowrap;
+  position: absolute; text-align: center;
+  font-weight: bold; color: #fff;
+  pointer-events: none; opacity: 0;
 }
 #message.show { opacity: 1; }
 #overlay, #help {
-  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
   background: rgba(3, 8, 28, .62); padding: 6px; z-index: 3;
 }
-#help[hidden] { display: none; }
 .card {
   /* コート側の狭い幅でも収まるよう余白は控えめに */
   background: #0d1c42; border: 2px solid #ffb300; border-radius: 20px;
@@ -93,7 +87,6 @@ button:disabled { opacity: .38; }
 button .bl { display: block; line-height: 1.2; }
 button small { display: block; font-size: 11px; font-weight: normal; opacity: .85; margin-top: 2px; }
 .diff button, .goal button { flex: 1; min-height: 46px; padding: 10px 8px; font-size: clamp(14px, 4vw, 17px); white-space: nowrap; }
-.diff button.sel, .goal button.sel { background: #2196f3; }
 .primary { background: #1e88e5; color: #fff; }
 /* 開始画面の2ボタンは横並び（試合開始を目立たせる） */
 .menu-btns { display: flex; gap: 10px; margin-bottom: 8px; }
@@ -103,36 +96,10 @@ button small { display: block; font-size: 11px; font-weight: normal; opacity: .8
 .menu-btns .ghost { width: auto; margin-bottom: 0; }
 #btnHelpClose { width: 100%; padding: 11px; }
 .ver { color: #7e97c4; font-size: 12px; margin: 2px 0 0; }
-/* 右側レール: ドリブル技4つ＋フェイク／シュートを縦に並べる。
-   左手で選手を動かし、右手親指で押す配置（v1.7）。 */
-#moves { flex: 1.7; display: flex; flex-direction: column; gap: 8px; min-height: 0; }
-#moves button { flex: 1; font-size: clamp(15px, 4.4vw, 18px); padding: 6px 2px; min-height: 48px; min-width: 0; }
-#moves button .bl { white-space: nowrap; }
-#controls { flex: 1.15; display: flex; flex-direction: column; gap: 8px; min-height: 0; }
-#controls button {
-  width: 100%; font-size: clamp(20px, 6vw, 26px); padding: 8px 4px; min-height: 56px;
-  border-radius: 18px;
-}
-#btnFake { flex: .92; }
-#btnShoot { flex: 1.18; }
-#controls button .bl { white-space: nowrap; }
-#controls button small { font-size: 12px; white-space: nowrap; }
-/* 一時停止・リセット・音 */
-#subcontrols {
-  display: flex; gap: 8px;
-  padding: 8px 10px calc(8px + env(safe-area-inset-bottom)); margin-top: 0; background: #050d24;
-}
-#subcontrols button {
-  font-size: 15px; padding: 9px 16px; min-height: 46px;
-  background: transparent; border: 2px solid #33509e; border-radius: 14px;
-}
 @media (min-width: 700px) {
   .card h1 { font-size: 54px; }
-  #scorebar, #subcontrols { max-width: 900px; width: 100%; margin: 0 auto; }
+  #scorebar, #controller { max-width: 900px; width: 100%; margin: 0 auto; }
   #playarea { max-width: 900px; width: 100%; margin: 0 auto; }
-  #rail { width: 152px; }
-  #moves button { font-size: 19px; }
-  #controls button { font-size: 28px; }
 }
 /* 高さの短い画面では開始カードをさらに詰めて、切れずに収める */
 @media (max-height: 720px) {
@@ -145,8 +112,6 @@ button small { display: block; font-size: 11px; font-weight: normal; opacity: .8
   .menu-btns { margin-bottom: 5px; }
   #btnStart { font-size: 19px; padding: 9px 4px; min-height: 46px; }
   #btnHelp { font-size: 14.5px; padding: 9px 2px; min-height: 46px; }
-  #controls button { min-height: 50px; }
-  #moves button { min-height: 44px; }
 }
 
 /* ---- 試作版に合わせた見た目（v1.6） ---- */
@@ -162,9 +127,8 @@ body { background: #0d1526; }
   text-shadow: 0 2px 0 rgba(0,0,0,.35);
 }
 #message.show { transform: translate(-50%,-50%) scale(1); }
-#over { position: absolute; inset: 0; display: flex; align-items: center;
+#over { position: fixed; inset: 0; display: flex; align-items: center;
   justify-content: center; background: rgba(8,12,24,.72); padding: 18px; z-index: 4; }
-#over[hidden] { display: none; }
 #btnAgain { width: 100%; font-size: 20px; padding: 14px; margin-top: 10px;
   background: linear-gradient(180deg,#ff9a1f,#f2760a); box-shadow: 0 6px 0 #a34e02; }
 .team { background: #16233f; border-color: #26365c; }
@@ -184,14 +148,12 @@ body { background: #0d1526; }
 #btnFake { background: linear-gradient(180deg,#3a4f82,#27365e);
   box-shadow: 0 5px 0 #16223f; }
 #controls button:active, #moves button:active { transform: translateY(3px); }
-#overlay[hidden] { display: none; }
 
 /* Bluetooth対戦（v1.8） */
 .bt-entry { width:100%; margin-bottom:8px; padding:11px 4px; font-size:clamp(14px,4.2vw,17px);
   background:linear-gradient(180deg,#2f9bff,#1668d8); box-shadow:0 4px 0 #0d438c; white-space:nowrap; }
-#btLobby { position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
+#btLobby { position:fixed; inset:0; display:flex; align-items:center; justify-content:center;
   background:rgba(3,8,28,.72); padding:6px; z-index:6; }
-#btLobby[hidden] { display:none; }
 #btLobby .card { overflow:hidden; }
 #btLobby h2 { font-size:clamp(22px,6vw,28px); white-space:nowrap; }
 #btStatus { font-size:14px; min-height:2.6em; }
@@ -207,3 +169,108 @@ body { background: #0d1526; }
 /* 長い名前でもバナーがはみ出さない */
 #message { max-width:96%; white-space:normal; line-height:1.25; }
 #scoreCpu { white-space:normal; line-height:1.2; text-align:left; }
+
+/* 下コントローラー（v2.5）: 左ジョイスティック・中央ドリブル2x2・右丸ボタン */
+#controller {
+  flex: none; position: relative; display: grid;
+  grid-template-columns: minmax(92px, 27%) 1fr minmax(74px, 22%);
+  gap: 8px; align-items: stretch;
+  padding: 20px 10px calc(8px + env(safe-area-inset-bottom));
+  background: #050d24; border-top: 2px solid #26365c;
+}
+.controller-title { position:absolute; top:3px; left:0; right:0; text-align:center;
+  font-size:12px; font-weight:bold; color:#9db4dd; letter-spacing:.12em; pointer-events:none; }
+#joywrap { display:flex; flex-direction:column; align-items:center; justify-content:flex-end; gap:4px; min-width:0; }
+#joypad { position:relative; width:min(30vw,132px); aspect-ratio:1; border-radius:50%;
+  background:radial-gradient(circle at 50% 42%, #1b3268 0 34%, #0d1c42 35% 68%, #13265a 69% 100%);
+  border:2px solid #4d6fb3; box-shadow:inset 0 0 0 8px rgba(77,111,179,.18), 0 5px 0 #050d24;
+  touch-action:none; }
+#joypad::before,#joypad::after { content:""; position:absolute; background:rgba(157,180,221,.55); border-radius:50%; }
+#joypad::before { width:8px; height:8px; left:50%; top:9px; transform:translateX(-50%);
+  box-shadow:0 calc(min(30vw,132px) - 26px) 0 rgba(157,180,221,.55); }
+#joypad::after { width:8px; height:8px; left:9px; top:50%; transform:translateY(-50%);
+  box-shadow:calc(min(30vw,132px) - 26px) 0 0 rgba(157,180,221,.55); }
+#joyknob { position:absolute; left:50%; top:50%; width:42%; aspect-ratio:1; border-radius:50%;
+  transform:translate(-50%,-50%); background:radial-gradient(circle at 38% 32%, #6fa8dc, #2f5f9e 62%, #1d4376);
+  border:2px solid #7ea6d8; box-shadow:0 4px 8px rgba(0,0,0,.45); pointer-events:none; }
+.joylabel { font-size:12px; color:#c7d5f2; font-weight:bold; white-space:nowrap; }
+#movewrap { display:flex; flex-direction:column; gap:6px; min-width:0; }
+.controller-subtitle { text-align:center; font-size:12px; font-weight:bold; color:#9db4dd; line-height:1; }
+#moves { display:grid; grid-template-columns:1fr 1fr; gap:7px; }
+#moves button { min-height:52px; padding:5px 2px; font-size:clamp(15px,4.4vw,19px); min-width:0; }
+#moves button .bl { white-space:nowrap; }
+#moves button small { white-space:nowrap; }
+#controls { display:flex; flex-direction:column; align-items:center; justify-content:space-between; gap:7px; padding-top:14px; }
+#controls button { width:min(24vw,104px); aspect-ratio:1; border-radius:50%; padding:6px 2px;
+  font-size:clamp(15px,4.3vw,20px); line-height:1.15; min-height:0; }
+#controls button .bl { white-space:nowrap; }
+#controls button small { font-size:10px; white-space:nowrap; }
+#subcontrols { display:flex; gap:6px; }
+#subcontrols button { flex:1; min-width:0; font-size:clamp(10px,2.9vw,12px); padding:7px 0; letter-spacing:-.04em; min-height:40px;
+  background:transparent; border:2px solid #33509e; border-radius:12px; white-space:nowrap; }
+@media (min-width:700px) {
+  #controller { grid-template-columns:210px 1fr 150px; gap:16px; padding-top:24px; }
+  #joypad { width:150px; }
+  #joypad::before { box-shadow:0 124px 0 rgba(157,180,221,.55); }
+  #joypad::after { box-shadow:124px 0 0 rgba(157,180,221,.55); }
+  #moves button { min-height:58px; font-size:21px; }
+  #controls button { width:112px; font-size:23px; }
+  #subcontrols button { font-size:14px; min-height:42px; }
+}
+@media (max-height:720px) {
+  #controller { padding-top:17px; gap:6px; }
+  #joypad { width:min(26vw,96px); }
+  #moves button { min-height:44px; }
+  #controls { padding-top:10px; }
+  #controls button { width:min(20vw,80px); }
+  #subcontrols button { min-height:36px; }
+}
+
+/* キャラクター選択（v3.0） */
+.char-entry { width:100%; margin-bottom:8px; padding:10px 4px;
+  font-size:clamp(14px,4.2vw,17px); white-space:nowrap;
+  background:linear-gradient(180deg,#3a3f8f,#262a66); box-shadow:0 4px 0 #14163d; }
+#charSelect { position:fixed; inset:0; display:flex; align-items:center; justify-content:center;
+  background:rgba(3,8,28,.72); padding:6px; z-index:7; }
+.char-preview { width:min(52vw,220px); aspect-ratio:1; margin:2px auto 6px;
+  border-radius:50%; background:#13265a; border:2px solid #33509e; overflow:hidden; }
+.char-preview canvas { width:100%; height:100%; display:block; }
+.char-sel-name { display:inline-block; margin:0 auto 6px; padding:7px 34px;
+  background:#ffb020; color:#231600; font-weight:900; font-size:20px; border-radius:12px; }
+.char-note { margin:0 0 8px; font-size:13.5px; color:#c7d5f2; font-weight:bold; }
+#charCards { display:flex; gap:6px; margin-bottom:10px; }
+.char-card { position:relative; flex:1; min-width:0; padding:6px 1px 5px;
+  background:#0a1736; border:2px solid #33509e; border-radius:12px; min-height:0; }
+.char-card canvas { width:100%; display:block; }
+.char-card span { display:block; font-size:12.5px; font-weight:bold; white-space:nowrap; }
+.char-card.sel { border-color:#ffb020; box-shadow:0 0 0 1px #ffb020 inset; }
+.char-card .char-check { position:absolute; top:-9px; right:-5px; width:22px; height:22px;
+  line-height:22px; border-radius:50%; background:#ffb020; color:#231600;
+  font-size:14px; font-weight:900; display:none; }
+.char-card.sel .char-check { display:block; }
+#btnCharClose { width:100%; padding:12px; font-size:19px;
+  background:linear-gradient(180deg,#2f9bff,#1668d8); box-shadow:0 4px 0 #0d438c; }
+@media (max-height:720px) {
+  .char-preview { width:min(38vw,160px); }
+  .char-sel-name { font-size:17px; padding:5px 26px; }
+}
+
+/* 開始画面の整理（v3.2）: 対戦モード2つを横並びにまとめる */
+.mode-btns { display:flex; gap:8px; margin-bottom:8px; }
+.mode-btns .bt-entry { flex:1; margin-bottom:0; min-width:0;
+  white-space:normal; line-height:1.25; font-size:clamp(13px,3.9vw,16px); padding:11px 2px; }
+.mode-btns .bt-entry[hidden] { display:none; }
+/* 言語切替（遊び方・設定） */
+.lang-title { margin:0 0 5px; font-size:13px; font-weight:bold; color:#9db4dd; }
+.lang { display:flex; gap:8px; justify-content:center; margin-bottom:10px; }
+.lang button { flex:1; min-height:42px; padding:8px 4px; font-size:14px; white-space:nowrap; }
+.lang button.sel { background:#ffb020; color:#231600; }
+/* 英語表示: 長い文言でも切れないよう少し詰める */
+html[lang="en"] .card h1 { font-size:clamp(23px,7vw,34px); }
+html[lang="en"] .char-entry { white-space:normal; line-height:1.25; }
+html[lang="en"] #btnHelp { font-size:clamp(12px,3.4vw,15px); }
+html[lang="en"] .goal button { font-size:clamp(12px,3.6vw,16px); }
+html[lang="en"] .trole { font-size:10.5px; }
+@media (min-width:700px) {
+  html[lang="en"] .card h1 { font-size:44px; }
+}

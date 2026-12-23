@@ -10,6 +10,7 @@ import android.webkit.JavascriptInterface
 import android.webkit.JsResult
 import android.webkit.WebChromeClient
 import android.webkit.WebView
+import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebViewClient
 import android.widget.FrameLayout
 import android.widget.Toast
@@ -52,15 +53,30 @@ class MainActivity : Activity() {
             }
             rootView.requestApplyInsets()
         }
-        webView.webViewClient = WebViewClient()
+        webView.webViewClient = object : WebViewClient() {
+            // WebView の描画プロセスが落ちても、アプリごと終了させない。
+            // 古い WebView を破棄して画面を作り直す（連続した場合は諦める）。
+            override fun onRenderProcessGone(
+                view: WebView?, detail: RenderProcessGoneDetail?
+            ): Boolean {
+                if (renderGoneCount >= 2) return false
+                renderGoneCount++
+                try {
+                    (webView.parent as? android.view.ViewGroup)?.removeView(webView)
+                    webView.destroy()
+                } catch (e: Exception) { /* 破棄に失敗しても作り直す */ }
+                recreate()
+                return true
+            }
+        }
         webView.webChromeClient = object : WebChromeClient() {
             override fun onJsConfirm(
                 view: WebView?, url: String?, message: String?, result: JsResult?
             ): Boolean {
                 AlertDialog.Builder(this@MainActivity)
                     .setMessage(message)
-                    .setPositiveButton("OK") { _, _ -> result?.confirm() }
-                    .setNegativeButton("キャンセル") { _, _ -> result?.cancel() }
+                    .setPositiveButton(android.R.string.ok) { _, _ -> result?.confirm() }
+                    .setNegativeButton(android.R.string.cancel) { _, _ -> result?.cancel() }
                     .setOnCancelListener { result?.cancel() }
                     .show()
                 return true
@@ -71,7 +87,7 @@ class MainActivity : Activity() {
             ): Boolean {
                 AlertDialog.Builder(this@MainActivity)
                     .setMessage(message)
-                    .setPositiveButton("OK") { _, _ -> result?.confirm() }
+                    .setPositiveButton(android.R.string.ok) { _, _ -> result?.confirm() }
                     .setOnCancelListener { result?.confirm() }
                     .show()
                 return true
@@ -109,23 +125,34 @@ class MainActivity : Activity() {
     }
 
     override fun onPause() {
-        bannerAd?.pause()
+        try { bannerAd?.pause() } catch (e: Exception) { /* 広告で止めない */ }
+        try { if (::webView.isInitialized) webView.onPause() } catch (e: Exception) { }
         super.onPause()
     }
 
     override fun onResume() {
         super.onResume()
-        bannerAd?.resume()
+        try { if (::webView.isInitialized) webView.onResume() } catch (e: Exception) { }
+        try { bannerAd?.resume() } catch (e: Exception) { /* 広告で止めない */ }
     }
 
     override fun onDestroy() {
-        bannerAd?.destroy()
+        try { bannerAd?.destroy() } catch (e: Exception) { /* 広告で止めない */ }
         bannerAd = null
-        if (::bluetooth.isInitialized) bluetooth.close()
+        if (::bluetooth.isInitialized) {
+            try { bluetooth.close() } catch (e: Exception) { }
+        }
+        try {
+            if (::webView.isInitialized) {
+                (webView.parent as? android.view.ViewGroup)?.removeView(webView)
+                webView.destroy()
+            }
+        } catch (e: Exception) { }
         super.onDestroy()
     }
 
     companion object {
+        private var renderGoneCount = 0
         // AdMob バナー広告ユニット
         private const val BANNER_UNIT_ID = "ca-app-pub-9693378212132122/8694703927"
     }
@@ -135,7 +162,7 @@ class MainActivity : Activity() {
         runOnUiThread {
             val script = "window.__btEvent && window.__btEvent(" +
                 JSONObject.quote(type) + "," + JSONObject.quote(data.toString()) + ")"
-            webView.evaluateJavascript(script, null)
+            try { webView.evaluateJavascript(script, null) } catch (e: Exception) { }
         }
     }
 
@@ -188,7 +215,7 @@ class MainActivity : Activity() {
                 startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
             } catch (e: Exception) {
                 if (showError) {
-                    Toast.makeText(this, "リンクを開けませんでした", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this, R.string.link_open_failed, Toast.LENGTH_SHORT).show()
                 }
             }
         }

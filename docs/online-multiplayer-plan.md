@@ -26,7 +26,7 @@
   （EventSource）で使う。SDK追加なし＝手動ビルド構成を変えない。
   - 匿名認証（identitytoolkit signUp）→ idToken で RTDB アクセス
   - 部屋コード6桁、ホスト判定、2〜3人（攻撃1人・守備最大2人。
-    2026-12-21 河野さん「3人に広げるかな」で1対1から拡張）
+    2026-12-21 開発者「3人に広げるかな」で1対1から拡張）
   - `/rooms/{code}/meta`、`guests/{1|2}`（枠＝選手番号。空き枠を
     1→2の順に取り、書き込み後に読み戻して確認。満員は参加を断る）、
     `down`（全員宛て）、`down{1|2}`（個別宛て＝welcome等）、
@@ -83,7 +83,7 @@ guestsは枠1・2の2人だけ／自分の枠以外書けない、書き込み�
 - ランキング・実績だけなら Play Games v2（play-services-games-v2）で可能だが、
   対戦通信とは別物。入れる場合はPlay Console設定＋SDK追加＋手動ビルド変更が要る。
 
-## 有効化実施（2026-12-21、河野さん承認済み）
+## 有効化実施（2026-12-21、開発者承認済み）
 - Firebaseプロジェクト `the-basketball-k3286`（Spark無料）作成、匿名ログイン有効、
   Realtime Database（asia-southeast1）、ルール rooms/$code read/write auth!=null 公開済み。
 - `ONLINE_CONFIG` に databaseURL / apiKey（公開用Web APIキー）を設定し、

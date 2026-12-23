@@ -1,0 +1,145 @@
+# The Basketball
+
+[日本語README](README.md)
+
+A 1-on-1 basketball game for Android. Move your player with your finger and
+take on the CPU, challenge 2–3 nearby phones over Bluetooth, or play online
+with 2–3 people anywhere using a 6-digit room code.
+
+- Package name: `jp.k3286.thebasketball`
+- Current version: 3.1 (versionCode 22, released on Google Play in Japan on
+  24 December 2026). This release fixes the ball seams to a real basketball
+  layout, and includes character selection (classic No. 7, red No. 23,
+  purple-and-gold No. 1, alien No. 99, monkey No. 36 — opponents see you in
+  the outfit you chose), a textured ball, and smoother versus play.
+- English support: in-app English is planned for v3.2. The English store
+  listing draft is in `store-assets/store-listing-en.md`, the English how-to
+  page is `docs/help-en.html`, the English privacy policy is
+  `docs/privacy-policy-en.html`, and research on expanding distribution
+  countries is in `store-assets/overseas-distribution-checklist.md`.
+  The app is currently distributed in Japan only; English screenshots and
+  additional countries will follow once the v3.2 English build is ready.
+- Characters: choose your look from "Choose Character" on the start screen;
+  your choice is remembered. The CPU gets a different character at random,
+  and in Bluetooth and online versus your choice is synced so opponents see
+  you in that outfit (opponents on older versions see the classic look).
+  No real team logos or names are used — only the feel of the uniform colours.
+- Structure: a single Activity with a WebView (the same approach as our other
+  apps). The game itself is HTML/CSS/JS under `app/src/main/assets/app/`.
+- Ads: Google AdMob banner ads are shown only at the bottom of the start
+  screen and the game-over screen (never during a match). If an ad fails to
+  load, the game keeps running.
+- Bluetooth versus: 2–3 nearby devices (one attacker, up to two defenders).
+  The connection is handled by `BluetoothLink.kt` (RFCOMM) and match logic
+  runs in the host's JavaScript. Solo play works as usual without Bluetooth
+  permission.
+- Online versus: 2–3 players anywhere via Firebase Realtime Database
+  (Spark free plan, anonymous sign-in). 6-digit room codes, match logic on
+  the host, and the same possession rules as Bluetooth (the player who steals
+  or blocks attacks next; otherwise possession rotates). Only match state,
+  inputs and an anonymous ID are sent. See `docs/online-multiplayer-plan.md`
+  (Japanese) for details.
+- Music: plays during matches only. Funk normally, a dramatic orchestral
+  track when a player is one point from winning, and choir plus heavy drums
+  when both players are on match point, crossfading between them. The tracks
+  are bundled in `app/src/main/assets/app/bgm/` (original synthesized music).
+  Sound OFF stops music and effects together; pausing or finishing a match
+  also stops the music.
+
+## Screenshots
+
+| Start screen (first to 11 selected) | Character select | Gameplay (first to 11) |
+|---|---|---|
+| ![Start screen](docs/images/menu.png) | ![Character select](docs/images/character.png) | ![Gameplay](docs/images/play.png) |
+
+| Bluetooth room (3 players) | Bluetooth match (3 players) | How to play |
+|---|---|---|
+| ![Bluetooth room](docs/images/bluetooth.png) | ![Bluetooth match](docs/images/bluetooth-play.png) | ![How to play](docs/images/help/help.png) |
+
+| Game over |
+|---|
+| ![Game over](docs/images/gameover.png) |
+
+(Screenshots currently show the Japanese UI; English screenshots will be
+taken after the v3.2 English build.)
+
+## How to play
+
+- Move: drag the joystick at the bottom left of the controller (dragging on
+  the court also works). The court fills the screen width, with the four
+  dribble buttons (2×2) in the middle and Shoot/Fake (Block/Steal on defence)
+  on the right.
+- Attack: Shoot for a jump shot, or a dunk close to the hoop. Fake to get
+  your defender in the air and make the shot easier.
+- Dribble moves: crossover, between the legs, behind the back and spin, each
+  with its own arm and body motion. A well-timed move up close triggers an
+  ankle break that sends your opponent to the floor.
+- Defence: your player guards with arms spread. Time Block against the shot,
+  and get close and tap Steal to go for the ball.
+- Possession changes after a score, a miss, a block or a steal.
+- 14-second shot clock. First to 5, 7 or 11 points (default 11; your choice
+  is remembered). Difficulty: Easy / Normal / Hard.
+- Scoring: regular shots 2 points, beyond the three-point line 3 points,
+  dunks 2 points — except in a 5-point game, where regular baskets count for
+  1 and dunks and three-pointers count for 2 (in versus play the host's
+  points setting applies).
+- Bluetooth versus: from "Bluetooth Versus (2–3 players)" on the start
+  screen, one device creates a room and the others join by selecting that
+  phone. When everyone is in, the host taps Start Match. The host's points
+  setting is used and shown on guests' screens too. The player who blocks or
+  steals attacks next; after anything else (score, miss, shot-clock
+  violation) the next player in turn attacks (in 2-player matches, the scorer
+  keeps the ball).
+- Online versus: from "Online Versus (2–3 players)" on the start screen, one
+  player creates an online room and gets a 6-digit room code; the others
+  enter the code to join. When everyone is in, the host taps Start Match.
+  Points and possession rules are the same as Bluetooth versus. An internet
+  connection is required.
+- Characters: choose from the classic No. 7, red No. 23, purple-and-gold
+  No. 1, alien No. 99 and monkey No. 36. Your choice is remembered, the CPU
+  gets a different character at random, and versus opponents see your outfit.
+- Music changes with the score (normal / match point / both on match point).
+  Sound OFF stops it together with the sound effects.
+- Feedback can be sent from the How to Play / Settings screen, which also
+  links to the privacy policy
+  (https://k3286.github.io/the-basketball/privacy-policy.html;
+  English: `docs/privacy-policy-en.html` in this repository).
+- Banner ads appear at the bottom of the start and game-over screens
+  (never during a match).
+- At startup the app checks for updates and shows a notice if a newer version
+  is available ("Update on Play" opens the Play page; closing it with × hides
+  the notice for that version).
+
+## Build
+
+Built by hand without Gradle (see `~/TOOLS.md`).
+
+```sh
+./build.sh
+```
+
+This produces `the-basketball-v<versionCode>.apk` (debug-signed) and
+`the-basketball-v<versionCode>.aab` for Play submission (upload-key signed).
+Distribution is via Play tracks (internal testing etc.); builds are not
+uploaded to file servers.
+
+## Tests
+
+See the Japanese [README](README.md) for the full render-test suite commands
+(`~/workspace/.render-tools/the-basketball/`). Bluetooth and online versus
+tests mock the communication layer; real-device checks with 2–3 devices are
+still needed (Firebase anonymous auth, room creation/joining and message
+round-trips have been verified against the real service).
+
+Both phone width (360px) and tablet width (820px) are checked.
+
+## Update notices (version.json)
+
+Same approach as our other apps: at startup the app fetches
+`https://k3286.github.io/the-basketball/version.json`
+(`docs/version.json` in this repository, published via GitHub Pages) and
+shows a notice if a newer versionCode is available.
+
+- `docs/version.json` is only raised **after** the release is published on
+  Play. v3.1 (versionCode 22) was published on 24 December 2026, so it is
+  due to be updated to `{"versionCode":22,"versionName":"3.1"}` and pushed.

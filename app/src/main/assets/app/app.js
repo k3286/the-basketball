@@ -4,8 +4,242 @@
    論理コート 420x600、ジョイスティック式ドラッグ、check/dead の攻守交代、
    パーティクル・ポーズ描画まで試作と同じ。Android版の追加は
    遊び方・設定／フィードバック／更新のお知らせ／広告表示判定。 */
-const APP_VERSION = '2.3';
-const APP_VERSION_CODE = 14;
+const APP_VERSION = '3.2';
+const APP_VERSION_CODE = 23;
+
+/* ---------- 言語（日本語／英語） ----------
+   既定は端末言語（日本語→日本語、それ以外→英語）。遊び方・設定で
+   自動／日本語／English を選んで保存できる。対戦の同期データには
+   表示文言を入れず、キー（bigKey等）や既定名のパターンで渡し、
+   各端末が自分の言語で表示する（旧版相手の文言も読める）。 */
+var LANG_KEY='the-basketball-lang';
+var langPref='auto';
+try{ var savedLang=localStorage.getItem(LANG_KEY);
+  if(savedLang==='ja'||savedLang==='en'||savedLang==='auto') langPref=savedLang;
+}catch(e){ /* 保存できない環境では自動 */ }
+function resolveLang(){
+  if(langPref==='ja'||langPref==='en') return langPref;
+  var nav=(navigator.language||'').toLowerCase();
+  return nav.indexOf('ja')===0?'ja':'en';
+}
+var LANG=resolveLang();
+var STRINGS={
+ja:{
+  title:'ザ・バスケ', subtitle:'1on1 バスケットボール',
+  howIntro:'<span>指で選手を動かして、</span><span>シュートを決めよう。</span><span>ゴール近くではダンク！</span><span>守るときは手を広げて、</span><span>ブロックとスティール。</span>',
+  diff_easy:'やさしい', diff_normal:'ふつう', diff_hard:'つよい',
+  goalBtn:'{n}点先取', target:'{n}点先取',
+  charEntry:'キャラクターを選ぶ（{name}）', start:'試合開始', helpBtn:'遊び方・設定',
+  btEntry:'Bluetooth対戦（2〜3人）', onlineEntry:'オンライン対戦（2〜3人）',
+  version:'バージョン {v}', versionFull:'ザ・バスケ バージョン {v}',
+  charSub:'キャラクターを選ぼう', charNote:'対戦相手にも、この姿で見えます',
+  charClose:'この姿で決定', charAgain:'あとからいつでも変えられます',
+  charAria:'{name} 背番号{num}', charNameNum:'{name} {num}',
+  again:'もう一試合', win:'勝利！', lose:'敗北…',
+  overStats:'あなた <b>{you}</b> − <b>{cpu}</b> CPU<br>ダンク {dunk}回 ・ アンクルブレイク {ankle}回<br>ブロック {block}回 ・ スティール {steal}回',
+  mpWin:'{name}の勝利', mpOverHost:'<br>もう一試合はホストが始めます',
+  mpOverGuest:'<br>ホストがもう一試合を始めるのを待っています',
+  helpTitle:'遊び方', langTitle:'言語 / Language',
+  helpItems:[
+    '<b>移動</b>：下のコントローラー左のジョイスティックをドラッグ（コートを指でドラッグしても動きます）',
+    '<b>攻撃</b>：「シュート」でジャンプシュート、ゴール近くではダンクになります。「フェイク」で相手を跳ばせると入りやすくなります',
+    '<b>ドリブル</b>：コントローラー中央のクロス／レッグ／背後／スピンのボタンで技を出します。技ごとに腕・体の動きも変わります。相手が近いときにタイミングよく決まると<b>アンクルブレイク</b>！相手が転んでフリーになれます',
+    '<b>守備</b>：選手は手を広げて守ります。「ブロック」は相手のシュートに合わせて、「スティール」は近づいてボールを狙います',
+    '得点・ミス・ブロック・スティールで攻守が交代します',
+    '14秒以内にシュートしないと交代。先取点数は開始画面で5点・7点・11点から選べます（選んだ点数は次回も覚えます）。Bluetooth対戦・オンライン対戦では、部屋を作った人の点数設定で試合します',
+    '<b>得点</b>：通常のシュート2点、3ポイントラインの外から3点、ダンク2点。ただし<b>5点先取のときは、通常1点、ダンクとスリーが2点</b>になります',
+    '<b>Bluetooth対戦</b>：近くのスマホ2〜3台で対戦できます。1台が「部屋を作る」、他の人は「部屋に参加する」でそのスマホを選んでください。オフェンス1人に対してディフェンスは最大2人です',
+    '<b>オンライン対戦</b>：離れた人とも2〜3人で対戦できます。1人が「オンラインの部屋を作る」で6桁の部屋コードを出し、他の人はそのコードを入力して参加してください。集まったら部屋を作った人が「対戦を始める」を押します。インターネット接続が必要です',
+    '<b>BGM</b>：試合中は音楽が流れます。どちらかが先取まであと1点（リーチ）になると曲が変わり、両者リーチではさらに激しくなります。「音 OFF」で効果音と一緒に止まります',
+    '<b>キャラクター</b>：開始画面の「キャラクターを選ぶ」で、いつもの・黒人（23）・白人（1）・宇宙人（99）・お猿（36）から選べます。選んだ姿は覚えていて、Bluetooth対戦・オンライン対戦でも相手にその姿で見えます',
+    '<b>広告</b>：開始画面と試合終了画面の下にバナー広告が表示されます。ゲーム中は表示されません',
+    '<b>対戦の交代</b>（Bluetooth・オンライン共通）：ブロックやスティールで止めた人が次のオフェンス。それ以外（得点・ミス・時間切れ）は次の順番の人がオフェンスになります（2人対戦だけは、得点した人が次もオフェンス）',
+    '<b>言語</b>：この画面の「言語」で自動／日本語／English を選べます。自動は端末の言語に合わせます'
+  ],
+  feedback:'フィードバックを送る', privacy:'プライバシーポリシー', close:'閉じる',
+  you:'あなた', cpu:'CPU', offense:'● オフェンス', defense:'ディフェンス',
+  controller:'コントローラー', joyLabel:'ドラッグで移動', dribbleTitle:'ドリブル',
+  moveBtn_crossover:'クロス', moveBtn_legs:'レッグ', moveBtn_behind:'背後', moveBtn_spin:'スピン',
+  moveNote_crossover:'切り返し', moveNote_legs:'股下', moveNote_behind:'ビハインド', moveNote_spin:'回って抜く',
+  pause:'一時停止', resume:'再開', reset:'リセット', soundOn:'音 ON', soundOff:'音 OFF', quit:'やめる',
+  shoot:'シュート', dunkBtn:'ダンク！', dunkNote:'飛び込んで{n}ポイント', pointsNote:'{n}ポイント',
+  fake:'フェイク', fakeNote:'跳ばせる', block:'ブロック', blockNote:'跳んで止める',
+  steal:'スティール', stealNote:'ボールを奪う', paused:'一時停止中',
+  yourOffense:'あなたのオフェンス', cpuOffense:'CPUのオフェンス',
+  blockedCpuOff:'ブロック！ CPUのオフェンス', blockSuccessYourOff:'ブロック成功！ あなたのオフェンス',
+  scoredCpuOff:'得点！ 交代してCPUのオフェンス', scoredOnYou:'得点された… あなたのオフェンス',
+  missCpuOff:'ミス… CPUのオフェンス', missYourOff:'ミス！ あなたのオフェンス',
+  dunkCpuOff:'ダンク決まった！ CPUのオフェンス', dunkedOnYou:'ダンクされた… あなたのオフェンス',
+  stealSuccess:'スティール成功！ あなたのオフェンス', stolenOff:'スティールされた… CPUのオフェンス',
+  clockViolation:'ショットクロック違反… CPUのオフェンス', clockStop:'守り切った！ あなたのオフェンス',
+  matchStart:'試合開始！ あなたのオフェンス',
+  blockedBig:'ブロックされた！', pointsBig:'{n}ポイント！', niceShot:'ナイスシュート！',
+  missed:'はずれた！', stolenBig:'取られた！', beaten:'かわされた！', fakeJumped:'フェイクに跳んだ！',
+  ankleChance:'アンクルブレイク！今がチャンス', tripped:'転ばされた！', ankleBroken:'アンクルブレイクされた…',
+  shook:'かわした！', moveBanner:'{move}！', moveBannerCpu:'CPUの{move}！', timeUp:'時間切れ！',
+  move_crossover:'クロスオーバー', move_legs:'レッグスルー',
+  move_behind:'ビハインド・ザ・バック', move_spin:'スピンムーブ',
+  host:'ホスト', opponentN:'相手{n}', opponent:'相手', opponents2:'相手2人',
+  scoredNext:'{name}が得点！次もオフェンス', scoredNextOther:'{name}が得点！次は{next}のオフェンス',
+  offenseOf:'{name}のオフェンス', player1:'プレイヤー1', onlineOpponent:'オンラインの相手{n}',
+  linkInputLost:'相手の操作が届いていません…', linkLost:'相手との通信が止まっています…',
+  matchStartBanner:'対戦開始！', hostStartsRematch:'もう一試合はホストが始めます',
+  leftMatch:'対戦をやめました', peerLeftMatch:'相手との接続が切れました',
+  btTitle:'Bluetooth対戦', onlineTitle:'オンライン対戦',
+  btStatusInit:'近くのスマホと対戦します。どちらか選んでください。',
+  btHost:'部屋を作る', btJoin:'部屋に参加する', onlineHost:'オンラインの部屋を作る',
+  roomCodeLabel:'部屋コード（6桁）', onlineJoin:'コードで参加する',
+  playersHead:'参加している人', btClose:'閉じる',
+  btGoal:'オフェンス1人・ディフェンス最大2人／{n}点先取', hostSetting:'（ホストの設定）',
+  waitingPlayers:'参加者を待っています', startCount:'対戦を始める（{n}人）',
+  hostSuffix:'（ホスト）', unnamedPhone:'名前のないスマホ', connectTo:'{name} につなぐ',
+  connecting:'つないでいます… 相手の画面で許可が出たら押してください。',
+  btUnavailable:'この端末ではBluetooth対戦を使えません。1人プレイはそのまま遊べます。',
+  creatingRoom:'部屋を作っています… 参加する人に、このスマホを選んでもらってください。',
+  searching:'近くのスマホを探しています… 部屋を作った人のスマホを選んでください。',
+  gatheredMore:'{n}人集まりました。もう1人待つか、「対戦を始める」を押してください。',
+  gathered:'{n}人集まりました。「対戦を始める」を押してください。',
+  connectedWaitHost:'つながりました。ホストが始めるのを待っています…',
+  peerLeftWait:'参加者が退出しました。参加を待っています…',
+  disconnectedRetry:'接続が切れました。もう一度試してください。',
+  joinedRoomWait:'部屋に入りました。ホストが始めるのを待っています…',
+  connectFail:'つなげませんでした。もう一度試してください。',
+  btPermNeeded:'Bluetoothの許可が必要です。許可しなくても1人プレイは遊べます。',
+  btUnavailableDevice:'この端末ではBluetoothを使えません。1人プレイはそのまま遊べます。',
+  btOff:'Bluetoothがオフです。オンにしてから、もう一度試してください。',
+  roomCreated:'部屋を作りました。参加する人に、このスマホを選んでもらってください。',
+  roomCreateFailBt:'部屋を作れませんでした。もう一度試してください。',
+  scanFail:'近くのスマホを探せませんでした。Bluetoothの許可を確認してください。',
+  connectFailBt:'つなげませんでした。相手が「部屋を作る」を押しているか確認して、もう一度試してください。',
+  onlineUnstable:'オンライン接続が不安定です。通信環境を確認してください。',
+  onlineConnectFail:'オンライン対戦に接続できませんでした。',
+  creatingCode:'部屋コードを作成しています…',
+  codeIs:'部屋コードは {code} です。相手（最大2人）に伝えて、入力してもらってください。',
+  roomCreateFail:'部屋を作れませんでした。通信環境を確認して、もう一度試してください。',
+  joiningRoom:'部屋 {code} につないでいます…',
+  roomFull:'その部屋は満員です（3人まで）。別の部屋コードを入力してください。',
+  roomNotFound:'その部屋コードが見つかりません。コードを確認して、もう一度試してください。',
+  onlineIntro:'オンライン対戦（2〜3人）です。部屋を作るか、部屋コードを入力してください。',
+  codeDigits:'部屋コードは6桁の数字です。',
+  updateMsg:'新しいバージョン {v} があります。更新しますか？', updateBtn:'Playで更新'
+},
+en:{
+  title:'The Basketball', subtitle:'1-on-1 Basketball',
+  howIntro:'Move your player and score. Dunk up close! On defense, spread your arms to block and steal.',
+  diff_easy:'Easy', diff_normal:'Normal', diff_hard:'Hard',
+  goalBtn:'First to {n}', target:'First to {n}',
+  charEntry:'Choose character ({name})', start:'Start match', helpBtn:'How to play',
+  btEntry:'Bluetooth (2–3 players)', onlineEntry:'Online (2–3 players)',
+  version:'Version {v}', versionFull:'The Basketball version {v}',
+  charSub:'Choose your character', charNote:'Opponents will see you like this',
+  charClose:'Play as this character', charAgain:'You can change anytime',
+  charAria:'{name}, No. {num}', charNameNum:'{name} No. {num}',
+  again:'Play again', win:'You win!', lose:'You lose…',
+  overStats:'You <b>{you}</b> − <b>{cpu}</b> CPU<br>Dunks {dunk} · Ankle breaks {ankle}<br>Blocks {block} · Steals {steal}',
+  mpWin:'{name} wins', mpOverHost:'<br>The host starts the next match',
+  mpOverGuest:'<br>Waiting for the host to start the next match',
+  helpTitle:'How to play', langTitle:'言語 / Language',
+  helpItems:[
+    '<b>Move</b>: Drag the joystick at the bottom left (or drag on the court).',
+    '<b>Offense</b>: Tap “Shoot” for a jump shot — up close it becomes a dunk. “Fake” can make your defender jump.',
+    '<b>Dribble moves</b>: Use Cross / Legs / Behind / Spin in the middle of the controller. Time one well up close for an <b>ankle break</b> — your defender falls and you are free!',
+    '<b>Defense</b>: Your player guards with arms spread. Time “Block” with the shot, and get close to “Steal”.',
+    'Possession changes after a score, miss, block, or steal.',
+    'Shoot within 14 seconds. First to 5, 7, or 11 points (saved for next time). In Bluetooth / online matches, the host’s point setting is used.',
+    '<b>Scoring</b>: Normal shot 2, three-pointer 3, dunk 2. In a <b>first-to-5 game, normal shots are 1 and dunks/threes are 2</b>.',
+    '<b>Bluetooth</b>: Play on 2–3 nearby phones. One player creates a room, the others join and pick that phone. One offense vs up to two defense.',
+    '<b>Online</b>: Play 2–3 people from anywhere. One player creates a room and shares the 6-digit code; the others enter it to join. The host taps “Start match”. Internet required.',
+    '<b>BGM</b>: Music plays during matches and changes at match point, and again when both are at match point. “Sound OFF” stops it with the effects.',
+    '<b>Characters</b>: Choose Classic No. 7, Red No. 23, Purple No. 1, Alien No. 99, or Monkey No. 36. Your choice is saved and shown to opponents.',
+    '<b>Ads</b>: A banner ad appears below the start and game-over screens only, never during play.',
+    '<b>Possession in matches</b> (Bluetooth / online): A block or steal gives the ball to that defender. Otherwise the next player in order gets it (in 2-player games, the scorer keeps it).',
+    '<b>Language</b>: Choose Auto / 日本語 / English above. Auto follows your device language.'
+  ],
+  feedback:'Send feedback', privacy:'Privacy policy', close:'Close',
+  you:'You', cpu:'CPU', offense:'● Offense', defense:'Defense',
+  controller:'Controller', joyLabel:'Drag to move', dribbleTitle:'Dribble',
+  moveBtn_crossover:'Cross', moveBtn_legs:'Legs', moveBtn_behind:'Behind', moveBtn_spin:'Spin',
+  moveNote_crossover:'Cut back', moveNote_legs:'Through', moveNote_behind:'Behind', moveNote_spin:'Spin past',
+  pause:'Pause', resume:'Resume', reset:'Reset', soundOn:'Sound ON', soundOff:'Sound OFF', quit:'Quit',
+  shoot:'Shoot', dunkBtn:'Dunk!', dunkNote:'Dunk: {n} pts', pointsNote:'{n} points',
+  fake:'Fake', fakeNote:'Bait jump', block:'Block', blockNote:'Jump & stop',
+  steal:'Steal', stealNote:'Steal it', paused:'Paused',
+  yourOffense:'Your offense', cpuOffense:'CPU offense',
+  blockedCpuOff:'Blocked! CPU offense', blockSuccessYourOff:'Block! Your offense',
+  scoredCpuOff:'Score! CPU offense', scoredOnYou:'Scored on… Your offense',
+  missCpuOff:'Miss… CPU offense', missYourOff:'Miss! Your offense',
+  dunkCpuOff:'Dunk! CPU offense', dunkedOnYou:'Dunked on… Your offense',
+  stealSuccess:'Steal! Your offense', stolenOff:'Stolen… CPU offense',
+  clockViolation:'Shot clock violation… CPU offense', clockStop:'Great defense! Your offense',
+  matchStart:'Match start! Your offense',
+  blockedBig:'Blocked!', pointsBig:'{n} points!', niceShot:'Nice shot!',
+  missed:'Missed!', stolenBig:'Stolen!', beaten:'Beaten!', fakeJumped:'They jumped!',
+  ankleChance:'Ankle break! Now is your chance', tripped:'Tripped!', ankleBroken:'Ankle broken…',
+  shook:'Shook him!', moveBanner:'{move}!', moveBannerCpu:'CPU {move}!', timeUp:'Time up!',
+  move_crossover:'Crossover', move_legs:'Between the legs',
+  move_behind:'Behind the back', move_spin:'Spin move',
+  host:'Host', opponentN:'Rival {n}', opponent:'Rival', opponents2:'2 rivals',
+  scoredNext:'{name} scores! Still on offense', scoredNextOther:'{name} scores! {next} on offense',
+  offenseOf:'{name} on offense', player1:'Player 1', onlineOpponent:'Online rival {n}',
+  linkInputLost:'Opponent’s input is not arriving…', linkLost:'Connection to opponent stopped…',
+  matchStartBanner:'Match start!', hostStartsRematch:'The host starts the next match',
+  leftMatch:'You left the match', peerLeftMatch:'Opponent disconnected',
+  btTitle:'Bluetooth match', onlineTitle:'Online match',
+  btStatusInit:'Play with a nearby phone. Choose one.',
+  btHost:'Create room', btJoin:'Join room', onlineHost:'Create online room',
+  roomCodeLabel:'Room code (6 digits)', onlineJoin:'Join with code',
+  playersHead:'Players', btClose:'Close',
+  btGoal:'1 offense vs up to 2 defense / First to {n}', hostSetting:' (host setting)',
+  waitingPlayers:'Waiting for players', startCount:'Start match ({n} players)',
+  hostSuffix:' (host)', unnamedPhone:'Unnamed phone', connectTo:'Connect to {name}',
+  connecting:'Connecting… Tap allow on the other phone if asked.',
+  btUnavailable:'Bluetooth matches are not available on this device. Solo play still works.',
+  creatingRoom:'Creating room… Ask the other players to pick this phone.',
+  searching:'Searching nearby… Pick the phone that created the room.',
+  gatheredMore:'{n} players here. Wait for one more, or tap “Start match”.',
+  gathered:'{n} players here. Tap “Start match”.',
+  connectedWaitHost:'Connected. Waiting for the host to start…',
+  peerLeftWait:'A player left. Waiting for players…',
+  disconnectedRetry:'Disconnected. Please try again.',
+  joinedRoomWait:'Joined the room. Waiting for the host to start…',
+  connectFail:'Could not connect. Please try again.',
+  btPermNeeded:'Bluetooth permission is needed. Solo play works without it.',
+  btUnavailableDevice:'Bluetooth is not available on this device. Solo play still works.',
+  btOff:'Bluetooth is off. Turn it on and try again.',
+  roomCreated:'Room created. Ask the other players to pick this phone.',
+  roomCreateFailBt:'Could not create the room. Please try again.',
+  scanFail:'Could not search nearby. Check Bluetooth permission.',
+  connectFailBt:'Could not connect. Check the other player tapped “Create room”, then try again.',
+  onlineUnstable:'Online connection is unstable. Check your network.',
+  onlineConnectFail:'Could not connect to online match.',
+  creatingCode:'Creating room code…',
+  codeIs:'Room code is {code}. Tell the other players (up to 2) to enter it.',
+  roomCreateFail:'Could not create the room. Check your network and try again.',
+  joiningRoom:'Connecting to room {code}…',
+  roomFull:'That room is full (3 max). Enter another room code.',
+  roomNotFound:'Room code not found. Check the code and try again.',
+  onlineIntro:'Online match (2–3 players). Create a room or enter a room code.',
+  codeDigits:'Room code is 6 digits.',
+  updateMsg:'Version {v} is available. Update now?', updateBtn:'Update on Play'
+}};
+function tIn(lang,key,vars){
+  var s=(STRINGS[lang]&&STRINGS[lang][key])||STRINGS.ja[key]||key;
+  if(vars) for(var k in vars) s=s.split('{'+k+'}').join(vars[k]);
+  return s;
+}
+function t(key,vars){ return tIn(LANG,key,vars); }
+/* 同期で来た既定名（日本語表記）を自分の言語で表示する。
+   端末名などの固有名はそのまま。 */
+function displayName(n){
+  if(!n) return n;
+  if(n==='プレイヤー1'||n==='Player 1') return t('player1');
+  var m=/^(?:オンラインの相手|Online rival )(\d)$/.exec(n);
+  if(m) return t('onlineOpponent',{n:m[1]});
+  m=/^(?:相手|Rival )(\d)$/.exec(n);
+  if(m) return t('opponentN',{n:m[1]});
+  if(n==='あなた'||n==='You') return t('you');
+  return n;
+}
 
 
 var cv=document.getElementById('court'), ctx=cv.getContext('2d');
@@ -25,11 +259,11 @@ var goalSetting=11;
 try{ goalSetting=validGoal(localStorage.getItem(GOAL_KEY))||11; }catch(e){ /* 保存できない環境では初期値 */ }
 var GOAL=goalSetting;
 function syncGoalUI(){
-  var t=document.getElementById('targetText');
-  if(t) t.textContent=GOAL+'点先取';
+  var tt=document.getElementById('targetText');
+  if(tt) tt.textContent=t('target',{n:GOAL});
   var bt=document.getElementById('btGoalText');
-  if(bt) bt.textContent='オフェンス1人・ディフェンス最大2人／'+GOAL+'点先取'+
-    (MP.active&&MP.role==='guest'?'（ホストの設定）':'');
+  if(bt) bt.textContent=t('btGoal',{n:GOAL})+
+    (MP.active&&MP.role==='guest'?t('hostSetting'):'');
   document.querySelectorAll('.goal button').forEach(function(b){
     var sel=parseInt(b.getAttribute('data-goal'),10)===goalSetting;
     b.setAttribute('aria-pressed',sel?'true':'false');
@@ -56,30 +290,100 @@ function isThreeRange(p){ return distXY(p.x,p.y,RIM)>238; }
 function shotPoints(p){ var r=scoreRule(); return isThreeRange(p)?r.three:r.normal; }
 function dunkPoints(){ return scoreRule().dunk; }
 /* シュートボタンの補足表示（今の位置で入れたら何点か） */
-function shotNote(p){ return shotPoints(p)+'ポイント'; }
+function shotNote(p){ return t('pointsNote',{n:shotPoints(p)}); }
 
 var DIFF={
-  easy:  {cpuSpeed:150, defSpeed:168, block:0.45, steal:0.30, shot:0.82, react:0.30, label:'やさしい'},
-  normal:{cpuSpeed:182, defSpeed:198, block:0.68, steal:0.50, shot:1.00, react:0.20, label:'ふつう'},
-  hard:  {cpuSpeed:212, defSpeed:228, block:0.88, steal:0.68, shot:1.14, react:0.12, label:'つよい'}
+  easy:  {cpuSpeed:150, defSpeed:168, block:0.45, steal:0.30, shot:0.82, react:0.30},
+  normal:{cpuSpeed:182, defSpeed:198, block:0.68, steal:0.50, shot:1.00, react:0.20},
+  hard:  {cpuSpeed:212, defSpeed:228, block:0.88, steal:0.68, shot:1.14, react:0.12}
 };
 var diffKey='normal';
 
-function mkPlayer(color,dark,num){
-  return {x:210,y:430,vx:0,vy:0,z:0,vz:0,face:1,run:0,pose:'dribble',poseT:0,
-          color:color,dark:dark,num:num,stumble:0,cool:0,lunge:0,skin:'#f2c79b',hair:'#26221f',
-          fallen:0,moveT:0,moveDur:0,moveType:null,moveCool:0,dashVx:0,dashVy:0,dashCurve:0,chain:0,chainT:0};
+
+/* キャラクター選択（v3.0）: 動き・ポーズ・体型は既存のまま、
+   顔・肌・髪・ユニフォーム色・背番号だけを変える。
+   実在チームのロゴ・名前は使わず、色の雰囲気だけ寄せている。 */
+var CHARACTERS=[
+  {id:'usual', nameJa:'いつもの', nameEn:'Classic', skin:'#f2c79b', hair:'#26221f',
+   color:'#2f7bff', dark:'#1750b8', trim:'rgba(255,255,255,0.85)',
+   num:'7', numColor:'rgba(255,255,255,0.92)', stripe:'#2f7bff',
+   ring:'rgba(47,123,255,0.9)'},
+  {id:'black', nameJa:'黒人', nameEn:'Red', skin:'#6e3b21', hair:null,
+   color:'#d81f2a', dark:'#191919', trim:'#ffffff',
+   num:'23', numColor:'#ffffff', stripe:'#d81f2a',
+   ring:'rgba(216,31,42,0.9)'},
+  {id:'white', nameJa:'白人', nameEn:'Purple', skin:'#ffe0bd', hair:'#f2c94c',
+   color:'#552583', dark:'#3d1a63', trim:'#fdb927',
+   num:'1', numColor:'#fdb927', stripe:'#552583',
+   ring:'rgba(140,80,210,0.95)'},
+  {id:'alien', nameJa:'宇宙人', nameEn:'Alien', skin:'#7ac74f', hair:null, alien:true,
+   color:'#cfd8dc', dark:'#90a4ae', trim:'#19b5c9',
+   num:'99', numColor:'#0d5c6b', stripe:'#19b5c9',
+   ring:'rgba(25,181,201,0.95)'},
+  {id:'monkey', nameJa:'お猿', nameEn:'Monkey', skin:'#8a5a33', hair:'#6e4525', monkey:true,
+   color:'#f5c518', dark:'#d9a40f', trim:'#6e4525',
+   num:'36', numColor:'#5a3a1a', stripe:'#d9a40f',
+   ring:'rgba(245,197,24,0.95)'}
+];
+var CHAR_KEY='the-basketball-character';
+function charName(c){ return LANG==='en'?c.nameEn:c.nameJa; }
+function charNameNum(c){ return t('charNameNum',{name:charName(c),num:c.num}); }
+function charById(id){
+  for(var i=0;i<CHARACTERS.length;i++) if(CHARACTERS[i].id===id) return CHARACTERS[i];
+  return CHARACTERS[0];   // 不明な値は「いつもの」（旧バージョン相手でも壊れない）
 }
-var you=mkPlayer('#2f7bff','#1750b8','7');
-var cpu=mkPlayer('#ff4757','#b81f30','4'); cpu.hair='#101010';
+function validCharId(id){ return charById(id).id; }
+var myCharId='usual';
+try{ myCharId=validCharId(localStorage.getItem(CHAR_KEY)); }catch(e){ /* 保存できない環境では初期値 */ }
+function applyCharacter(p,id){
+  var c=charById(id);
+  p.charId=c.id; p.char=c;
+  p.color=c.color; p.dark=c.dark; p.num=c.num;
+  p.skin=c.skin; p.hair=c.hair;
+  return p;
+}
+function syncCharDots(){
+  var dy=document.querySelector('#cardYou .dot');
+  var dc=document.querySelector('#cardCpu .dot');
+  if(dy) dy.style.background=you.char.color;
+  if(dc) dc.style.background=(typeof MP!=='undefined'&&MP.active&&MP.players[MP.myId===0?1:0])
+    ? MP.players[MP.myId===0?1:0].char.color : cpu.char.color;
+}
+function pickCpuCharacter(){
+  var others=CHARACTERS.filter(function(c){ return c.id!==myCharId; });
+  applyCharacter(cpu,others[(Math.random()*others.length)|0].id);
+  syncCharDots();
+}
+function setMyCharacter(id){
+  myCharId=validCharId(id);
+  try{ localStorage.setItem(CHAR_KEY,myCharId); }catch(e){ /* ignore */ }
+  applyCharacter(you,myCharId);
+  if(cpu.charId===myCharId) pickCpuCharacter();
+  syncCharDots(); syncCharUI();
+  if(MP.active){
+    MP.chars[MP.myId]=myCharId; applyMpChars(); btRenderPlayers();
+    if(MP.role==='host'){ mpSend({t:'chars',chars:MP.chars}); mpSendState(true); }
+    else mpSend({t:'hello',char:myCharId});
+  }
+}
+
+function mkPlayer(charId){
+  var p0={x:210,y:430,vx:0,vy:0,z:0,vz:0,face:1,run:0,pose:'dribble',poseT:0,
+          stumble:0,cool:0,lunge:0,
+          fallen:0,moveT:0,moveDur:0,moveType:null,moveCool:0,dashVx:0,dashVy:0,dashCurve:0,chain:0,chainT:0};
+  return applyCharacter(p0,charId);
+}
+var you=mkPlayer(myCharId);
+var cpu=mkPlayer();
+pickCpuCharacter();
 var ball={x:210,y:430,z:0,state:'dribble',t:0,dur:1,fx:0,fy:0,tx:0,ty:0,make:false,pts:2,three:false,shooter:null,blocked:false,spin:0};
 var G=null;
 function newGame(){
   return {mode:'menu', poss:'you', score:{you:0,cpu:0}, clock:CLOCK, timer:0,
-          paused:false, shake:0, net:0, rimShake:0, msg:'', msgT:0, big:'', bigT:0,
-          stats:{block:0,steal:0,dunk:0,shot:0,made:0,ankle:0},
-          cpuPlan:null, cpuPlanT:0, cpuWindup:0, cpuStealT:2.2, cpuMoveT:3.0, idleT:0,
-          shotPhase:0, pendingBlock:0, winner:null, started:false};
+          paused:false, shake:0, net:0, rimShake:0, big:'', bigT:0,
+          stats:{block:0,steal:0,dunk:0,ankle:0},
+          cpuPlan:null, cpuPlanT:0, cpuWindup:0, cpuStealT:2.2, cpuMoveT:3.0,
+          pendingBlock:0, winner:null, started:false};
 }
 G=newGame();
 var MP={active:false}; /* Bluetooth対戦の状態（詳細は末尾） */
@@ -88,6 +392,7 @@ var particles=[];
 var lastMove='';
 function moveKey(t){ return t==='crossover'?'cross':t; }
 function burst(x,y,n,colors,pow){
+  if(particles.length>420) particles.splice(0,particles.length-420);
   for(var i=0;i<n;i++){
     var a=Math.random()*Math.PI*2, s=(0.3+Math.random()*0.7)*(pow||160);
     particles.push({x:x,y:y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-70,life:0.7+Math.random()*0.6,t:0,
@@ -100,11 +405,14 @@ var AC=null, soundOn=true;
 function audio(){
   if(!soundOn) return null;
   if(!AC){ try{ AC=new (window.AudioContext||window.webkitAudioContext)(); }catch(e){ return null; } }
-  if(AC.state==='suspended') AC.resume();
+  if(AC.state==='suspended'){ try{ var rp=AC.resume(); if(rp&&rp.catch) rp.catch(function(){}); }catch(e){} }
   return AC;
 }
 function tone(f0,f1,dur,type,vol){
   var ac=audio(); if(!ac) return;
+  try{ toneInner(ac,f0,f1,dur,type,vol); }catch(e){ /* 音が出なくても試合は止めない */ }
+}
+function toneInner(ac,f0,f1,dur,type,vol){
   var o=ac.createOscillator(), g=ac.createGain(), t=ac.currentTime;
   o.type=type||'sine'; o.frequency.setValueAtTime(f0,t);
   o.frequency.exponentialRampToValueAtTime(Math.max(30,f1),t+dur);
@@ -113,6 +421,9 @@ function tone(f0,f1,dur,type,vol){
 }
 function noise(dur,vol,freq){
   var ac=audio(); if(!ac) return;
+  try{ noiseInner(ac,dur,vol,freq); }catch(e){ /* 音が出なくても試合は止めない */ }
+}
+function noiseInner(ac,dur,vol,freq){
   var n=Math.floor(ac.sampleRate*dur), buf=ac.createBuffer(1,n,ac.sampleRate), d=buf.getChannelData(0);
   for(var i=0;i<n;i++) d[i]=(Math.random()*2-1)*(1-i/n);
   var src=ac.createBufferSource(); src.buffer=buf;
@@ -256,7 +567,7 @@ function resetPositions(){
   [o,d].forEach(function(p){ p.fallen=0; p.moveT=0; p.moveType=null; p.moveCool=0; p.chain=0; p.chainT=0; });
   you.face=1; cpu.face=-1;
   ball.state='dribble'; ball.shooter=null; ball.blocked=false;
-  G.clock=CLOCK; G.cpuWindup=0; G.cpuPlan=null; G.cpuPlanT=0; G.cpuStealT=2.4; G.cpuMoveT=3.0; G.idleT=0;
+  G.clock=CLOCK; G.cpuWindup=0; G.cpuPlan=null; G.cpuPlanT=0; G.cpuStealT=2.4; G.cpuMoveT=3.0;
   updateBallDribble(0);
 }
 function startPossession(poss,reason){
@@ -268,17 +579,17 @@ function startPossession(poss,reason){
 }
 function swapPossession(reason){
   var next=(G.poss==='you')?'cpu':'you';
-  startPossession(next, reason || (next==='you'?'あなたのオフェンス':'CPUのオフェンス'));
+  startPossession(next, reason || t(next==='you'?'yourOffense':'cpuOffense'));
 }
 function checkWin(){
   if(G.score.you>=GOAL||G.score.cpu>=GOAL){
     G.mode='over'; G.winner=G.score.you>=GOAL?'you':'cpu';
     bgmRefresh();
     SFX.buzzer();
-    document.getElementById('overTitle').textContent = G.winner==='you'?'勝利！':'敗北…';
-    document.getElementById('overText').innerHTML =
-      'あなた <b>'+G.score.you+'</b> − <b>'+G.score.cpu+'</b> CPU<br>'+
-      'ダンク '+G.stats.dunk+'回 ・ アンクルブレイク '+G.stats.ankle+'回<br>ブロック '+G.stats.block+'回 ・ スティール '+G.stats.steal+'回';
+    document.getElementById('overTitle').textContent = t(G.winner==='you'?'win':'lose');
+    document.getElementById('overText').innerHTML = t('overStats',
+      {you:G.score.you,cpu:G.score.cpu,dunk:G.stats.dunk,ankle:G.stats.ankle,
+       block:G.stats.block,steal:G.stats.steal});
     document.getElementById('over').hidden=false;
     adRefresh();
     if(G.winner==='you') burst(210,240,90,['#ffb020','#2f7bff','#ffffff','#ff4757'],260);
@@ -290,7 +601,7 @@ function endPossession(reason,delay){
   G.mode='dead'; G.timer=delay||1.05; G.nextReason=reason;
 }
 function scorePoints(shooterIsYou,pts,isDunk){
-  if(shooterIsYou){ G.score.you+=pts; G.stats.made++; } else G.score.cpu+=pts;
+  if(shooterIsYou) G.score.you+=pts; else G.score.cpu+=pts;
   G.net=1; G.rimShake=1;
   burst(RIM.x,RIM.y, isDunk?46:30, ['#ffb020','#ffffff','#ff8a3d'], isDunk?230:170);
   syncHUD();
@@ -305,7 +616,6 @@ function startShot(shooterIsYou){
   ball.shooter=shooterIsYou?'you':'cpu';
   ball.pts=shotPoints(o); ball.three=isThreeRange(o);
   ball.blocked=false;
-  G.shotPhase=0;
   if(dunk){
     G.mode='dunk'; G.timer=0.62;
     o.pose='dunk'; o.poseT=0.62;
@@ -327,7 +637,6 @@ function startShot(shooterIsYou){
     else if(contest<95) p-=(95-contest)/95*0.30;
     if(o.stumble>0) p-=0.15;
     if(!shooterIsYou) p*=DIFF[diffKey].shot;
-    else G.stats.shot++;
     ball.make=Math.random()<clamp(p,0.06,0.93);
     ball.fx=o.x+o.face*10; ball.fy=o.y-58;
     if(ball.make){ ball.tx=RIM.x; ball.ty=RIM.y; }
@@ -367,9 +676,9 @@ function tryBlockCheck(){
       G.shake=Math.max(G.shake,5);
       SFX.block();
       if(G.poss==='cpu'){ G.stats.block++; bigText('BLOCK!'); }
-      else bigText('ブロックされた！');
+      else bigText(t('blockedBig'));
       burst(ball.x,ball.y-30,16,['#ffffff','#9fd0ff'],150);
-      endPossession(G.poss==='you'?'ブロック！ CPUのオフェンス':'ブロック成功！ あなたのオフェンス',1.15);
+      endPossession(t(G.poss==='you'?'blockedCpuOff':'blockSuccessYourOff'),1.15);
     }
   }
 }
@@ -378,18 +687,18 @@ function finishShot(){
   if(ball.make){
     scorePoints(shooterIsYou,ball.pts,false);
     SFX.swish();
-    bigText(ball.three?ball.pts+'ポイント！':'ナイスシュート！');
+    bigText(ball.three?t('pointsBig',{n:ball.pts}):t('niceShot'));
     ball.state='loose'; ball.t=0; ball.fx=RIM.x; ball.fy=RIM.y+6;
     ball.tx=RIM.x+(Math.random()*40-20); ball.ty=RIM.y+66;
     if(checkWin()) return;
-    endPossession(shooterIsYou?'得点！ 交代してCPUのオフェンス':'得点された… あなたのオフェンス',1.15);
+    endPossession(t(shooterIsYou?'scoredCpuOff':'scoredOnYou'),1.15);
   }else{
     SFX.rim(); G.rimShake=1;
-    bigText('はずれた！');
+    bigText(t('missed'));
     ball.state='loose'; ball.t=0; ball.fx=ball.tx; ball.fy=ball.ty;
     ball.tx=clamp(ball.tx+(Math.random()*170-85),45,375);
     ball.ty=clamp(ball.ty+90+Math.random()*90,80,545);
-    endPossession(shooterIsYou?'ミス… CPUのオフェンス':'ミス！ あなたのオフェンス',1.15);
+    endPossession(t(shooterIsYou?'missCpuOff':'missYourOff'),1.15);
   }
 }
 function finishDunk(){
@@ -405,8 +714,8 @@ function finishDunk(){
     ball.tx=clamp(RIM.x+(Math.random()<0.5?-130:130),45,375); ball.ty=RIM.y+150;
     d.pose='block'; d.poseT=0.5;
     SFX.block(); G.shake=6;
-    if(!shooterIsYou){ G.stats.block++; bigText('BLOCK!'); } else bigText('ブロックされた！');
-    endPossession(shooterIsYou?'ブロック！ CPUのオフェンス':'ブロック成功！ あなたのオフェンス',1.2);
+    if(!shooterIsYou){ G.stats.block++; bigText('BLOCK!'); } else bigText(t('blockedBig'));
+    endPossession(t(shooterIsYou?'blockedCpuOff':'blockSuccessYourOff'),1.2);
     return;
   }
   o.x=RIM.x+(o.x<RIM.x?-16:16); o.y=RIM.y+34;
@@ -415,7 +724,7 @@ function finishDunk(){
   ball.state='loose'; ball.t=0; ball.fx=RIM.x; ball.fy=RIM.y+8;
   ball.tx=RIM.x+(Math.random()*50-25); ball.ty=RIM.y+78;
   if(checkWin()) return;
-  endPossession(shooterIsYou?'ダンク決まった！ CPUのオフェンス':'ダンクされた… あなたのオフェンス',1.25);
+  endPossession(t(shooterIsYou?'dunkCpuOff':'dunkedOnYou'),1.25);
 }
 
 /* ---------- steal / fake / block inputs ---------- */
@@ -433,13 +742,13 @@ function attemptSteal(byYou){
   if(Math.random()<chance){
     SFX.steal();
     if(byYou){ G.stats.steal++; bigText('STEAL!'); }
-    else bigText('取られた！');
+    else bigText(t('stolenBig'));
     burst(o.x,o.y-20,14,['#ffffff','#ffb020'],130);
     G.cpuWindup=0;
-    endPossession(byYou?'スティール成功！ あなたのオフェンス':'スティールされた… CPUのオフェンス',1.0);
+    endPossession(t(byYou?'stealSuccess':'stolenOff'),1.0);
   }else{
     d.stumble=0.55; // beaten by the dribble
-    if(byYou) banner('かわされた！',700);
+    if(byYou) banner(t('beaten'),700);
   }
 }
 function pumpFake(){
@@ -449,7 +758,7 @@ function pumpFake(){
   var d=cpu;
   if(d.fallen<=0 && dist(o,d)<105 && Math.random()<0.72){
     jump(d,430); d.pose='block'; d.poseT=0.55;
-    banner('フェイクに跳んだ！',800);
+    banner(t('fakeJumped'),800);
   }
 }
 function userBlockJump(){
@@ -460,10 +769,10 @@ function userBlockJump(){
 
 /* ---------- dribble moves & ankle break ---------- */
 var MOVES={
-  cross: {label:'クロスオーバー',       speed:445, dur:0.30, ankle:0.34, cool:0.95},
-  legs:  {label:'レッグスルー',         speed:400, dur:0.32, ankle:0.27, cool:0.95},
-  behind:{label:'ビハインド・ザ・バック',speed:375, dur:0.32, ankle:0.20, cool:0.95},
-  spin:  {label:'スピンムーブ',         speed:425, dur:0.38, ankle:0.26, cool:1.05}
+  cross: {       speed:445, dur:0.30, ankle:0.34, cool:0.95},
+  legs:  {         speed:400, dur:0.32, ankle:0.27, cool:0.95},
+  behind:{speed:375, dur:0.32, ankle:0.20, cool:0.95},
+  spin:  {         speed:425, dur:0.38, ankle:0.26, cool:1.05}
 };
 function ankleBreak(d,attackerIsYou){
   d.fallen=attackerIsYou?1.5:1.15;
@@ -474,10 +783,10 @@ function ankleBreak(d,attackerIsYou){
   if(attackerIsYou){
     G.stats.ankle++;
     bigText('ANKLE BREAK!');
-    banner('アンクルブレイク！今がチャンス',1500);
+    banner(t('ankleChance'),1500);
   }else{
-    bigText('転ばされた！');
-    banner('アンクルブレイクされた…',1300);
+    bigText(t('tripped'));
+    banner(t('ankleBroken'),1300);
   }
   syncHUD();
 }
@@ -526,8 +835,8 @@ function doDribbleMove(isYou,type){
     else if(dd<80&&Math.random()<0.45){ d.stumble=Math.max(d.stumble,0.38); shook=true; }
   }
   if(!broke){
-    if(shook&&isYou) banner('かわした！',650);
-    else banner((isYou?'':'CPUの')+M.label+'！',650);
+    if(shook&&isYou) banner(t('shook'),650);
+    else banner(t(isYou?'moveBanner':'moveBannerCpu',{move:t('move_'+type)}),650);
   }
   refreshButtons(true);
   return true;
@@ -548,7 +857,8 @@ function applyDash(p,dt){
 }
 
 /* ---------- input ---------- */
-var keys={}, joy=null;
+var keys={}, joy=null, padJoy=null;
+var joypad=document.getElementById('joypad'), joyknob=document.getElementById('joyknob');
 window.addEventListener('keydown',function(e){
   keys[e.key.toLowerCase()]=true;
   if(e.key===' '){ e.preventDefault(); mainAction(); }
@@ -563,22 +873,70 @@ function canvasPos(e){
   var sx=(e.clientX-r.left), sy=(e.clientY-r.top);
   var s=Math.min(r.width/W,r.height/H);
   var ox=(r.width-W*s)/2, oy=(r.height-H*s)/2;
-  return {x:(sx-ox)/s, y:(sy-oy)/s, sx:sx, sy:sy};
+  return {x:(sx-ox)/s, y:(sy-oy)/s};
+}
+/* ポインタ取得は端末・WebViewによっては例外になることがある
+   （指が既に離れている等）。失敗しても入力自体は続け、試合を止めない。 */
+function safeCapture(el,id){
+  try{ if(el.setPointerCapture) el.setPointerCapture(id); }catch(e){ /* 取得できなくても動かす */ }
+}
+function resetInputs(){
+  joy=null; padJoy=null; keys={}; setPadKnob(0,0);
 }
 cv.addEventListener('pointerdown',function(e){
+  e.preventDefault();
+  if(joy) return;   // 2本目の指で操作中の指を上書きしない
   audio();
   var p=canvasPos(e);
+  if(!isFinite(p.x)||!isFinite(p.y)) return;
   joy={id:e.pointerId,ox:p.x,oy:p.y,x:p.x,y:p.y};
-  cv.setPointerCapture(e.pointerId);
-  e.preventDefault();
+  safeCapture(cv,e.pointerId);
 });
 cv.addEventListener('pointermove',function(e){
-  if(joy&&e.pointerId===joy.id){ var p=canvasPos(e); joy.x=p.x; joy.y=p.y; }
+  if(joy&&e.pointerId===joy.id){
+    var p=canvasPos(e);
+    if(isFinite(p.x)&&isFinite(p.y)){ joy.x=p.x; joy.y=p.y; }
+  }
 });
 function joyEnd(e){ if(joy&&e.pointerId===joy.id) joy=null; }
 cv.addEventListener('pointerup',joyEnd);
 cv.addEventListener('pointercancel',joyEnd);
+cv.addEventListener('lostpointercapture',joyEnd);
 
+function setPadKnob(dx,dy){
+  if(joyknob) joyknob.style.transform='translate(calc(-50% + '+dx+'px),calc(-50% + '+dy+'px))';
+}
+function padVector(e){
+  var r=joypad.getBoundingClientRect(), cx=r.left+r.width/2, cy=r.top+r.height/2;
+  var dx=e.clientX-cx, dy=e.clientY-cy, d=Math.sqrt(dx*dx+dy*dy), max=Math.max(1,r.width*0.31);
+  if(!isFinite(d)) return {x:0,y:0,mag:0};
+  var cd=Math.min(d,max), ux=d>0.01?dx/d:0, uy=d>0.01?dy/d:0;
+  setPadKnob(ux*cd,uy*cd);
+  return {x:ux,y:uy,mag:d>7?clamp(d/max,0.25,1):0};
+}
+if(joypad){
+  joypad.addEventListener('pointerdown',function(e){
+    e.preventDefault();
+    if(padJoy) return;   // 2本目の指で操作中の指を上書きしない
+    audio(); padJoy={id:e.pointerId,vec:padVector(e)};
+    safeCapture(joypad,e.pointerId);
+  });
+  joypad.addEventListener('pointermove',function(e){
+    if(padJoy&&e.pointerId===padJoy.id) padJoy.vec=padVector(e);
+  });
+  var padEnd=function(e){
+    if(padJoy&&e.pointerId===padJoy.id){ padJoy=null; setPadKnob(0,0); }
+  };
+  joypad.addEventListener('pointerup',padEnd);
+  joypad.addEventListener('pointercancel',padEnd);
+  joypad.addEventListener('lostpointercapture',padEnd);
+}
+/* 画面を離れた・長押しメニュー等で入力が残らないようにする */
+window.addEventListener('blur',resetInputs);
+document.addEventListener('visibilitychange',function(){
+  if(document.hidden) resetInputs();
+});
+document.addEventListener('contextmenu',function(e){ e.preventDefault(); });
 function inputVector(){
   var x=0,y=0;
   if(keys['arrowleft']||keys['a'])x-=1;
@@ -586,10 +944,12 @@ function inputVector(){
   if(keys['arrowup']||keys['w'])y-=1;
   if(keys['arrowdown']||keys['s'])y+=1;
   if(x||y){ var m=Math.sqrt(x*x+y*y); return {x:x/m,y:y/m,mag:1}; }
+  if(padJoy&&padJoy.vec&&padJoy.vec.mag>0&&isFinite(padJoy.vec.x)&&isFinite(padJoy.vec.y))
+    return padJoy.vec;
   if(joy){
     var dx=joy.x-joy.ox, dy=joy.y-joy.oy;
     var d=Math.sqrt(dx*dx+dy*dy);
-    if(d>7) return {x:dx/d,y:dy/d,mag:clamp(d/58,0.25,1)};
+    if(isFinite(d)&&d>7) return {x:dx/d,y:dy/d,mag:clamp(d/58,0.25,1)};
   }
   return {x:0,y:0,mag:0};
 }
@@ -667,35 +1027,41 @@ function physics(p,dt,offensePlayer){
   p.run+=dt*(4+sp/16);
 }
 var dribblePhase=0, lastBounce=0;
-function updateBallDribble(dt){
-  var o=off();
-  if(G.cpuWindup>0||o.pose==='fake'){
+/* ドリブル技の進行度とボール位置は、通常対戦・オンライン対戦・
+   キャラクターの腕の追従で共通に使う（技ごとの見た目を揃えるため）。 */
+function moveProgress(p){
+  return (p&&p.moveDur>0)?1-clamp(p.moveT/p.moveDur,0,1):0;
+}
+function dribbleBallOffset(type,face,pr){
+  if(type==='cross')  return {dx:face*(-24+48*pr), dy:18, z:5+Math.sin(pr*Math.PI)*9};
+  if(type==='legs')   return {dx:Math.sin(pr*Math.PI*2)*8, dy:14,
+                              z:Math.abs(Math.sin(pr*Math.PI*2))*15};
+  if(type==='behind') return {dx:-face*20, dy:10, z:16+Math.sin(pr*Math.PI)*14};
+  var ang=pr*Math.PI*2;   // spin: ball orbits the body
+  return {dx:Math.cos(ang)*26, dy:8+Math.sin(ang)*10, z:22};
+}
+function placeMoveBall(o){
+  var b=dribbleBallOffset(o.moveType,o.face,moveProgress(o));
+  ball.x=o.x+b.dx; ball.y=o.y+b.dy; ball.z=b.z;
+}
+/* holdFake: シュートの溜め中はボールを抱える（1人プレイのCPUのみ）。
+   mode: バウンド音を出すのは play 中だけ。 */
+function ballDribble(dt,o,holdFake,mode){
+  if(holdFake||o.pose==='fake'){
     ball.x=o.x+o.face*6; ball.y=o.y-36; ball.z=40;
     return;
   }
-  if(o.moveT>0&&o.moveType){
-    var pr=1-clamp(o.moveT/Math.max(o.moveDur,0.01),0,1);
-    if(o.moveType==='cross'){            // ball sweeps low across the body
-      ball.x=o.x+o.face*(-24+48*pr); ball.y=o.y+18; ball.z=5+Math.sin(pr*Math.PI)*9;
-    }else if(o.moveType==='legs'){       // through the legs
-      ball.x=o.x+Math.sin(pr*Math.PI*2)*8; ball.y=o.y+14; ball.z=Math.abs(Math.sin(pr*Math.PI*2))*15;
-    }else if(o.moveType==='behind'){     // hidden behind the back
-      ball.x=o.x-o.face*20; ball.y=o.y+10; ball.z=16+Math.sin(pr*Math.PI)*14;
-    }else{                               // spin: ball orbits the body
-      var ang=pr*Math.PI*2;
-      ball.x=o.x+Math.cos(ang)*26; ball.y=o.y+8+Math.sin(ang)*10; ball.z=22;
-    }
-    return;
-  }
+  if(o.moveT>0&&o.moveType){ placeMoveBall(o); return; }
   dribblePhase+=dt*7.2;
   var bounce=Math.abs(Math.sin(dribblePhase));
   ball.x=o.x+o.face*24;
   ball.y=o.y+16;
   ball.z=bounce*30;
-  if(bounce<0.12&&performance.now()-lastBounce>260&&G.mode==='play'){
+  if(bounce<0.12&&performance.now()-lastBounce>260&&mode==='play'){
     lastBounce=performance.now(); SFX.bounce();
   }
 }
+function updateBallDribble(dt){ ballDribble(dt,off(),G.cpuWindup>0,G.mode); }
 
 function cpuOffense(dt){
   var o=cpu, d=you, D=DIFF[diffKey];
@@ -764,16 +1130,20 @@ function cpuDefense(dt){
   }
 }
 
-function update(dt){
+/* 画面の揺れ・ネット・パーティクル（1人プレイ／対戦共通） */
+function updateFx(dt){
   if(G.shake>0)G.shake=Math.max(0,G.shake-dt*26);
   if(G.net>0)G.net=Math.max(0,G.net-dt*2.2);
   if(G.rimShake>0)G.rimShake=Math.max(0,G.rimShake-dt*3);
-  if(G.bigT>0)G.bigT-=dt;
   for(var i=particles.length-1;i>=0;i--){
     var pt=particles[i]; pt.t+=dt;
     pt.x+=pt.vx*dt; pt.y+=pt.vy*dt; pt.vy+=340*dt;
     if(pt.t>pt.life)particles.splice(i,1);
   }
+}
+function update(dt){
+  updateFx(dt);
+  if(G.bigT>0)G.bigT-=dt;
   if(G.paused||G.mode==='menu'||G.mode==='over') return;
 
   physics(you,dt); physics(cpu,dt);
@@ -835,8 +1205,8 @@ function update(dt){
   /* play */
   G.clock-=dt;
   if(G.clock<=0){
-    G.clock=0; SFX.buzzer(); bigText('時間切れ！');
-    endPossession(G.poss==='you'?'ショットクロック違反… CPUのオフェンス':'守り切った！ あなたのオフェンス',1.1);
+    G.clock=0; SFX.buzzer(); bigText(t('timeUp'));
+    endPossession(t(G.poss==='you'?'clockViolation':'clockStop'),1.1);
     syncHUD(); return;
   }
   // user movement
@@ -870,19 +1240,16 @@ function updateLoose(dt){
 /* ---------- drawing ---------- */
 var view={s:1,ox:0,oy:0,w:0,h:0};
 var playarea=document.getElementById('playarea');
-var rail=document.getElementById('rail');
 /* コート枠そのものを420:600の比率で置く（縦に伸ばさない）。
-   ボタン列もコートと同じ高さに揃える。 */
+   操作ボタンは下のコントローラーへ移したので、コートは画面幅いっぱいまで広げる。 */
 function layoutCourt(){
   var pr=playarea.getBoundingClientRect();
   if(pr.width<10||pr.height<10) return;
-  var railW=rail.getBoundingClientRect().width||110;
-  var availW=pr.width-16-railW-8;   // 左右paddingとgapを除く
-  var stageH=Math.min(pr.height,availW*H/W);
+  var availW=pr.width-16, availH=pr.height-10;
+  var stageH=Math.min(availH,availW*H/W);
   var stageW=stageH*W/H;
   stage.style.width=Math.round(stageW)+'px';
   stage.style.height=Math.round(stageH)+'px';
-  rail.style.height=Math.round(Math.min(stageH,780))+'px';
 }
 function resize(){
   layoutCourt();
@@ -985,20 +1352,149 @@ function limb(x1,y1,x2,y2,x3,y3,w,color){
   ctx.strokeStyle=color; ctx.lineWidth=w; ctx.lineCap='round'; ctx.lineJoin='round';
   ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.lineTo(x3,y3); ctx.stroke();
 }
+/* 質感のあるボール（v3.0）: 革の粒感と陰影を付けた下地を一度だけ作って
+   使い回す。大きさ・動き・回転（継ぎ目の向き）は従来どおり。 */
+var ballSprite=null;
+function makeBallSprite(){
+  var S=128, c=document.createElement('canvas'); c.width=c.height=S;
+  var g2=c.getContext('2d'), cx=S/2, cy=S/2, r=S/2-2;
+  var g=g2.createRadialGradient(cx-r*0.38,cy-r*0.42,r*0.12,cx,cy,r);
+  g.addColorStop(0,'#ffc07d'); g.addColorStop(0.35,'#f98d2e');
+  g.addColorStop(0.72,'#e86a08'); g.addColorStop(1,'#a84302');
+  g2.fillStyle=g;
+  g2.beginPath(); g2.arc(cx,cy,r,0,Math.PI*2); g2.fill();
+  // 革の粒感（決定的な疑似乱数で毎回同じ模様）
+  g2.save();
+  g2.beginPath(); g2.arc(cx,cy,r,0,Math.PI*2); g2.clip();
+  var seed=1234567;
+  function rnd(){ seed=(seed*1103515245+12345)%2147483648; return seed/2147483648; }
+  for(var i=0;i<900;i++){
+    var a=rnd()*Math.PI*2, d=Math.sqrt(rnd())*r;
+    var px=cx+Math.cos(a)*d, py=cy+Math.sin(a)*d;
+    var light=(px-cx)/r*-0.5+(py-cy)/r*-0.5;   // 左上ほど明るく
+    g2.fillStyle=rnd()<0.5
+      ? 'rgba(120,48,4,'+(0.10+0.10*Math.max(0,-light))+')'
+      : 'rgba(255,190,120,'+(0.08+0.12*Math.max(0,light))+')';
+    g2.beginPath(); g2.arc(px,py,0.9+rnd()*1.3,0,Math.PI*2); g2.fill();
+  }
+  // 右下の落ち影と左上のハイライト
+  var sh=g2.createRadialGradient(cx+r*0.55,cy+r*0.6,r*0.2,cx+r*0.55,cy+r*0.6,r*1.25);
+  sh.addColorStop(0,'rgba(80,30,0,0.42)'); sh.addColorStop(1,'rgba(80,30,0,0)');
+  g2.fillStyle=sh; g2.fillRect(0,0,S,S);
+  var hl=g2.createRadialGradient(cx-r*0.42,cy-r*0.48,1,cx-r*0.42,cy-r*0.48,r*0.55);
+  hl.addColorStop(0,'rgba(255,240,220,0.55)'); hl.addColorStop(1,'rgba(255,240,220,0)');
+  g2.fillStyle=hl; g2.fillRect(0,0,S,S);
+  g2.restore();
+  return c;
+}
 function drawBall(x,y,z,scale){
   var r=13*(scale||1)*(1+z/260);
   var by=y-z;
   ctx.fillStyle='rgba(0,0,0,0.22)';
   ctx.beginPath(); ctx.ellipse(x,y+16,r*0.85,r*0.32,0,0,Math.PI*2); ctx.fill();
-  var g=ctx.createRadialGradient(x-r*0.35,by-r*0.4,r*0.2,x,by,r);
-  g.addColorStop(0,'#ffb066'); g.addColorStop(0.55,'#f2760a'); g.addColorStop(1,'#c25302');
-  ctx.fillStyle=g;
-  ctx.beginPath(); ctx.arc(x,by,r,0,Math.PI*2); ctx.fill();
-  ctx.strokeStyle='rgba(90,40,5,0.75)'; ctx.lineWidth=1.6;
-  ctx.beginPath(); ctx.arc(x,by,r-0.8,0,Math.PI*2); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(x-r,by); ctx.quadraticCurveTo(x,by+r*0.35,x+r,by); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(x,by-r); ctx.quadraticCurveTo(x+r*0.4*Math.cos(ball.spin),by,x,by+r); ctx.stroke();
+  if(!ballSprite) ballSprite=makeBallSprite();
+  ctx.drawImage(ballSprite,x-r,by-r,r*2,r*2);
+  // 継ぎ目（溝の影＋すぐ下の明るい縁で立体感）
+  var seamW=Math.max(1.2,r*0.11);
+  function seam(path){
+    ctx.strokeStyle='rgba(255,180,110,0.5)'; ctx.lineWidth=seamW*0.7;
+    ctx.save(); ctx.translate(0,seamW*0.55); path(); ctx.stroke(); ctx.restore();
+    ctx.strokeStyle='rgba(70,30,4,0.85)'; ctx.lineWidth=seamW;
+    path(); ctx.stroke();
+  }
+  seam(function(){ ctx.beginPath(); ctx.arc(x,by,r-seamW*0.5,0,Math.PI*2); });
+  /* 継ぎ目は本物のバスケットボールの配置（v3.1）:
+     横一直線＋縦の線＋左右の曲線。縦・左右は球面の経線として描くので、
+     spin=0 では真ん中が縦一直線、左右が外へ膨らむ曲線になり、
+     回転すると線が横へ流れて端で消え、次の線が入ってくる。 */
+  ctx.save();
+  ctx.beginPath(); ctx.arc(x,by,r-seamW*0.4,0,Math.PI*2); ctx.clip();
+  seam(function(){ ctx.beginPath();
+    ctx.moveTo(x-r,by); ctx.lineTo(x+r,by); });   // 横一直線
+  ballSeamMeridians(ball.spin).forEach(function(m){
+    seam(function(){
+      ctx.beginPath();
+      for(var i=0;i<=24;i++){
+        var u=-Math.PI/2+Math.PI*i/24;
+        var px=x+r*Math.cos(u)*m.bulge, py=by+r*Math.sin(u);
+        if(i===0) ctx.moveTo(px,py); else ctx.lineTo(px,py);
+      }
+    });
+  });
+  ctx.restore();
 }
+/* 見えている経線（縦の線・左右の曲線）の位置。bulge は中心での横ずれ（半径比）。
+   経線は約49度間隔で、正面を向いたものだけが見える。 */
+function ballSeamMeridians(spin){
+  var out=[];
+  for(var k=-4;k<=4;k++){
+    var lambda=spin+k*0.85;
+    if(Math.cos(lambda)>0.08)
+      out.push({bulge:Math.sin(lambda)});
+  }
+  return out;
+}
+
+/* 頭部（キャラクターで顔だけ変わる。位置・大きさは全員同じ） */
+function drawHead(p,headY,f,fallen){
+  var c=p.char, skin=p.skin;
+  if(c.monkey){   // 丸い耳
+    [-12,12].forEach(function(ex){
+      ctx.fillStyle=skin;
+      ctx.beginPath(); ctx.arc(ex,headY,5.6,0,Math.PI*2); ctx.fill();
+      ctx.fillStyle='#f0c8a0';
+      ctx.beginPath(); ctx.arc(ex,headY,3,0,Math.PI*2); ctx.fill();
+    });
+  }
+  ctx.fillStyle=skin;
+  ctx.beginPath(); ctx.arc(0,headY,12.5,0,Math.PI*2); ctx.fill();
+  if(p.hair){     // スキンヘッド・宇宙人は髪なし
+    ctx.fillStyle=p.hair;
+    ctx.beginPath(); ctx.arc(0,headY-2.5,12.5,Math.PI*1.02,Math.PI*1.98); ctx.fill();
+  }
+  if(!c.alien){   // ヘッドバンド（宇宙人は触角）
+    ctx.fillStyle=p.color;
+    ctx.fillRect(-12.5,headY-7,25,5);
+  }else{
+    ctx.strokeStyle='#4e8f35'; ctx.lineWidth=2.4; ctx.lineCap='round';
+    [-5,5].forEach(function(ex){
+      ctx.beginPath(); ctx.moveTo(ex,headY-10);
+      ctx.quadraticCurveTo(ex*1.5,headY-18,ex*1.9,headY-23); ctx.stroke();
+      ctx.fillStyle='#f2760a';
+      ctx.beginPath(); ctx.arc(ex*1.9,headY-24.5,3.4,0,Math.PI*2); ctx.fill();
+    });
+  }
+  if(c.monkey){   // 薄茶の口元
+    ctx.fillStyle='#f0c8a0';
+    ctx.beginPath(); ctx.ellipse(f*1.5,headY+5.5,7,5.4,0,0,Math.PI*2); ctx.fill();
+  }
+  if(fallen){
+    ctx.strokeStyle='#26221f'; ctx.lineWidth=1.8; ctx.lineCap='round';
+    [-4.5,4.5].forEach(function(ex){          // X X eyes
+      ctx.beginPath();
+      ctx.moveTo(ex-2.4,headY-0.4); ctx.lineTo(ex+2.4,headY+4.4);
+      ctx.moveTo(ex+2.4,headY-0.4); ctx.lineTo(ex-2.4,headY+4.4);
+      ctx.stroke();
+    });
+    ctx.beginPath(); ctx.arc(0,headY+8.5,2.6,0,Math.PI*2); ctx.stroke();
+    return;
+  }
+  if(c.alien){    // 大きな黒目
+    [-4.5,4.5].forEach(function(ex){
+      ctx.fillStyle='#101418';
+      ctx.beginPath(); ctx.ellipse(ex+f*1.5,headY+1.5,3.1,3.9,0,0,Math.PI*2); ctx.fill();
+      ctx.fillStyle='rgba(255,255,255,0.9)';
+      ctx.beginPath(); ctx.arc(ex+f*1.5-1,headY+0.2,1.1,0,Math.PI*2); ctx.fill();
+    });
+  }else{
+    ctx.fillStyle='#26221f';
+    ctx.beginPath(); ctx.arc(-4.5+f*1.5,headY+2,1.7,0,Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.arc(4.5+f*1.5,headY+2,1.7,0,Math.PI*2); ctx.fill();
+  }
+  ctx.strokeStyle=c.monkey?'#8a5a33':'#8a5a3a'; ctx.lineWidth=1.8;
+  ctx.beginPath(); ctx.arc(f*1.5,headY+6,3.6,0.15*Math.PI,0.85*Math.PI); ctx.stroke();
+}
+
 function drawFallen(p,label){
   // sitting on the court, stars circling — the ankle-break payoff
   ctx.save();
@@ -1019,24 +1515,13 @@ function drawFallen(p,label){
   ctx.rotate(-0.07);
   ctx.fillStyle=p.color;
   roundRect(-15,-36,30,38,8); ctx.fill();
-  ctx.fillStyle='rgba(255,255,255,0.9)';
+  ctx.fillStyle=p.char.trim;
+  ctx.fillRect(-15,-6,30,3);
+  ctx.fillStyle=p.char.numColor;
   ctx.font='900 15px system-ui,sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
   ctx.fillText(p.num,0,-18);
   var headY=-50;
-  ctx.fillStyle=skin;
-  ctx.beginPath(); ctx.arc(0,headY,12.5,0,Math.PI*2); ctx.fill();
-  ctx.fillStyle=p.hair;
-  ctx.beginPath(); ctx.arc(0,headY-2.5,12.5,Math.PI*1.02,Math.PI*1.98); ctx.fill();
-  ctx.fillStyle=p.color;
-  ctx.fillRect(-12.5,headY-7,25,5);
-  ctx.strokeStyle='#26221f'; ctx.lineWidth=1.8; ctx.lineCap='round';
-  [-4.5,4.5].forEach(function(ex){          // X X eyes
-    ctx.beginPath();
-    ctx.moveTo(ex-2.4,headY-0.4); ctx.lineTo(ex+2.4,headY+4.4);
-    ctx.moveTo(ex+2.4,headY-0.4); ctx.lineTo(ex-2.4,headY+4.4);
-    ctx.stroke();
-  });
-  ctx.beginPath(); ctx.arc(0,headY+8.5,2.6,0,Math.PI*2); ctx.stroke();
+  drawHead(p,headY,1,true);
   ctx.fillStyle='#ffb020';
   ctx.font='900 14px system-ui,sans-serif';
   for(var i=0;i<3;i++){
@@ -1054,7 +1539,16 @@ function drawFallen(p,label){
 function drawPlayer(p,label,opts){
   var z=p.z;
   var bob=(p.z===0&&Math.sqrt(p.vx*p.vx+p.vy*p.vy)>24)?Math.abs(Math.sin(p.run))*3:0;
-  var lean=clamp(p.vx/900,-0.16,0.16)+(p.pose==='move'?p.face*0.15:0)+(p.lunge>0?p.face*0.22:0)+(p.stumble>0?Math.sin(performance.now()/60)*0.08:0);
+  var movePr=(p.pose==='move')?moveProgress(p):0;
+  var moveEnv=Math.sin(movePr*Math.PI);   // 技の真ん中で一番大きく動く
+  var moveLean=0;
+  if(p.pose==='move'){
+    if(p.moveType==='cross') moveLean=p.face*(0.10+0.14*moveEnv);       // 切り返し方向へ倒れ込む
+    else if(p.moveType==='legs') moveLean=p.face*0.06*moveEnv;          // 低く前へ
+    else if(p.moveType==='behind') moveLean=-p.face*0.10*moveEnv;       // 背中側へひねる
+    else moveLean=p.face*0.12*moveEnv;                                  // spin
+  }
+  var lean=clamp(p.vx/900,-0.16,0.16)+moveLean+(p.lunge>0?p.face*0.22:0)+(p.stumble>0?Math.sin(performance.now()/60)*0.08:0);
   // shadow
   ctx.fillStyle='rgba(0,0,0,0.26)';
   ctx.beginPath(); ctx.ellipse(p.x,p.y+30,21-z*0.08,7.5,0,0,Math.PI*2); ctx.fill();
@@ -1062,7 +1556,7 @@ function drawPlayer(p,label,opts){
   var hasBall = opts ? opts.hasBall
     : (off()===p&&(G.mode==='play'||G.mode==='check'));
   if(hasBall){
-    ctx.strokeStyle=(opts&&opts.ring)||(label==='あなた'?'rgba(47,123,255,0.9)':'rgba(255,71,87,0.9)');
+    ctx.strokeStyle=(opts&&opts.ring)||p.char.ring;
     ctx.lineWidth=3;
     ctx.beginPath(); ctx.ellipse(p.x,p.y+30,27,10,0,0,Math.PI*2); ctx.stroke();
   }
@@ -1071,7 +1565,7 @@ function drawPlayer(p,label,opts){
   ctx.translate(p.x,p.y-z-bob);
   ctx.rotate(lean);
   if(p.pose==='move'&&p.moveType==='spin'&&p.moveDur>0){
-    var pr=1-clamp(p.moveT/p.moveDur,0,1), sx=Math.cos(pr*Math.PI*2);
+    var sx=Math.cos(movePr*Math.PI*2);
     ctx.scale(Math.max(0.28,Math.abs(sx))*(sx<0?-1:1),1);   // body whirls around
   }
   var f=p.face;
@@ -1079,15 +1573,31 @@ function drawPlayer(p,label,opts){
   var moving=Math.sqrt(p.vx*p.vx+p.vy*p.vy)>24&&p.z===0;
   var legSwing=moving?Math.sin(runPh)*13:0;
   var crouch=(p.pose==='defense')?5:(p.pose==='fake'?7:0);
+  if(p.pose==='move'){   // 技ごとに沈み込みを変える
+    crouch+=moveEnv*(p.moveType==='legs'?8:(p.moveType==='cross'?5:(p.moveType==='behind'?3:4)));
+  }
   var hipY=8+crouch, shoulderY=-24+crouch;
-  // legs
   var skin=p.skin;
+  if(p.char.monkey){   // しっぽ（体の後ろ）
+    ctx.strokeStyle='#6e4525'; ctx.lineWidth=4; ctx.lineCap='round';
+    ctx.beginPath(); ctx.moveTo(-10,hipY+2);
+    ctx.quadraticCurveTo(-26,hipY+10,-24,hipY+26); ctx.stroke();
+  }
+  // legs
   if(p.z>6){
     limb(-7,hipY,-13,hipY+16,-9,hipY+30,8,skin);
     limb(7,hipY,14,hipY+13,17,hipY+26,8,skin);
   }else if(p.pose==='defense'){
     limb(-7,hipY,-19,hipY+13,-22,hipY+27,8.5,skin);
     limb(7,hipY,19,hipY+13,22,hipY+27,8.5,skin);
+  }else if(p.pose==='move'&&p.moveType==='legs'){
+    var spread=10+9*moveEnv;   // 股下を通すため脚を開く
+    limb(-7,hipY,-spread-4,hipY+13,-spread-6,hipY+27,8,skin);
+    limb(7,hipY,spread+4,hipY+13,spread+6,hipY+27,8,skin);
+  }else if(p.pose==='move'&&p.moveType==='cross'){
+    var step=f*(8+12*movePr);   // 切り返し方向へ踏み込む
+    limb(-7,hipY,-8+step*0.4,hipY+14,-8+step,hipY+27,8,skin);
+    limb(7,hipY,8+step*0.4,hipY+14,8-step*0.5,hipY+28,8,skin);
   }else{
     limb(-7,hipY,-8+legSwing*0.5,hipY+14,-8+legSwing,hipY+28-Math.max(0,legSwing)*0.25,8,skin);
     limb(7,hipY,8-legSwing*0.5,hipY+14,8-legSwing,hipY+28-Math.max(0,-legSwing)*0.25,8,skin);
@@ -1096,16 +1606,21 @@ function drawPlayer(p,label,opts){
   ctx.fillStyle='#ffffff';
   shoe(-8+(p.z>6?-1:legSwing),hipY+30); shoe(8+(p.z>6?9:-legSwing),hipY+30);
   function shoe(x,y){ roundRect(x-7,y-4,15,7,3); ctx.fill();
-    ctx.fillStyle=p.color; ctx.fillRect(x-7,y+1,15,2.5); ctx.fillStyle='#ffffff'; }
+    ctx.fillStyle=p.char.stripe; ctx.fillRect(x-7,y+1,15,2.5); ctx.fillStyle='#ffffff'; }
   // shorts
   ctx.fillStyle=p.dark;
   roundRect(-14,hipY-6,28,17,5); ctx.fill();
-  ctx.fillStyle='rgba(255,255,255,0.85)';
+  ctx.fillStyle=p.char.trim;
   ctx.fillRect(-14,hipY+8,28,3);
   // torso / jersey
   ctx.fillStyle=p.color;
   roundRect(-15,shoulderY-4,30,hipY-shoulderY+4,8); ctx.fill();
-  ctx.fillStyle='rgba(255,255,255,0.9)';
+  ctx.save();
+  roundRect(-15,shoulderY-4,30,hipY-shoulderY+4,8); ctx.clip();
+  ctx.fillStyle=p.char.trim;
+  ctx.fillRect(-15,hipY-5,30,3);
+  ctx.restore();
+  ctx.fillStyle=p.char.numColor;
   ctx.font='900 15px system-ui,sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
   ctx.fillText(p.num,0,shoulderY+13);
   // arms by pose
@@ -1132,9 +1647,29 @@ function drawPlayer(p,label,opts){
     limb(13,shoulderY+2,30*f,shoulderY+6,44*f,shoulderY+2,7.5,skin);
     hand(44*f,shoulderY+2);
   }else if(p.pose==='move'){
-    limb(-13,shoulderY+2,-27,shoulderY+14,-33,shoulderY+28,7.5,skin);
-    limb(13,shoulderY+2,27,shoulderY+14,33,shoulderY+28,7.5,skin);
-    hand(-33,shoulderY+28); hand(33,shoulderY+28);
+    // 腕はボール位置（dribbleBallOffset）に追従させ、技ごとに形を変える
+    var bo=dribbleBallOffset(p.moveType,f,movePr);
+    var handBallY=bo.dy-bo.z+4;   // 画面上のボール上部あたり
+    if(p.moveType==='cross'){
+      // 両手が体の前を低く横切る（先行する手＝ボール、もう一方は追いかける）
+      limb(-13,shoulderY+2,bo.dx*0.55-6,shoulderY+16,bo.dx,handBallY,7.5,skin);
+      limb(13,shoulderY+2,bo.dx*0.55-f*14,shoulderY+12,bo.dx-f*20,handBallY-6,7.5,skin);
+      hand(bo.dx,handBallY); hand(bo.dx-f*20,handBallY-6);
+    }else if(p.moveType==='legs'){
+      // 片手は股下のボールへ伸ばし、もう片手は後ろで受ける形
+      limb(13*f,shoulderY+2,10*f,shoulderY+18,bo.dx,hipY+16,7.5,skin);
+      limb(-13*f,shoulderY+2,-26*f,shoulderY+8,-30*f,shoulderY+22,7.5,skin);
+      hand(bo.dx,hipY+16); hand(-30*f,shoulderY+22);
+    }else if(p.moveType==='behind'){
+      // 両腕を背中側へ回し、肘を外へ張る
+      limb(-13,shoulderY+2,-32,shoulderY+10,bo.dx-4,handBallY,7.5,skin);
+      limb(13,shoulderY+2,32,shoulderY+10,bo.dx+6,handBallY+10,7.5,skin);
+      hand(bo.dx-4,handBallY); hand(bo.dx+6,handBallY+10);
+    }else{   // spin: ボールを抱えるように両腕を体へ寄せる
+      limb(-13,shoulderY+2,bo.dx*0.5-8,shoulderY+16,bo.dx,handBallY,7.5,skin);
+      limb(13,shoulderY+2,-bo.dx*0.4+8,shoulderY+14,-bo.dx*0.65,handBallY+8,7.5,skin);
+      hand(bo.dx,handBallY); hand(-bo.dx*0.65,handBallY+8);
+    }
   }else{ // dribble
     var bounce=Math.abs(Math.sin(dribblePhase));
     var handY=hipY+16-bounce*16;
@@ -1145,20 +1680,9 @@ function drawPlayer(p,label,opts){
   }
   function hand(x,y){ ctx.fillStyle=skin; ctx.beginPath(); ctx.arc(x,y,4.6,0,Math.PI*2); ctx.fill(); }
   // head
-  var headY=shoulderY-17;
-  ctx.fillStyle=skin;
-  ctx.beginPath(); ctx.arc(0,headY,12.5,0,Math.PI*2); ctx.fill();
-  ctx.fillStyle=p.hair;
-  ctx.beginPath(); ctx.arc(0,headY-2.5,12.5,Math.PI*1.02,Math.PI*1.98); ctx.fill();
-  ctx.fillStyle=p.color;  // headband
-  ctx.fillRect(-12.5,headY-7,25,5);
-  // face
-  ctx.fillStyle='#26221f';
-  ctx.beginPath(); ctx.arc(-4.5+f*1.5,headY+2,1.7,0,Math.PI*2); ctx.fill();
-  ctx.beginPath(); ctx.arc(4.5+f*1.5,headY+2,1.7,0,Math.PI*2); ctx.fill();
-  ctx.strokeStyle='#8a5a3a'; ctx.lineWidth=1.8;
-  ctx.beginPath(); ctx.arc(f*1.5,headY+6,3.6,0.15*Math.PI,0.85*Math.PI); ctx.stroke();
+  drawHead(p,shoulderY-17,f,false);
   ctx.restore();
+  if(opts&&opts.noLabel) return;
   // label
   ctx.font='800 11px system-ui,sans-serif'; ctx.textAlign='center';
   ctx.fillStyle='rgba(10,15,30,0.55)';
@@ -1198,23 +1722,27 @@ function draw(){
   drawCourt();
   drawHoopBack();
   // order by y
-  var players=[{p:you,label:'あなた'},{p:cpu,label:'CPU'}].sort(function(a,b){return a.p.y-b.p.y;});
+  var players=[{p:you,label:t('you')},{p:cpu,label:t('cpu')}].sort(function(a,b){return a.p.y-b.p.y;});
   var ballBehind=(ball.state==='dribble'||ball.state==='held');
   players.forEach(function(it){
     if(ballBehind&&off()===it.p&&ball.state==='dribble') drawBall(ball.x,ball.y,ball.z,1);
-    drawPlayer(it.p,it.label,{warn:it.label==='CPU'&&G.cpuWindup>0});
+    drawPlayer(it.p,it.label,{warn:it.p===cpu&&G.cpuWindup>0});
     if(ballBehind&&off()===it.p&&ball.state==='held') drawBall(ball.x,ball.y,ball.z,1);
   });
   if(!ballBehind) drawBall(ball.x,ball.y,ball.z,1);
   drawHoopFront();
-  // particles
+  drawParticlesAndJoy();
+  drawBigText(G.big,G.bigT,true);
+  if(G.paused&&G.started) drawPaused();
+}
+/* パーティクルとコート上のジョイスティック表示（1人プレイ／対戦共通） */
+function drawParticlesAndJoy(){
   particles.forEach(function(pt){
     ctx.globalAlpha=1-pt.t/pt.life;
     ctx.fillStyle=pt.c;
     ctx.beginPath(); ctx.arc(pt.x,pt.y,pt.r,0,Math.PI*2); ctx.fill();
   });
   ctx.globalAlpha=1;
-  // joystick
   if(joy){
     ctx.strokeStyle='rgba(255,255,255,0.55)'; ctx.lineWidth=2.5;
     ctx.beginPath(); ctx.arc(joy.ox,joy.oy,42,0,Math.PI*2); ctx.stroke();
@@ -1223,26 +1751,25 @@ function draw(){
     ctx.fillStyle='rgba(255,176,32,0.85)';
     ctx.beginPath(); ctx.arc(cx,cy,19,0,Math.PI*2); ctx.fill();
   }
-  // (possession is announced by the banner)
-  // big event text
-  if(G.bigT>0){
-    var a=clamp(G.bigT/0.5,0,1);
-    var sc=1+(1-clamp(G.bigT,0,1))*0.06;
-    ctx.save();
-    ctx.translate(210,252); ctx.scale(sc,sc);
-    ctx.globalAlpha=a;
-    ctx.font='900 '+(G.big.length>10?38:46)+'px system-ui,sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
-    ctx.lineWidth=9; ctx.strokeStyle='rgba(10,15,30,0.75)';
-    ctx.strokeText(G.big,0,0);
-    ctx.fillStyle='#ffb020'; ctx.fillText(G.big,0,0);
-    ctx.restore();
-    ctx.globalAlpha=1;
-  }
-  if(G.paused&&G.started){
-    ctx.fillStyle='rgba(8,12,24,0.55)'; ctx.fillRect(0,0,W,H);
-    ctx.font='900 34px system-ui,sans-serif'; ctx.textAlign='center';
-    ctx.fillStyle='#fff'; ctx.fillText('一時停止中',210,300);
-  }
+}
+/* 大きなイベント文字。scale=true の1人プレイだけ少し拡大しながら出す */
+function drawBigText(text,t,scale){
+  if(t<=0) return;
+  ctx.save(); ctx.translate(210,252);
+  if(scale){ var sc=1+(1-clamp(t,0,1))*0.06; ctx.scale(sc,sc); }
+  ctx.globalAlpha=clamp(t/0.5,0,1);
+  ctx.font='900 '+(text.length>10?38:46)+'px system-ui,sans-serif';
+  ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.lineWidth=9; ctx.strokeStyle='rgba(10,15,30,0.75)';
+  ctx.strokeText(text,0,0);
+  ctx.fillStyle='#ffb020'; ctx.fillText(text,0,0);
+  ctx.restore();
+  ctx.globalAlpha=1;
+}
+function drawPaused(){
+  ctx.fillStyle='rgba(8,12,24,0.55)'; ctx.fillRect(0,0,W,H);
+  ctx.font='900 34px system-ui,sans-serif'; ctx.textAlign='center';
+  ctx.fillStyle='#fff'; ctx.fillText(t('paused'),210,300);
 }
 
 
@@ -1264,8 +1791,7 @@ function adRefresh(){
 window.__ad={ refresh:adRefresh, visible:function(){ return adVisible; } };
 
 /* ---------- HUD ---------- */
-var el={};
-el={scoreYou:document.getElementById('scoreYou'),scoreCpu:document.getElementById('scoreCpu'),roleYou:document.getElementById('roleYou'),roleCpu:document.getElementById('roleCpu'),teamYou:document.getElementById('cardYou'),teamCpu:document.getElementById('cardCpu'),clock:document.getElementById('clock'),mainLabel:document.getElementById('mainLabel'),mainNote:document.getElementById('mainNote'),subLabel:document.getElementById('subLabel'),subNote:document.getElementById('subNote'),btnMain:document.getElementById('btnShoot'),btnSub:document.getElementById('btnFake')};
+var el={scoreYou:document.getElementById('scoreYou'),scoreCpu:document.getElementById('scoreCpu'),roleYou:document.getElementById('roleYou'),roleCpu:document.getElementById('roleCpu'),teamYou:document.getElementById('cardYou'),teamCpu:document.getElementById('cardCpu'),clock:document.getElementById('clock'),mainLabel:document.getElementById('mainLabel'),mainNote:document.getElementById('mainNote'),subLabel:document.getElementById('subLabel'),subNote:document.getElementById('subNote'),btnMain:document.getElementById('btnShoot'),btnSub:document.getElementById('btnFake')};
 var hudCache='';
 var moveBtns=document.querySelectorAll('#moves button');
 function syncClock(){
@@ -1277,37 +1803,113 @@ function syncClock(){
 function syncHUD(){
   el.scoreYou.textContent=G.score.you;
   el.scoreCpu.textContent=G.score.cpu;
-  el.roleYou.textContent=G.poss==='you'?'● オフェンス':'ディフェンス';
-  el.roleCpu.textContent=G.poss==='cpu'?'● オフェンス':'ディフェンス';
-  el.teamYou.classList.toggle('hasball',G.poss==='you'); el.teamYou.classList.toggle('offense',G.poss==='you');
-  el.teamCpu.classList.toggle('hasball',G.poss==='cpu'); el.teamCpu.classList.toggle('offense',G.poss==='cpu');
+  el.roleYou.textContent=t(G.poss==='you'?'offense':'defense');
+  el.roleCpu.textContent=t(G.poss==='cpu'?'offense':'defense');
+  el.teamYou.classList.toggle('offense',G.poss==='you');
+  el.teamCpu.classList.toggle('offense',G.poss==='cpu');
   syncClock();
   refreshButtons(true);
   bgmRefresh();
   adRefresh();
 }
-function refreshButtons(force){
-  var main,note,cls,sub,subNote;
-  if(G.poss==='you'){
-    var dunk=isDunkRange(you)&&dist(you,cpu)>34;
-    main=dunk?'ダンク！':'シュート';
-    note=dunk?'飛び込んで'+dunkPoints()+'ポイント':shotNote(you);
-    cls=dunk?'primary dunk':'primary';
-    sub='フェイク'; subNote='相手を跳ばせる';
-  }else{
-    main='ブロック'; note='跳んで止める'; cls='primary block';
-    sub='スティール'; subNote='ボールを奪う';
-  }
-  var moveReady=G.started&&G.mode==='play'&&G.poss==='you'&&you.moveCool<=0&&you.fallen<=0;
-  var key=main+note+sub+(G.mode==='play')+moveReady;
+function setActionButtons(main,note,cls,sub,subNote,moveReady,dis,subDis,key,force){
   if(!force&&key===hudCache) return;
   hudCache=key;
   el.mainLabel.textContent=main; el.mainNote.textContent=note;
   el.btnMain.className=cls;
   el.subLabel.textContent=sub; el.subNote.textContent=subNote;
-  var dis=!G.started||G.mode==='menu'||G.mode==='over';
-  el.btnMain.disabled=dis; el.btnSub.disabled=dis||G.mode!=='play';
+  el.btnMain.disabled=dis; el.btnSub.disabled=subDis;
   moveBtns.forEach(function(b){ b.disabled=!moveReady; });
+}
+function refreshButtons(force){
+  var main,note,cls,sub,subNote;
+  if(G.poss==='you'){
+    var dunk=isDunkRange(you)&&dist(you,cpu)>34;
+    main=t(dunk?'dunkBtn':'shoot');
+    note=dunk?t('dunkNote',{n:dunkPoints()}):shotNote(you);
+    cls=dunk?'primary dunk':'primary';
+    sub=t('fake'); subNote=t('fakeNote');
+  }else{
+    main=t('block'); note=t('blockNote'); cls='primary block';
+    sub=t('steal'); subNote=t('stealNote');
+  }
+  var moveReady=G.started&&G.mode==='play'&&G.poss==='you'&&you.moveCool<=0&&you.fallen<=0;
+  var dis=!G.started||G.mode==='menu'||G.mode==='over';
+  setActionButtons(main,note,cls,sub,subNote,moveReady,dis,dis||G.mode!=='play',
+    main+note+sub+(G.mode==='play')+moveReady,force);
+}
+
+/* 静的文言を現在の言語で描き直す（切替時・起動時） */
+function setText(id,key,vars){
+  var e=document.getElementById(id); if(e) e.textContent=t(key,vars);
+}
+function applyLang(){
+  document.documentElement.lang=LANG;
+  document.title=t('title');
+  document.querySelectorAll('.app-title').forEach(function(e){ e.textContent=t('title'); });
+  setText('subTitle','subtitle');
+  var how=document.getElementById('howIntro'); if(how) how.innerHTML=t('howIntro');
+  setText('btnStart','start'); setText('btnHelp','helpBtn');
+  setText('btnBt','btEntry'); setText('btnOnline','onlineEntry');
+  setText('verText','version',{v:APP_VERSION});
+  setText('verText2','versionFull',{v:APP_VERSION});
+  setText('charSub','charSub'); setText('charNote','charNote');
+  setText('btnCharClose','charClose'); setText('charAgain','charAgain');
+  setText('btnAgain','again');
+  setText('helpTitle','helpTitle'); setText('langTitle','langTitle');
+  var helpList=document.getElementById('helpList');
+  if(helpList) helpList.innerHTML=STRINGS[LANG].helpItems.map(function(x){
+    return '<li>'+x+'</li>'; }).join('');
+  setText('btnFeedback','feedback'); setText('btnPrivacy','privacy');
+  setText('btnHelpClose','close');
+  setText('nameYou','you');
+  if(!MP.active) setText('nameCpu','cpu');
+  document.querySelector('.controller-title').textContent=t('controller');
+  document.querySelector('.joylabel').textContent=t('joyLabel');
+  document.querySelector('.controller-subtitle').textContent=t('dribbleTitle');
+  document.querySelectorAll('#moves button').forEach(function(b){
+    var mv=b.getAttribute('data-move');
+    b.querySelector('.bl').textContent=t('moveBtn_'+mv);
+    b.querySelector('small').textContent=t('moveNote_'+mv);
+  });
+  setText('btnReset','reset');
+  var soundBtn=document.getElementById('btnSound');
+  if(soundBtn) soundBtn.textContent=t(soundOn?'soundOn':'soundOff');
+  var pauseBtn=document.getElementById('btnPause');
+  if(pauseBtn) pauseBtn.textContent=MP.active&&MP.role!=='host'
+    ? t('quit') : t((MP.active?MP.paused:G.paused)?'resume':'pause');
+  document.querySelectorAll('.diff button').forEach(function(b){
+    b.textContent=t('diff_'+b.getAttribute('data-diff'));
+  });
+  document.querySelectorAll('.goal button').forEach(function(b){
+    b.textContent=t('goalBtn',{n:b.getAttribute('data-goal')});
+  });
+  document.querySelectorAll('.lang button').forEach(function(b){
+    var sel=b.getAttribute('data-lang')===langPref;
+    b.setAttribute('aria-pressed',sel?'true':'false');
+    b.classList.toggle('sel',sel);
+  });
+  document.querySelectorAll('.char-card').forEach(function(b,i){
+    var c=CHARACTERS[i]; if(!c) return;
+    var label=b.querySelector('.char-name-label');
+    if(label) label.textContent=charName(c);
+    b.setAttribute('aria-label',t('charAria',{name:charName(c),num:c.num}));
+  });
+  setText('lobbyTitle',document.getElementById('onlineBox').hidden?'btTitle':'onlineTitle');
+  setText('btnBtHost','btHost'); setText('btnBtJoin','btJoin');
+  setText('btnOnlineHost','onlineHost'); setText('btnOnlineJoin','onlineJoin');
+  setText('roomCodeLabel','roomCodeLabel');
+  setText('btPlayersHead','playersHead'); setText('btnBtClose','btClose');
+  syncGoalUI(); syncCharUI();
+  if(MP.active){ mpSyncHUD(); btRenderPlayers(); }
+  else syncHUD();
+}
+function setLangPref(pref){
+  if(pref!=='ja'&&pref!=='en'&&pref!=='auto') return;
+  langPref=pref;
+  try{ localStorage.setItem(LANG_KEY,pref); }catch(e){ /* ignore */ }
+  LANG=resolveLang();
+  applyLang();
 }
 
 /* ---------- controls / menu ---------- */
@@ -1322,19 +1924,82 @@ function bindChoiceGroup(selector,onPick){
     });
   });
 }
+
+/* ---------- キャラクター選択画面（v3.0） ---------- */
+function drawCharFigure(canvas,charId,scale,tx,ty){
+  var keep=ctx;
+  ctx=canvas.getContext('2d');
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  ctx.save();
+  ctx.translate(tx,ty); ctx.scale(scale,scale);
+  var p=mkPlayer(charId);
+  p.x=0; p.y=0; p.pose='dribble'; p.face=1;
+  drawPlayer(p,'',{hasBall:false,noLabel:true});
+  var keepSpin=ball.spin; ball.spin=0;   // プレビューは正面の継ぎ目で見せる
+  drawBall(35,24,0,1);
+  ball.spin=keepSpin;
+  ctx.restore();
+  ctx=keep;
+}
+function syncCharUI(){
+  var c=charById(myCharId);
+  var nameEl=document.getElementById('charEntryText');
+  if(nameEl) nameEl.textContent=t('charEntry',{name:charNameNum(c)});
+  var selEl=document.getElementById('charSelName');
+  if(selEl) selEl.textContent=charName(c);
+  var prev=document.getElementById('charPreview');
+  if(prev) drawCharFigure(prev,myCharId,3.1,196,262);
+  document.querySelectorAll('.char-card').forEach(function(b){
+    var sel=b.getAttribute('data-char')===myCharId;
+    b.classList.toggle('sel',sel);
+    b.setAttribute('aria-pressed',sel?'true':'false');
+  });
+}
+(function buildCharCards(){
+  var box=document.getElementById('charCards');
+  if(!box) return;
+  CHARACTERS.forEach(function(c){
+    var b=document.createElement('button');
+    b.type='button'; b.className='char-card';
+    b.setAttribute('data-char',c.id);
+    b.setAttribute('aria-label',t('charAria',{name:charName(c),num:c.num}));
+    var cv2=document.createElement('canvas');
+    cv2.width=120; cv2.height=150;
+    var label=document.createElement('span');
+    label.className='char-name-label';
+    label.textContent=charName(c);
+    var check=document.createElement('span');
+    check.className='char-check'; check.textContent='✓';
+    b.appendChild(cv2); b.appendChild(label); b.appendChild(check);
+    b.addEventListener('click',function(){ audio(); setMyCharacter(c.id); });
+    box.appendChild(b);
+    drawCharFigure(cv2,c.id,1.12,50,88);
+  });
+  document.getElementById('btnChar').addEventListener('click',function(){
+    audio(); syncCharUI();
+    document.getElementById('charSelect').hidden=false;
+  });
+  document.getElementById('btnCharClose').addEventListener('click',function(){
+    document.getElementById('charSelect').hidden=true;
+  });
+  syncCharUI();
+})();
+
 bindChoiceGroup('.diff',function(b){ diffKey=b.getAttribute('data-diff'); });
 bindChoiceGroup('.goal',function(b){ setGoalSetting(b.getAttribute('data-goal')); });
+bindChoiceGroup('.lang',function(b){ setLangPref(b.getAttribute('data-lang')); });
 function startMatch(){
   audio();
   if(MP.active){ mpRestartRequest(); return; }
   GOAL=goalSetting; syncGoalUI();
+  applyCharacter(you,myCharId); pickCpuCharacter();
   G=newGame(); G.started=true;
   particles=[];
   document.getElementById('overlay').hidden=true;
   document.getElementById('over').hidden=true;
   adRefresh();
-  document.getElementById('btnPause').textContent='一時停止';
-  startPossession('you','試合開始！ あなたのオフェンス');
+  document.getElementById('btnPause').textContent=t('pause');
+  startPossession('you',t('matchStart'));
   SFX.whistle();
 }
 document.getElementById('btnStart').addEventListener('click',startMatch);
@@ -1347,12 +2012,12 @@ document.getElementById('btnPause').addEventListener('click',function(){
   if(MP.active){ mpPauseRequest(this); return; }
   if(!G.started) return;
   G.paused=!G.paused;
-  this.textContent=G.paused?'再開':'一時停止';
+  this.textContent=t(G.paused?'resume':'pause');
   bgmRefresh();
 });
 document.getElementById('btnSound').addEventListener('click',function(){
   soundOn=!soundOn;
-  this.textContent=soundOn?'音 ON':'音 OFF';
+  this.textContent=t(soundOn?'soundOn':'soundOff');
   this.setAttribute('aria-pressed',soundOn?'true':'false');
   if(soundOn) audio();
   bgmRefresh();
@@ -1364,11 +2029,22 @@ resize();
 syncGoalUI();
 syncHUD();
 var last=performance.now();
+var frameErrors=0;
 function frame(now){
-  var dt=Math.min((now-last)/1000,0.05); last=now;
-  if(MP.active){ mpUpdate(dt); mpDraw(); }
-  else { update(dt); draw(); }
+  /* 次のフレームを先に予約する。どこかで例外が出ても
+     描画ループ自体は止まらず、固まったままにならない。 */
   requestAnimationFrame(frame);
+  var dt=Math.min((now-last)/1000,0.05); last=now;
+  if(!isFinite(dt)||dt<0) dt=0;
+  try{
+    if(MP.active){ mpUpdate(dt); mpDraw(); }
+    else { update(dt); draw(); }
+    frameErrors=0;
+  }catch(e){
+    frameErrors++;
+    // 入力は消さない（例外が続くと指を置いたまま操作が死んでしまうため）
+    if(frameErrors===1&&window.console) console.error(e);
+  }
 }
 requestAnimationFrame(frame);
 // keep canvas fitted when layout settles
@@ -1393,8 +2069,7 @@ const PRIVACY_URL = 'https://k3286.github.io/the-basketball/privacy-policy.html'
 document.getElementById('btnPrivacy').addEventListener('click',function(){
   openExternal(PRIVACY_URL);
 });
-document.getElementById('verText').textContent='バージョン '+APP_VERSION;
-document.getElementById('verText2').textContent='ザ・バスケ バージョン '+APP_VERSION;
+applyLang();
 
 /* ---------- 更新のお知らせ ----------
    公開中のバージョン情報ファイル（GitHub Pages の docs/version.json）を取得し、
@@ -1425,11 +2100,11 @@ function showUpdateBanner(info) {
   bar.className = 'update-banner';
   const msg = document.createElement('span');
   msg.className = 'update-banner-msg';
-  msg.textContent = '新しいバージョン ' + (info.versionName || '') + ' があります。更新しますか？';
+  msg.textContent = t('updateMsg',{v:info.versionName || ''});
   const btn = document.createElement('button');
   btn.type = 'button';
   btn.className = 'update-banner-btn';
-  btn.textContent = 'Playで更新';
+  btn.textContent = t('updateBtn');
   btn.addEventListener('click', () => {
     if (window.AndroidUpdate && AndroidUpdate.openStorePage) AndroidUpdate.openStorePage();
     else openExternal('https://play.google.com/store/apps/details?id=jp.k3286.thebasketball');
@@ -1437,7 +2112,7 @@ function showUpdateBanner(info) {
   const close = document.createElement('button');
   close.type = 'button';
   close.className = 'update-banner-close';
-  close.setAttribute('aria-label', '閉じる');
+  close.setAttribute('aria-label', t('close'));
   close.textContent = '×';
   close.addEventListener('click', () => {
     try { localStorage.setItem(UPDATE_DISMISS_KEY, String(info.versionCode)); } catch (e) { /* ignore */ }
@@ -1456,12 +2131,13 @@ window.__theBasketball = {
   state: () => ({
     mode: G.paused ? 'pause' : G.mode, possession: G.poss, score: { ...G.score },
     clock: Math.round(G.clock), diff: diffKey, goal: GOAL, goalSetting: goalSetting,
+    myChar: myCharId, youChar: you.charId, cpuChar: cpu.charId,
     you: { x: Math.round(you.x / W * 100), y: Math.round(you.y / H * 100),
            arms: you.pose === 'defense' ? 1 : 0.3 },
     cpu: { x: Math.round(cpu.x / W * 100), y: Math.round(cpu.y / H * 100),
            arms: cpu.pose === 'defense' ? 1 : 0.3 },
     ballState: ball.state === 'dribble' ? 'held' : ball.state,
-    version: APP_VERSION, versionCode: APP_VERSION_CODE,
+    version: APP_VERSION, versionCode: APP_VERSION_CODE, lang: LANG, langPref: langPref,
     lastMove: lastMove === 'cross' ? 'crossover' : lastMove,
     cpuFallen: cpu.fallen > 0, youFallen: you.fallen > 0,
     ankleBreaks: G.stats.ankle, moving: you.moveT > 0,
@@ -1475,6 +2151,9 @@ window.__theBasketball = {
   setCpu: (x, y) => { cpu.x = x / 100 * W; cpu.y = y / 100 * H; },
   setScore: (y, c) => { G.score = { you: y, cpu: c }; syncHUD(); },
   setGoal: v => setGoalSetting(v),
+  setCharacter: id => setMyCharacter(id),
+  ballSeams: spin => ballSeamMeridians(spin).map(m => Math.round(m.bulge * 100) / 100),
+  characters: () => CHARACTERS.map(c => ({id:c.id,name:charName(c),num:c.num})),
   scoring: () => ({ rule: scoreRule(),
     near: shotPoints({x:RIM.x,y:RIM.y+100}),
     far: shotPoints({x:RIM.x,y:RIM.y+300}),
@@ -1483,6 +2162,11 @@ window.__theBasketball = {
     noteFar: shotNote({x:RIM.x,y:RIM.y+300}) }),
   checkWin: () => checkWin(),
   dribble: type => doDribbleMove(true, moveKey(type)),
+  movePose: (type, pr) => { const t = moveKey(type);
+    const b = dribbleBallOffset(t, 1, pr);
+    return { type: t, ballDx: Math.round(b.dx), ballDy: b.dy, ballZ: Math.round(b.z),
+             crouch: Math.round(Math.sin(pr*Math.PI) *
+               (t==='legs'?8:(t==='cross'?5:(t==='behind'?3:4)))) }; },
   resetCooldowns: () => { you.moveCool = 0; you.chain = 0; you.chainT = 0;
                           cpu.fallen = 0; cpu.pose = 'defense'; },
 };
@@ -1495,39 +2179,63 @@ window.__theBasketball = {
    交代ルール: ブロック・スティールで止めた人が次のオフェンス。
    それ以外（得点・ミス・時間切れ）は次の順番の人がオフェンス。
    ただし2人対戦だけは従来どおり、得点した人が次もオフェンス。 */
-var MP_COLORS=[
-  {color:'#2f7bff',dark:'#1750b8',num:'7',ring:'rgba(47,123,255,0.9)'},
-  {color:'#ff4757',dark:'#b81f30',num:'4',ring:'rgba(255,71,87,0.9)'},
-  {color:'#22b573',dark:'#147a4c',num:'9',ring:'rgba(34,181,115,0.9)'}
-];
+/* 対戦の選手の姿は各自のキャラクター選択で決まる（v3.0）。
+   旧バージョンの相手はキャラクター情報を送らないので、その場合は
+   「いつもの」の姿で表示する（壊れない）。 */
 MP={
   active:false, role:null, transport:'bt', // 'bt' | 'online'
           // 'host' | 'guest'
   myId:0, count:0, names:[],        // 参加人数と表示名
-  players:[], inputs:[], targets:[],// 選手・各人の操作・ゲスト側の補間先
+  players:[], inputs:[],            // 選手・各人の操作
+  snapshots:[], smoothInputs:[], lastNamesKey:'', // 補間用状態バッファ・ホスト側の入力平滑化
+  chars:[], lastCharsKey:'',        // 各選手のキャラクターID
   mode:'lobby', poss:0, scores:[0,0,0], clock:CLOCK, timer:0,
   nextPoss:0, nextReason:'', paused:false, winner:-1,
-  big:'', bigT:0, shotPhase:0, pendingBlock:0, dunkFrom:null,
-  sendT:0, inputT:0, lastInput:'', started:false
+  big:'', bigT:0, bigKey:'', bigVars:null, pendingBlock:0, dunkFrom:null,
+  sendT:0, inputT:0, lastInput:'', started:false,
+  lastStateAt:0, lastInputAt:[0,0,0], linkWarnAt:0
 };
 function mpOff(){ return MP.players[MP.poss]; }
 function mpDefs(){ return MP.players.filter(function(_,i){ return i!==MP.poss; }); }
-function mpShortName(i){ return i===0?'ホスト':'相手'+i; }
+function mpShortName(i){ return i===0?t('host'):t('opponentN',{n:i}); }
 function mpName(i){
-  if(i===MP.myId) return 'あなた';
-  var n=MP.names[i]||mpShortName(i);
-  return n.length>7?n.slice(0,7)+'…':n;
+  if(i===MP.myId) return t('you');
+  var n=displayName(MP.names[i])||mpShortName(i);
+  var max=LANG==='en'?10:7;
+  return n.length>max?n.slice(0,max)+'…':n;
 }
-function mpBig(t){ MP.big=t; MP.bigT=1.05; }
+/* 大きな文字はキーで持ち、同期先でも各自の言語で表示する。
+   big には旧版向けに日本語表記も入れて送る。 */
+function mpBig(key,vars){
+  MP.bigKey=key; MP.bigVars=vars||null;
+  MP.big=t(key,vars); MP.bigT=1.05;
+}
+function mpBigFromState(s){
+  if(s.bigKey){ MP.bigKey=s.bigKey; MP.bigVars=s.bigVars||null;
+    MP.big=t(s.bigKey,s.bigVars||undefined); MP.bigT=1.05; return; }
+  if(!s.big||s.big===MP.big) return;
+  // 旧版ホスト: 日本語の大きな文字をキーへ読み替える
+  var legacy={'ナイスシュート！':'niceShot','はずれた！':'missed','時間切れ！':'timeUp'};
+  var m=/^(\d)ポイント！$/.exec(s.big);
+  if(m) mpBig('pointsBig',{n:+m[1]});
+  else if(legacy[s.big]) mpBig(legacy[s.big]);
+  else { MP.bigKey=''; MP.bigVars=null; MP.big=s.big; MP.bigT=1.05; }
+}
 function mpMakePlayers(count){
-  MP.players=[]; MP.inputs=[]; MP.targets=[];
+  MP.players=[]; MP.inputs=[];
+  MP.snapshots=[]; MP.smoothInputs=[];
   for(var i=0;i<count;i++){
-    var c=MP_COLORS[i], p=mkPlayer(c.color,c.dark,c.num);
-    if(i===1) p.hair='#101010';
+    var p=mkPlayer(MP.chars[i]||(i===MP.myId?myCharId:'usual'));
     MP.players.push(p);
     MP.inputs.push({x:0,y:0,mag:0});
-    MP.targets.push(null);
+    MP.smoothInputs.push({x:0,y:0,mag:0});
   }
+}
+function applyMpChars(){
+  MP.players.forEach(function(p,i){
+    applyCharacter(p,MP.chars[i]||(i===MP.myId?myCharId:'usual'));
+  });
+  syncCharDots();
 }
 function mpResetPositions(){
   var defs=mpDefs();
@@ -1568,9 +2276,9 @@ function mpEndPossessionFor(kind,actor,delay){
   var next=mpNextPossession(kind,actor), reason;
   if(kind==='score'){
     reason=next===MP.poss
-      ? mpName(MP.poss)+'が得点！次もオフェンス'
-      : mpName(MP.poss)+'が得点！次は'+mpName(next)+'のオフェンス';
-  }else reason=mpName(next)+'のオフェンス';
+      ? t('scoredNext',{name:mpName(MP.poss)})
+      : t('scoredNextOther',{name:mpName(MP.poss),next:mpName(next)});
+  }else reason=t('offenseOf',{name:mpName(next)});
   mpEndPossession(next,reason,delay);
 }
 function mpCheckWin(){
@@ -1588,30 +2296,15 @@ function mpShowOver(){
     return mpName(i)+' <b>'+MP.scores[i]+'</b>';
   }).join(' − ');
   document.getElementById('overTitle').textContent =
-    MP.winner===MP.myId?'勝利！':(mpName(MP.winner)+'の勝利');
+    MP.winner===MP.myId?t('win'):t('mpWin',{name:mpName(MP.winner)});
   document.getElementById('overText').innerHTML=lines+
-    (MP.role==='host'?'<br>もう一試合はホストが始めます':'<br>ホストがもう一試合を始めるのを待っています');
+    t(MP.role==='host'?'mpOverHost':'mpOverGuest');
   document.getElementById('over').hidden=false;
   if(MP.winner===MP.myId) burst(210,240,90,['#ffb020','#2f7bff','#ffffff','#ff4757'],260);
   mpSyncHUD();
 }
 function mpBallDribble(dt){
-  var o=mpOff(); if(!o) return;
-  if(o.pose==='fake'){ ball.x=o.x+o.face*6; ball.y=o.y-36; ball.z=40; return; }
-  if(o.moveT>0&&o.moveType){
-    var pr=1-clamp(o.moveT/Math.max(o.moveDur,0.01),0,1);
-    if(o.moveType==='cross'){ ball.x=o.x+o.face*(-24+48*pr); ball.y=o.y+18; ball.z=5+Math.sin(pr*Math.PI)*9; }
-    else if(o.moveType==='legs'){ ball.x=o.x+Math.sin(pr*Math.PI*2)*8; ball.y=o.y+14; ball.z=Math.abs(Math.sin(pr*Math.PI*2))*15; }
-    else if(o.moveType==='behind'){ ball.x=o.x-o.face*20; ball.y=o.y+10; ball.z=16+Math.sin(pr*Math.PI)*14; }
-    else{ var ang=pr*Math.PI*2; ball.x=o.x+Math.cos(ang)*26; ball.y=o.y+8+Math.sin(ang)*10; ball.z=22; }
-    return;
-  }
-  dribblePhase+=dt*7.2;
-  var bounce=Math.abs(Math.sin(dribblePhase));
-  ball.x=o.x+o.face*24; ball.y=o.y+16; ball.z=bounce*30;
-  if(bounce<0.12&&performance.now()-lastBounce>260&&MP.mode==='play'){
-    lastBounce=performance.now(); SFX.bounce();
-  }
+  var o=mpOff(); if(o) ballDribble(dt,o,false,MP.mode);
 }
 /* --- 対戦中の操作（ホスト側で判定する） --- */
 function mpAction(id,action){
@@ -1695,7 +2388,7 @@ function mpDribble(id,type){
       }else if(dd<80&&Math.random()<0.45) d.stumble=Math.max(d.stumble,0.38);
     }
   });
-  if(!broke) banner(M.label+'！',650);
+  if(!broke) banner(t('moveBanner',{move:t('move_'+type)}),650);
   return true;
 }
 function mpStartShot(){
@@ -1762,13 +2455,13 @@ function mpScore(pts,isDunk){
 function mpFinishShot(){
   if(ball.make){
     mpScore(ball.pts,false); SFX.swish();
-    mpBig(ball.three?ball.pts+'ポイント！':'ナイスシュート！');
+    if(ball.three) mpBig('pointsBig',{n:ball.pts}); else mpBig('niceShot');
     ball.state='loose'; ball.t=0; ball.fx=RIM.x; ball.fy=RIM.y+6;
     ball.tx=RIM.x+(Math.random()*40-20); ball.ty=RIM.y+66;
     if(mpCheckWin()) return;
     mpEndPossessionFor('score',MP.poss,1.15);
   }else{
-    SFX.rim(); G.rimShake=1; mpBig('はずれた！');
+    SFX.rim(); G.rimShake=1; mpBig('missed');
     ball.state='loose'; ball.t=0; ball.fx=ball.tx; ball.fy=ball.ty;
     ball.tx=clamp(ball.tx+(Math.random()*170-85),45,375);
     ball.ty=clamp(ball.ty+90+Math.random()*90,80,545);
@@ -1801,18 +2494,20 @@ function mpFinishDunk(){
 }
 /* --- 対戦の進行（ホスト）／表示の追従（ゲスト） --- */
 function mpUpdate(dt){
-  if(G.shake>0)G.shake=Math.max(0,G.shake-dt*26);
-  if(G.net>0)G.net=Math.max(0,G.net-dt*2.2);
-  if(G.rimShake>0)G.rimShake=Math.max(0,G.rimShake-dt*3);
+  updateFx(dt);
   if(MP.bigT>0)MP.bigT-=dt;
-  for(var i=particles.length-1;i>=0;i--){
-    var pt=particles[i]; pt.t+=dt;
-    pt.x+=pt.vx*dt; pt.y+=pt.vy*dt; pt.vy+=340*dt;
-    if(pt.t>pt.life)particles.splice(i,1);
-  }
   if(MP.role==='guest'){ mpGuestUpdate(dt); return; }
   if(MP.role!=='host'||MP.paused||MP.mode==='lobby'||MP.mode==='over') return;
   MP.inputs[MP.myId]=inputVector();
+  // ゲストの操作は毎秒10回程度しか届かないため、そのまま使うと
+  // 動きが階段状になる。届いた入力へ滑らかに寄せてから使う
+  // （自分の入力は遅らせない）。
+  for(var si=1;si<MP.count;si++){
+    var tg=MP.inputs[si], sm=MP.smoothInputs[si];
+    if(!tg||!sm) continue;
+    var sk=1-Math.exp(-dt*16);
+    sm.x+=(tg.x-sm.x)*sk; sm.y+=(tg.y-sm.y)*sk; sm.mag+=(tg.mag-sm.mag)*sk;
+  }
   MP.players.forEach(function(p){ physics(p,dt,mpOff()); });
   if(MP.mode==='check'){
     MP.timer-=dt; mpBallDribble(dt);
@@ -1851,18 +2546,28 @@ function mpUpdate(dt){
   }else if(MP.mode==='play'){
     MP.clock-=dt;
     if(MP.clock<=0){
-      MP.clock=0; SFX.buzzer(); mpBig('時間切れ！');
+      MP.clock=0; SFX.buzzer(); mpBig('timeUp');
       mpEndPossessionFor('clock',MP.poss,1.1);
       mpSyncHUD();
     }else{
-      MP.players.forEach(function(p,id){ mpMovePlayer(p,MP.inputs[id],dt); });
+      MP.players.forEach(function(p,id){ mpMovePlayer(p,mpEffInput(id),dt); });
       for(var a=0;a<MP.count;a++)for(var b=a+1;b<MP.count;b++) mpSeparate(a,b);
       mpBallDribble(dt);
       mpSyncClock();
     }
   }
+  // ゲストの操作が届かなくなったら知らせる（相手が止まって見える原因の切り分け）
+  if(MP.started&&MP.mode==='play'&&performance.now()-MP.linkWarnAt>5000){
+    for(var gi=1;gi<MP.count;gi++){
+      if(MP.lastInputAt[gi]&&performance.now()-MP.lastInputAt[gi]>2500){
+        MP.linkWarnAt=performance.now();
+        banner(t('linkInputLost'),1800);
+        break;
+      }
+    }
+  }
   MP.sendT-=dt;
-  if(MP.sendT<=0){ MP.sendT=MP.transport==='online'?0.1:0.05; mpSendState(false); }
+  if(MP.sendT<=0){ MP.sendT=MP.transport==='online'?0.07:0.04; mpSendState(false); }
 }
 function mpMovePlayer(p,iv,dt){
   if(!iv) iv={x:0,y:0,mag:0};
@@ -1877,9 +2582,12 @@ function mpMovePlayer(p,iv,dt){
   if(p.poseT<=0&&p.fallen<=0) p.pose=(p===mpOff()?'dribble':'defense');
   clampCourt(p);
 }
+function mpEffInput(id){
+  return id===MP.myId?MP.inputs[id]:(MP.smoothInputs[id]||MP.inputs[id]);
+}
 function mpMoveDefenders(dt){
   MP.players.forEach(function(p,id){
-    if(id!==MP.poss) mpMovePlayer(p,MP.inputs[id],dt);
+    if(id!==MP.poss) mpMovePlayer(p,mpEffInput(id),dt);
   });
   for(var a=0;a<MP.count;a++)for(var b=a+1;b<MP.count;b++) mpSeparate(a,b);
 }
@@ -1893,16 +2601,64 @@ function mpSeparate(a,b){
     clampCourt(p); clampCourt(q);
   }
 }
+/* --- ゲスト側の補間描画 ---
+   状態はオンライン毎秒約14回・Bluetooth毎秒25回しか来ないため、
+   受信した瞬間にその位置へ飛ばすとカクカクする。受信状態を
+   バッファにため、少し遅らせた時刻（オンライン130ms／
+   Bluetooth80ms）の位置を2状態の間で補間して描く。
+   遅らせる分だけ相手の表示はわずかに過去になるが、動きは滑らかになる。
+   自分の選手だけは遅らせず、先に動かして（予測）最新状態へ寄せる。 */
+function mpInterpDelay(){ return MP.transport==='online'?130:80; }
+function mpSampleSnapshots(now){
+  var snaps=MP.snapshots;
+  if(!snaps.length) return null;
+  var rt=now-mpInterpDelay();
+  if(rt<=snaps[0].at) return {a:snaps[0],b:snaps[0],alpha:0,extra:0};
+  for(var i=1;i<snaps.length;i++){
+    if(rt<=snaps[i].at){
+      // 長い途絶のあとの再開で一気に飛ばないよう、補間区間は最大220msに丸める
+      var span=Math.min(220,Math.max(1,snaps[i].at-snaps[i-1].at));
+      return {a:snaps[i-1],b:snaps[i],
+        alpha:clamp((rt-(snaps[i].at-span))/span,0,1),extra:0};
+    }
+  }
+  var last=snaps[snaps.length-1], prev=snaps[snaps.length-2]||last;
+  // 最新状態より先は短時間だけ速度で予測する（途絶時に暴走しないよう上限付き）
+  return {a:prev,b:last,alpha:1,extra:Math.min(rt-last.at,90)};
+}
+function mpLerpSnapPos(a,b,alpha,extra,cap){
+  // ポゼッション切替などの瞬間移動は補間せずそのまま飛ばす
+  if(Math.abs(b.x-a.x)>90||Math.abs(b.y-a.y)>90)
+    return {x:b.x,y:b.y,z:b.z};
+  var x=a.x+(b.x-a.x)*alpha, y=a.y+(b.y-a.y)*alpha, z=a.z+(b.z-a.z)*alpha;
+  if(extra>0&&b.at>a.at){
+    var k=extra/(b.at-a.at);
+    var ex=(b.x-a.x)*k, ey=(b.y-a.y)*k;
+    var d=Math.sqrt(ex*ex+ey*ey);
+    if(d>cap){ ex*=cap/d; ey*=cap/d; }
+    x+=ex; y+=ey;
+  }
+  return {x:x,y:y,z:z};
+}
 function mpGuestUpdate(dt){
-  // 自分の操作をホストへ送る（変化時＋定期）
+  // 自分の操作をホストへ送る（変化時＋0.1秒ごとの定期送信）
   MP.inputT-=dt;
   var iv=inputVector();
   var key=iv.x.toFixed(2)+','+iv.y.toFixed(2)+','+iv.mag.toFixed(2);
   if(key!==MP.lastInput||MP.inputT<=0){
-    MP.lastInput=key; MP.inputT=0.2;
+    MP.lastInput=key; MP.inputT=0.1;
     mpSend({t:'input',x:iv.x,y:iv.y,mag:iv.mag});
   }
-  // 自分の選手は先に動かして遅れを感じにくくし、他は状態へ寄せる
+  // 状態が届かなくなったら知らせて、受信の張り直しを試みる
+  if(MP.started&&MP.mode!=='over'&&MP.lastStateAt&&
+     performance.now()-MP.lastStateAt>2500&&
+     performance.now()-MP.linkWarnAt>5000){
+    MP.linkWarnAt=performance.now();
+    banner(t('linkLost'),1800);
+    mpSend({t:'ping'});
+    if(MP.transport==='online') OnlineLink.relisten();
+  }
+  // 自分の選手は先に動かして遅れを感じにくくする
   var me=MP.players[MP.myId];
   if(me&&MP.mode==='play'&&!MP.paused){
     var sp=me.stumble>0?80:(me.z>0?60:224);
@@ -1913,14 +2669,47 @@ function mpGuestUpdate(dt){
       clampCourt(me);
     }
   }
-  MP.players.forEach(function(p,i){
-    var tg=MP.targets[i]; if(!tg) return;
-    var k=i===MP.myId?0.25:0.45;
-    p.x+=(tg.x-p.x)*k; p.y+=(tg.y-p.y)*k;
-    p.z=tg.z; p.face=tg.face; p.pose=tg.pose;
-    p.fallen=tg.fallen; p.stumble=tg.stumble; p.run=tg.run;
-    p.vx=tg.vx; p.vy=tg.vy;
-  });
+  var smp=mpSampleSnapshots(performance.now());
+  if(smp){
+    var extra=MP.mode==='play'&&!MP.paused?smp.extra:0;
+    MP.players.forEach(function(p,i){
+      var sa=smp.a.players[i], sb=smp.b.players[i];
+      if(!sa||!sb) return;
+      if(i!==MP.myId){
+        var pos=mpLerpSnapPos(
+          {x:sa.x,y:sa.y,z:sa.z,at:smp.a.at},
+          {x:sb.x,y:sb.y,z:sb.z,at:smp.b.at},smp.alpha,extra,28);
+        p.x=pos.x; p.y=pos.y; p.z=pos.z;
+      }
+      p.face=sb.face; p.pose=sb.pose;
+      p.fallen=sb.fallen; p.stumble=sb.stumble;
+      p.run=sa.run+(sb.run-sa.run)*smp.alpha;
+      p.vx=sa.vx+(sb.vx-sa.vx)*smp.alpha;
+      p.vy=sa.vy+(sb.vy-sa.vy)*smp.alpha;
+    });
+    // ボールも補間する（ドリブル中は選手位置から再計算される）
+    var bpos=mpLerpSnapPos(
+      {x:smp.a.ball.x,y:smp.a.ball.y,z:smp.a.ball.z,at:smp.a.at},
+      {x:smp.b.ball.x,y:smp.b.ball.y,z:smp.b.ball.z,at:smp.b.at},
+      smp.alpha,extra,40);
+    ball.x=bpos.x; ball.y=bpos.y; ball.z=bpos.z;
+    ball.state=smp.b.ball.state;
+    ball.spin=smp.a.ball.spin+(smp.b.ball.spin-smp.a.ball.spin)*smp.alpha;
+    // 自分の選手は最新状態へフレームレート非依存で寄せる（ずれの修正）
+    var latest=MP.snapshots[MP.snapshots.length-1].players[MP.myId];
+    if(me&&latest){
+      if(Math.abs(me.x-latest.x)>90||Math.abs(me.y-latest.y)>90){
+        me.x=latest.x; me.y=latest.y;
+      }else{
+        var k=1-Math.exp(-dt*6);
+        me.x+=(latest.x-me.x)*k; me.y+=(latest.y-me.y)*k;
+      }
+      me.z=latest.z;
+      // 自分のポーズ・向きは遅らせず最新状態を使う
+      me.face=latest.face; me.pose=latest.pose;
+      me.fallen=latest.fallen; me.stumble=latest.stumble;
+    }
+  }
   if(ball.state==='dribble') mpBallDribble(dt);
 }
 function mpDraw(){
@@ -1936,40 +2725,14 @@ function mpDraw(){
     if(ballBehind&&MP.poss===it.i&&ball.state==='dribble') drawBall(ball.x,ball.y,ball.z,1);
     drawPlayer(it.p,mpName(it.i),
       {hasBall:MP.poss===it.i&&(MP.mode==='play'||MP.mode==='check'),
-       ring:MP_COLORS[it.i].ring});
+       ring:it.p.char.ring});
     if(ballBehind&&MP.poss===it.i&&ball.state==='held') drawBall(ball.x,ball.y,ball.z,1);
   });
   if(!ballBehind) drawBall(ball.x,ball.y,ball.z,1);
   drawHoopFront();
-  particles.forEach(function(pt){
-    ctx.globalAlpha=1-pt.t/pt.life; ctx.fillStyle=pt.c;
-    ctx.beginPath(); ctx.arc(pt.x,pt.y,pt.r,0,Math.PI*2); ctx.fill();
-  });
-  ctx.globalAlpha=1;
-  if(joy){
-    ctx.strokeStyle='rgba(255,255,255,0.55)'; ctx.lineWidth=2.5;
-    ctx.beginPath(); ctx.arc(joy.ox,joy.oy,42,0,Math.PI*2); ctx.stroke();
-    var dx=joy.x-joy.ox, dy=joy.y-joy.oy, d=Math.sqrt(dx*dx+dy*dy);
-    var cx=joy.ox+(d>42?dx/d*42:dx), cy=joy.oy+(d>42?dy/d*42:dy);
-    ctx.fillStyle='rgba(255,176,32,0.85)';
-    ctx.beginPath(); ctx.arc(cx,cy,19,0,Math.PI*2); ctx.fill();
-  }
-  if(MP.bigT>0){
-    var a=clamp(MP.bigT/0.5,0,1);
-    ctx.save(); ctx.translate(210,252);
-    ctx.globalAlpha=a;
-    ctx.font='900 '+(MP.big.length>10?38:46)+'px system-ui,sans-serif';
-    ctx.textAlign='center'; ctx.textBaseline='middle';
-    ctx.lineWidth=9; ctx.strokeStyle='rgba(10,15,30,0.75)';
-    ctx.strokeText(MP.big,0,0);
-    ctx.fillStyle='#ffb020'; ctx.fillText(MP.big,0,0);
-    ctx.restore(); ctx.globalAlpha=1;
-  }
-  if(MP.paused&&MP.started){
-    ctx.fillStyle='rgba(8,12,24,0.55)'; ctx.fillRect(0,0,W,H);
-    ctx.font='900 34px system-ui,sans-serif'; ctx.textAlign='center';
-    ctx.fillStyle='#fff'; ctx.fillText('一時停止中',210,300);
-  }
+  drawParticlesAndJoy();
+  drawBigText(MP.big,MP.bigT,false);
+  if(MP.paused&&MP.started) drawPaused();
 }
 /* --- 対戦用HUD --- */
 function mpSyncClock(){
@@ -1984,14 +2747,14 @@ function mpSyncHUD(){
   for(var i=0;i<MP.count;i++) if(i!==MP.myId) others.push(mpShortName(i)+' '+MP.scores[i]);
   el.scoreCpu.textContent=others.length?others.join(' / '):'0';
   el.scoreCpu.style.fontSize=others.length>1?'15px':'';
-  document.querySelector('#cardYou .tname').textContent='あなた';
-  document.querySelector('#cardCpu .tname').textContent=MP.count>2?'相手2人':'相手';
-  el.roleYou.textContent=MP.poss===MP.myId?'● オフェンス':'ディフェンス';
-  el.roleCpu.textContent=MP.poss===MP.myId?'ディフェンス':'● オフェンス';
+  document.querySelector('#cardYou .tname').textContent=t('you');
+  document.querySelector('#cardCpu .tname').textContent=t(MP.count>2?'opponents2':'opponent');
+  el.roleYou.textContent=t(MP.poss===MP.myId?'offense':'defense');
+  el.roleCpu.textContent=t(MP.poss===MP.myId?'defense':'offense');
   el.teamYou.classList.toggle('offense',MP.poss===MP.myId);
   el.teamCpu.classList.toggle('offense',MP.poss!==MP.myId);
   document.getElementById('btnPause').textContent=
-    MP.role==='host'?(MP.paused?'再開':'一時停止'):'やめる';
+    MP.role==='host'?t(MP.paused?'resume':'pause'):t('quit');
   mpSyncClock(); mpRefreshButtons(true);
   bgmRefresh();
   adRefresh();
@@ -2003,24 +2766,18 @@ function mpRefreshButtons(force){
     var nearest=1e9;
     mpDefs().forEach(function(d){ nearest=Math.min(nearest,dist(me,d)); });
     var dunk=isDunkRange(me)&&nearest>34;
-    main=dunk?'ダンク！':'シュート';
-    note=dunk?'飛び込んで'+dunkPoints()+'ポイント':shotNote(me);
+    main=t(dunk?'dunkBtn':'shoot');
+    note=dunk?t('dunkNote',{n:dunkPoints()}):shotNote(me);
     cls=dunk?'primary dunk':'primary';
-    sub='フェイク'; subNote='相手を跳ばせる';
+    sub=t('fake'); subNote=t('fakeNote');
   }else{
-    main='ブロック'; note='跳んで止める'; cls='primary block';
-    sub='スティール'; subNote='ボールを奪う';
+    main=t('block'); note=t('blockNote'); cls='primary block';
+    sub=t('steal'); subNote=t('stealNote');
   }
   var moveReady=MP.started&&MP.mode==='play'&&meOff&&me&&me.moveCool<=0&&me.fallen<=0;
-  var key='mp'+main+note+sub+MP.mode+moveReady;
-  if(!force&&key===hudCache) return;
-  hudCache=key;
-  el.mainLabel.textContent=main; el.mainNote.textContent=note;
-  el.btnMain.className=cls;
-  el.subLabel.textContent=sub; el.subNote.textContent=subNote;
   var dis=!MP.started||MP.mode==='lobby'||MP.mode==='over';
-  el.btnMain.disabled=dis; el.btnSub.disabled=dis||MP.mode!=='play';
-  moveBtns.forEach(function(b){ b.disabled=!moveReady; });
+  setActionButtons(main,note,cls,sub,subNote,moveReady,dis,dis||MP.mode!=='play',
+    'mp'+main+note+sub+MP.mode+moveReady,force);
 }
 /* --- 通信（AndroidBtブリッジ） --- */
 function mpSend(obj){
@@ -2039,9 +2796,15 @@ function mpCloseTransport(){
 }
 function mpSendState(force){
   if(MP.role!=='host') return;
-  mpSend({t:'state',mode:MP.mode,poss:MP.poss,scores:MP.scores,
+  // 名前は変わったときと強制送信時だけ送る（毎回のペイロードを軽くする）
+  var namesKey=MP.names.join('\u0001');
+  var charsKey=MP.chars.join('\u0001');
+  var sendNames=force||namesKey!==MP.lastNamesKey||charsKey!==MP.lastCharsKey;
+  if(sendNames){ MP.lastNamesKey=namesKey; MP.lastCharsKey=charsKey; }
+  var msg={t:'state',mode:MP.mode,poss:MP.poss,scores:MP.scores,
     clock:Math.round(MP.clock*10)/10,paused:MP.paused,winner:MP.winner,
-    big:MP.bigT>0?MP.big:'',names:MP.names,count:MP.count,goal:GOAL,
+    big:MP.bigT>0?tIn('ja',MP.bigKey||MP.big,MP.bigVars||undefined):'',
+    bigKey:MP.bigT>0?MP.bigKey:'',bigVars:MP.bigT>0?MP.bigVars:null,count:MP.count,goal:GOAL,
     players:MP.players.map(function(p){
       return {x:Math.round(p.x),y:Math.round(p.y),z:Math.round(p.z),
         vx:Math.round(p.vx),vy:Math.round(p.vy),face:p.face,pose:p.pose,
@@ -2049,67 +2812,103 @@ function mpSendState(force){
         run:Math.round(p.run*10)/10};
     }),
     ball:{x:Math.round(ball.x),y:Math.round(ball.y),z:Math.round(ball.z),
-      state:ball.state,spin:Math.round(ball.spin*10)/10}});
+      state:ball.state,spin:Math.round(ball.spin*10)/10}};
+  if(sendNames){ msg.names=MP.names; msg.chars=MP.chars; }
+  mpSend(msg);
 }
 function mpApplyState(s){
-  if(MP.count!==s.count){ MP.count=s.count; mpMakePlayers(s.count); }
+  MP.lastStateAt=performance.now();
+  var hudChanged=MP.mode!==s.mode||MP.poss!==s.poss||MP.paused!==!!s.paused||
+    MP.winner!==s.winner||MP.count!==s.count||
+    JSON.stringify(MP.scores)!==JSON.stringify(s.scores);
+  // start通知が状態に追い越されて届かないことがある（オンラインは
+  // down欄が最新値で上書きされる）。状態だけで試合画面へ入れるようにし、
+  // 選手がまだ作られていなければここで作る（無いと例外で状態を捨て続け、
+  // 片方の画面で人がそのまま止まって見える）。
+  if(!MP.started){
+    MP.started=true;
+    document.getElementById('btLobby').hidden=true;
+    document.getElementById('overlay').hidden=true;
+    document.getElementById('over').hidden=true;
+  }
+  if(MP.count!==s.count||MP.players.length!==s.count){
+    MP.count=s.count; mpMakePlayers(s.count);
+  }
+  applyMpChars();
   applyHostGoal(s.goal);
   MP.names=s.names||MP.names;
+  if(Array.isArray(s.chars)){
+    MP.chars=s.chars.map(validCharId);
+  }else if(!MP.chars[MP.myId]){
+    MP.chars[MP.myId]=myCharId;   // 旧バージョンのホスト: 自分の姿だけは自分の選択で
+  }
   MP.mode=s.mode; MP.poss=s.poss; MP.scores=s.scores;
   MP.clock=s.clock; MP.paused=!!s.paused; MP.winner=s.winner;
-  if(s.big&&s.big!==MP.big){ MP.big=s.big; MP.bigT=1.05; }
-  s.players.forEach(function(sp,i){
-    MP.targets[i]=sp;
-    var p=MP.players[i];
-    if(Math.abs(p.x-sp.x)>90||Math.abs(p.y-sp.y)>90){ p.x=sp.x; p.y=sp.y; }
-  });
-  ball.x=s.ball.x; ball.y=s.ball.y; ball.z=s.ball.z;
-  ball.state=s.ball.state; ball.spin=s.ball.spin;
+  if(s.big||s.bigKey) mpBigFromState(s);
+  // 補間用に受信時刻付きでためる（古い分は捨てる）
+  var nowMs=performance.now(), lastSnap=MP.snapshots[MP.snapshots.length-1];
+  if(lastSnap&&nowMs-lastSnap.at>250){
+    // 長い途絶のあとの再開で描画位置が一気に飛ばないよう、
+    // 直前の位置を「いま描いている時刻」に置いてから新しい状態へ寄せる
+    MP.snapshots.push({at:nowMs-mpInterpDelay(),
+      players:lastSnap.players,ball:lastSnap.ball});
+  }
+  MP.snapshots.push({at:nowMs,players:s.players,ball:s.ball});
+  while(MP.snapshots.length>2&&
+        performance.now()-MP.snapshots[0].at>1000) MP.snapshots.shift();
+  if(MP.snapshots.length>24) MP.snapshots.splice(0,MP.snapshots.length-24);
   if(MP.mode==='over'&&document.getElementById('over').hidden) mpShowOver();
   if(MP.mode!=='over') document.getElementById('over').hidden=true;
-  mpSyncHUD();
+  // 状態は毎秒10〜20回来るので、HUD全体の更新は変化したときだけ
+  if(hudChanged) mpSyncHUD(); else mpSyncClock();
 }
-function mpStartMatch(count,names){
+function mpStartMatch(count,names,chars){
   MP.count=count; MP.names=names.slice();
+  if(Array.isArray(chars)) MP.chars=chars.map(validCharId);
+  MP.chars[MP.myId]=myCharId;
+  for(var ci=0;ci<count;ci++) if(!MP.chars[ci]) MP.chars[ci]='usual';
   mpMakePlayers(count);
   MP.scores=[0,0,0]; MP.winner=-1; MP.paused=false; MP.started=true;
+  MP.lastNamesKey=''; MP.lastCharsKey='';
+  MP.lastStateAt=performance.now(); MP.linkWarnAt=0;
+  MP.lastInputAt=[performance.now(),performance.now(),performance.now()];
   particles=[];
   document.getElementById('overlay').hidden=true;
   document.getElementById('over').hidden=true;
   document.getElementById('btLobby').hidden=true;
   adRefresh();
-  document.getElementById('btnPause').textContent='一時停止';
+  document.getElementById('btnPause').textContent=t('pause');
   if(MP.role==='host'){
     GOAL=goalSetting; syncGoalUI();
-    mpSend({t:'start',count:count,names:MP.names,goal:GOAL});
-    mpStartPossession(0,'対戦開始！ あなたのオフェンス');
+    mpSend({t:'start',count:count,names:MP.names,chars:MP.chars,goal:GOAL});
+    mpStartPossession(0,t('matchStart'));
     mpSendState(true);
   }else{
     MP.mode='check'; mpResetPositions(); mpSyncHUD();
-    banner('対戦開始！',1150);
+    banner(t('matchStartBanner'),1150);
   }
   SFX.whistle();
 }
 function mpRestartRequest(){
-  if(MP.role==='host'&&MP.count>=2) mpStartMatch(MP.count,MP.names);
-  else banner('もう一試合はホストが始めます',1200);
+  if(MP.role==='host'&&MP.count>=2) mpStartMatch(MP.count,MP.names,MP.chars);
+  else banner(t('hostStartsRematch'),1200);
 }
 function mpPauseRequest(btn){
-  if(MP.role!=='host'){ mpLeave('対戦をやめました'); return; }
+  if(MP.role!=='host'){ mpLeave(t('leftMatch')); return; }
   MP.paused=!MP.paused;
-  btn.textContent=MP.paused?'再開':'一時停止';
+  btn.textContent=t(MP.paused?'resume':'pause');
   bgmRefresh();
   mpSendState(true);
 }
 function mpLeave(message){
-  MP.active=false; MP.role=null; MP.started=false; MP.mode='lobby';
+  MP.active=false; MP.role=null; MP.started=false; MP.mode='lobby'; MP.chars=[];
   mpCloseTransport();
   document.getElementById('btLobby').hidden=true;
   document.getElementById('over').hidden=true;
   document.getElementById('overlay').hidden=false;
   adRefresh();
   el.scoreCpu.style.fontSize='';
-  document.querySelector('#cardCpu .tname').textContent='CPU';
+  document.querySelector('#cardCpu .tname').textContent=t('cpu');
   GOAL=goalSetting; syncGoalUI();
   G=newGame(); resetPositions(); syncHUD(); bgmRefresh();
   if(message) banner(message,1800);
@@ -2122,7 +2921,9 @@ function btRenderPlayers(){
   ul.innerHTML='';
   MP.names.forEach(function(n,i){
     var li=document.createElement('li');
-    li.textContent=(i===MP.myId?'あなた':n)+(i===0?'（ホスト）':'');
+    var ch=charById(i===MP.myId?myCharId:(MP.chars[i]||'usual'));
+    li.textContent=(i===MP.myId?t('you'):displayName(n))+(i===0?t('hostSuffix'):'')+
+      '　'+charNameNum(ch);
     ul.appendChild(li);
   });
   document.getElementById('btPlayersHead').hidden=MP.names.length===0;
@@ -2131,7 +2932,7 @@ function btRenderPlayers(){
   var ready=MP.count>=2;
   for(var i=0;i<MP.count;i++) if(!MP.names[i]) ready=false; // 枠の空きがある間は始めない
   start.disabled=!ready;
-  start.textContent=!ready?'参加者を待っています':'対戦を始める（'+MP.count+'人）';
+  start.textContent=!ready?t('waitingPlayers'):t('startCount',{n:MP.count});
 }
 function btRenderDevices(){
   var box=document.getElementById('btDevices');
@@ -2140,9 +2941,9 @@ function btRenderDevices(){
     var d=btDevices[addr];
     var b=document.createElement('button');
     b.type='button';
-    b.textContent=(d.name||'名前のないスマホ')+' につなぐ';
+    b.textContent=t('connectTo',{name:d.name||t('unnamedPhone')});
     b.addEventListener('click',function(){
-      btSetStatus('つないでいます… 相手の画面で許可が出たら押してください。');
+      btSetStatus(t('connecting'));
       if(window.AndroidBt&&AndroidBt.connect) AndroidBt.connect(addr);
     });
     box.appendChild(b);
@@ -2152,27 +2953,27 @@ function openLobby(online){
   document.getElementById('btLobby').hidden=false;
   document.getElementById('onlineBox').hidden=!online;
   document.getElementById('btBox').hidden=online;
-  document.getElementById('lobbyTitle').textContent=online?'オンライン対戦':'Bluetooth対戦';
+  document.getElementById('lobbyTitle').textContent=t(online?'onlineTitle':'btTitle');
 }
 document.getElementById('btnBt').addEventListener('click',function(){
   audio();
   openLobby(false);
-  btSetStatus('近くのスマホと対戦します。どちらか選んでください。');
+  btSetStatus(t('btStatusInit'));
   btDevices={}; btRenderDevices(); btRenderPlayers();
 });
 document.getElementById('btnBtHost').addEventListener('click',function(){
-  if(!window.AndroidBt){ btSetStatus('この端末ではBluetooth対戦を使えません。1人プレイはそのまま遊べます。'); return; }
+  if(!window.AndroidBt){ btSetStatus(t('btUnavailable')); return; }
   MP.active=true; MP.role='host'; MP.transport='bt'; MP.myId=0; MP.count=1;
   GOAL=goalSetting; syncGoalUI();
   MP.names=['プレイヤー1']; btRenderPlayers();
-  btSetStatus('部屋を作っています… 参加する人に、このスマホを選んでもらってください。');
+  btSetStatus(t('creatingRoom'));
   AndroidBt.host();
 });
 document.getElementById('btnBtJoin').addEventListener('click',function(){
-  if(!window.AndroidBt){ btSetStatus('この端末ではBluetooth対戦を使えません。1人プレイはそのまま遊べます。'); return; }
+  if(!window.AndroidBt){ btSetStatus(t('btUnavailable')); return; }
   MP.active=true; MP.role='guest'; MP.transport='bt'; MP.count=0; MP.names=[]; btRenderPlayers();
   btDevices={}; btRenderDevices();
-  btSetStatus('近くのスマホを探しています… 部屋を作った人のスマホを選んでください。');
+  btSetStatus(t('searching'));
   AndroidBt.scan();
 });
 document.getElementById('btnBtStart').addEventListener('click',function(){
@@ -2181,7 +2982,7 @@ document.getElementById('btnBtStart').addEventListener('click',function(){
   mpStartMatch(MP.count,MP.names);
 });
 document.getElementById('btnBtClose').addEventListener('click',function(){
-  if(MP.started) mpLeave('対戦をやめました');
+  if(MP.started) mpLeave(t('leftMatch'));
   else{
     MP.active=false; MP.role=null;
     mpCloseTransport();
@@ -2195,29 +2996,34 @@ window.__btEvent=function(type,json){
   if(type==='device'){
     if(d.address){ btDevices[d.address]=d; btRenderDevices(); }
   }else if(type==='status'){
-    btSetStatus(d.message||'');
+    btSetStatus(d.key?t(d.key):(d.message||''));
   }else if(type==='error'){
-    btSetStatus(d.message||'つなげませんでした。もう一度試してください。');
+    btSetStatus(d.key?t(d.key):(d.message||t('connectFail')));
   }else if(type==='peerJoined'){
     // ホスト側: ゲストが来た。番号（オンラインは枠番号＝選手番号）と参加者一覧を渡す
     var id=(typeof d.id==='number')?d.id:MP.count;
     if(id<1||id>2||MP.names[id]) return;
     MP.names[id]=d.name||('相手'+id);
+    MP.chars[0]=myCharId;
+    MP.chars[id]=validCharId(d.char);
     MP.count=Math.min(3,Math.max(MP.count,id+1));
     btRenderPlayers();
-    btSetStatus(MP.count+'人集まりました。'+(MP.count<3?'もう1人待つか、':'')+'「対戦を始める」を押してください。');
-    mpSendTo(d.peer,{t:'welcome',id:id,count:MP.count,names:MP.names,goal:goalSetting});
+    btSetStatus(t(MP.count<3?'gatheredMore':'gathered',{n:MP.count}));
+    mpSendTo(d.peer,{t:'welcome',id:id,count:MP.count,names:MP.names,chars:MP.chars,goal:goalSetting});
+    mpSend({t:'chars',chars:MP.chars,names:MP.names,count:MP.count});
   }else if(type==='connected'){
-    btSetStatus('つながりました。ホストが始めるのを待っています…');
+    btSetStatus(t('connectedWaitHost'));
+    mpSend({t:'hello',char:myCharId});
   }else if(type==='peerLeft'||type==='disconnected'){
-    if(MP.started) mpLeave('相手との接続が切れました');
+    if(MP.started) mpLeave(t('peerLeftMatch'));
     else if(typeof d.id==='number'&&MP.names[d.id]){
       delete MP.names[d.id];
+      delete MP.chars[d.id];
       MP.count=1;
       for(var i=1;i<3;i++) if(MP.names[i]) MP.count=i+1;
       btRenderPlayers();
-      btSetStatus('参加者が退出しました。参加を待っています…');
-    }else btSetStatus('接続が切れました。もう一度試してください。');
+      btSetStatus(t('peerLeftWait'));
+    }else btSetStatus(t('disconnectedRetry'));
   }else if(type==='message'){
     var m={};
     try{ m=JSON.parse(d.data||'{}'); }catch(e){ return; }
@@ -2227,27 +3033,47 @@ window.__btEvent=function(type,json){
 function mpOnMessage(m,from){
   if(MP.role==='host'){
     var id=(typeof from==='number')?from:1;
-    if(m.t==='input'&&MP.inputs[id]){
+    if(m.t==='input'){
       MP.inputs[id]={x:m.x||0,y:m.y||0,mag:clamp(m.mag||0,0,1)};
+      MP.lastInputAt[id]=performance.now();
     }else if(m.t==='action'){
+      MP.lastInputAt[id]=performance.now();
       mpAction(id,m.a||'');
+    }else if(m.t==='ping'){
+      MP.lastInputAt[id]=performance.now();
+      mpSendState(true);
+    }else if(m.t==='hello'){
+      MP.chars[0]=myCharId;
+      MP.chars[id]=validCharId(m.char);
+      applyMpChars(); btRenderPlayers();
+      mpSend({t:'chars',chars:MP.chars,names:MP.names,count:MP.count});
+      if(MP.started) mpSendState(true);
     }
   }else if(MP.role==='guest'){
     if(m.t==='welcome'){
       MP.myId=m.id; MP.count=m.count; MP.names=m.names||[];
+      if(Array.isArray(m.chars)) MP.chars=m.chars.map(validCharId);
+      MP.chars[MP.myId]=myCharId;
       applyHostGoal(m.goal);
       btRenderPlayers();
-      btSetStatus('部屋に入りました。ホストが始めるのを待っています…');
+      btSetStatus(t('joinedRoomWait'));
+      mpSend({t:'hello',char:myCharId});
+    }else if(m.t==='chars'){
+      if(Array.isArray(m.chars)) MP.chars=m.chars.map(validCharId);
+      if(Array.isArray(m.names)) MP.names=m.names;
+      if(m.count) MP.count=m.count;
+      MP.chars[MP.myId]=myCharId;
+      applyMpChars(); btRenderPlayers();
     }else if(m.t==='start'){
-      MP.started=true;
+      if(MP.transport==='online'&&OnlineLink.slot) MP.myId=OnlineLink.slot;
+      MP.started=true; MP.lastStateAt=performance.now();
       applyHostGoal(m.goal);
-      mpStartMatch(m.count,m.names||[]);
+      mpStartMatch(m.count,m.names||[],m.chars);
     }else if(m.t==='state'){
-      if(!MP.started){ MP.started=true; document.getElementById('btLobby').hidden=true;
-        document.getElementById('overlay').hidden=true; }
+      if(MP.transport==='online'&&OnlineLink.slot) MP.myId=OnlineLink.slot;
       mpApplyState(m);
     }else if(m.t==='banner'){
-      banner(mpName(m.poss||0)+'のオフェンス',1150);
+      banner(t('offenseOf',{name:mpName(m.poss||0)}),1150);
     }
   }
 }
@@ -2265,6 +3091,7 @@ function mpOnMessage(m,from){
 var ONLINE_CONFIG={databaseURL:'https://the-basketball-k3286-default-rtdb.asia-southeast1.firebasedatabase.app',apiKey:'AIzaSyBvctcEaUht807qZ2-g4jZCSfqZN8XT7rw'};
 var OnlineLink={
   code:'',token:'',uid:'',seq:0,lastSeq:{},sources:[],closed:true,
+  queues:{},inflight:{},listenGen:0,
   slot:0,joinedSlots:{}, // guest: 自分の枠 / host: 参加済みの枠
   configured:function(){ return !!(ONLINE_CONFIG.databaseURL&&ONLINE_CONFIG.apiKey); },
   base:function(){ return ONLINE_CONFIG.databaseURL.replace(/\/$/,''); },
@@ -2285,10 +3112,13 @@ var OnlineLink={
         body:body===undefined?undefined:JSON.stringify(body)});
     }).then(function(r){ if(!r.ok) throw new Error('db '+r.status); return r.json(); });
   },
-  listen:function(path,onValue){
+  listenSpecs:[],
+  listen:function(path,onValue,remember){
     var self=this;
+    if(remember!==false) this.listenSpecs.push({path:path,onValue:onValue});
+    var gen=this.listenGen;
     this.auth().then(function(t){
-      if(self.closed) return;
+      if(self.closed||gen!==self.listenGen) return;
       var es=new EventSource(self.base()+path+'.json?auth='+encodeURIComponent(t));
       self.sources.push(es);
       ['put','patch'].forEach(function(ev){
@@ -2296,26 +3126,41 @@ var OnlineLink={
           try{ var d=JSON.parse(e.data); onValue(d.data,d.path); }catch(_){ }
         });
       });
-      es.onerror=function(){ if(!self.closed) btSetStatus('オンライン接続が不安定です。通信環境を確認してください。'); };
-    }).catch(function(){ btSetStatus('オンライン対戦に接続できませんでした。'); });
+      es.onerror=function(){ if(!self.closed) btSetStatus(t('onlineUnstable')); };
+    }).catch(function(){ btSetStatus(t('onlineConnectFail')); });
+  },
+  closeSources:function(){
+    this.listenGen++;
+    this.sources.forEach(function(es){ try{es.close();}catch(_){} });
+    this.sources=[];
+  },
+  // 受信が止まったときの張り直し（同じ購読を新しい接続で開き直す）
+  relisten:function(){
+    if(this.closed||!this.code) return;
+    var specs=this.listenSpecs.slice();
+    this.closeSources();
+    var self=this;
+    specs.forEach(function(sp){ self.listen(sp.path,sp.onValue,false); });
   },
   makeCode:function(){
     var c=''; for(var i=0;i<6;i++) c+=Math.floor(Math.random()*10); return c;
   },
   host:function(){
-    var self=this; this.closed=false; this.code=this.makeCode();
+    var self=this; this.closeSources(); this.listenSpecs=[];
+    this.closed=false; this.code=this.makeCode();
     this.seq=0; this.lastSeq={}; this.slot=0; this.joinedSlots={};
-    btSetStatus('部屋コードを作成しています…');
+    this.queues={}; this.inflight={};
+    btSetStatus(t('creatingCode'));
     this.req('PUT','/rooms/'+this.code,
       {meta:{host:this.uid,goal:goalSetting,created:Date.now()},guests:null})
     .then(function(){
-      btSetStatus('部屋コードは '+self.code+' です。相手（最大2人）に伝えて、入力してもらってください。');
+      btSetStatus(t('codeIs',{code:self.code}));
       [1,2].forEach(function(slot){
         self.listen('/rooms/'+self.code+'/guests/'+slot,function(v){
           if(v&&v.uid&&!self.joinedSlots[slot]){
             self.joinedSlots[slot]=v.uid;
             window.__btEvent('peerJoined',JSON.stringify(
-              {name:'オンラインの相手'+slot,peer:slot,id:slot}));
+              {name:'オンラインの相手'+slot,peer:slot,id:slot,char:v.char}));
           }else if(!v&&self.joinedSlots[slot]){
             delete self.joinedSlots[slot];
             window.__btEvent('peerLeft',JSON.stringify({id:slot}));
@@ -2323,24 +3168,24 @@ var OnlineLink={
         });
         self.listen('/rooms/'+self.code+'/up'+slot,function(v){ self.onMessage(v,slot); });
       });
-    }).catch(function(){ btSetStatus('部屋を作れませんでした。通信環境を確認して、もう一度試してください。'); });
+    }).catch(function(){ btSetStatus(t('roomCreateFail')); });
   },
   join:function(code){
-    var self=this; this.closed=false; this.code=code;
+    var self=this; this.closeSources(); this.listenSpecs=[];
+    this.closed=false; this.code=code;
     this.seq=0; this.lastSeq={}; this.slot=0;
-    btSetStatus('部屋 '+code+' につないでいます…');
+    this.queues={}; this.inflight={};
+    btSetStatus(t('joiningRoom',{code:code}));
     this.req('GET','/rooms/'+code+'/meta').then(function(meta){
       if(!meta) throw new Error('no room');
       return self.claimSlot(code);
     }).then(function(slot){
       self.slot=slot;
-      btSetStatus('つながりました。ホストが始めるのを待っています…');
+      btSetStatus(t('connectedWaitHost'));
       self.listen('/rooms/'+code+'/down',function(v){ self.onMessage(v,0); });
       self.listen('/rooms/'+code+'/down'+slot,function(v){ self.onMessage(v,0); });
     }).catch(function(e){
-      btSetStatus(e&&e.message==='full'
-        ? 'その部屋は満員です（3人まで）。別の部屋コードを入力してください。'
-        : 'その部屋コードが見つかりません。コードを確認して、もう一度試してください。');
+      btSetStatus(t(e&&e.message==='full'?'roomFull':'roomNotFound'));
     });
   },
   // 空き枠（1→2の順）を取る。書き込み後に読み戻して自分のuidか確かめる
@@ -2355,7 +3200,7 @@ var OnlineLink={
         if(i>=free.length) throw new Error('full');
         var slot=free[i];
         return self.req('PUT','/rooms/'+code+'/guests/'+slot,
-          {uid:self.uid,joined:Date.now()})
+          {uid:self.uid,joined:Date.now(),char:myCharId})
         .then(function(){ return self.req('GET','/rooms/'+code+'/guests/'+slot); })
         .then(function(v){
           if(v&&v.uid===self.uid) return slot;
@@ -2371,21 +3216,38 @@ var OnlineLink={
     if(v.seq!==undefined){ if(this.lastSeq[ch]>=v.seq) return; this.lastSeq[ch]=v.seq; }
     mpOnMessage(v.msg,from);
   },
-  // peer指定あり＝その選手だけに届く個別宛て（welcome等）。なし＝全員宛て
+  // peer指定あり＝その選手だけに届く個別宛て（welcome等）。なし＝全員宛て。
+  // 経路ごとに1件ずつ順番に送る（並行PUTは完了順が入れ替わり、
+  // 古いseqが後から届いて捨てられたり、滞留して相手が止まって見えるため）。
+  // state/inputは最新だけ残して古い未送信分は捨てる。
   send:function(obj,peer){
     if(this.closed||!this.code) return;
     var ch=MP.role==='host'
       ? (peer?'down'+peer:'down')
       : 'up'+(this.slot||MP.myId||1);
+    var q=this.queues[ch]||(this.queues[ch]=[]);
+    if(obj.t==='state'||obj.t==='input'){
+      for(var i=q.length-1;i>=0;i--) if(q[i].t===obj.t) q.splice(i,1);
+    }
+    q.push(obj);
+    this.pump(ch);
+  },
+  pump:function(ch){
+    if(this.inflight[ch]||this.closed) return;
+    var q=this.queues[ch];
+    if(!q||!q.length) return;
+    var obj=q.shift(), self=this;
+    this.inflight[ch]=true;
     this.seq++;
-    // 送信失敗は次の状態送信で回復する（stateは定期送信）ため画面は止めない
     this.req('PUT','/rooms/'+this.code+'/'+ch,
-      {seq:this.seq,from:MP.role,ch:ch,msg:obj}).catch(function(){});
+      {seq:this.seq,from:MP.role,ch:ch,msg:obj})
+    .catch(function(){ /* 次の定期送信で回復する */ })
+    .then(function(){ self.inflight[ch]=false; self.pump(ch); });
   },
   close:function(){
     this.closed=true;
-    this.sources.forEach(function(es){ try{es.close();}catch(_){} });
-    this.sources=[];
+    this.closeSources();
+    this.listenSpecs=[]; this.queues={}; this.inflight={};
     if(this.code&&MP.role==='guest'&&this.slot)
       this.req('DELETE','/rooms/'+this.code+'/guests/'+this.slot).catch(function(){});
     if(this.code&&MP.role==='host')
@@ -2401,7 +3263,7 @@ var OnlineLink={
   btn.addEventListener('click',function(){
     audio();
     openLobby(true);
-    btSetStatus('オンライン対戦（2〜3人）です。部屋を作るか、部屋コードを入力してください。');
+    btSetStatus(t('onlineIntro'));
     btDevices={}; btRenderDevices(); MP.names=[]; btRenderPlayers();
   });
   document.getElementById('btnOnlineHost').addEventListener('click',function(){
@@ -2411,7 +3273,7 @@ var OnlineLink={
   });
   document.getElementById('btnOnlineJoin').addEventListener('click',function(){
     var code=(document.getElementById('onlineCode').value||'').replace(/\D/g,'');
-    if(code.length!==6){ btSetStatus('部屋コードは6桁の数字です。'); return; }
+    if(code.length!==6){ btSetStatus(t('codeDigits')); return; }
     MP.active=true; MP.role='guest'; MP.transport='online'; MP.count=0; MP.names=[]; btRenderPlayers();
     OnlineLink.join(code);
   });
@@ -2422,11 +3284,14 @@ window.__online={link:OnlineLink,config:ONLINE_CONFIG};
 window.__mp={
   state:function(){ return {active:MP.active,role:MP.role,myId:MP.myId,
     count:MP.count,transport:MP.transport,mode:MP.mode,poss:MP.poss,scores:MP.scores.slice(),goal:GOAL,goalSetting:goalSetting,
-    clock:Math.round(MP.clock),names:MP.names.slice(),
+    clock:Math.round(MP.clock),names:MP.names.slice(),chars:MP.chars.slice(),
+    playerChars:MP.players.map(function(p){ return p.charId; }),
     players:MP.players.map(function(p){ return {x:Math.round(p.x),y:Math.round(p.y),
       pose:p.pose,fallen:p.fallen>0}; })}; },
   hostStart:function(count){ MP.active=true; MP.role='host'; MP.myId=0;
-    MP.names=['あなた','相手1','相手2'].slice(0,count); mpStartMatch(count,MP.names); },
+    MP.names=['あなた','相手1','相手2'].slice(0,count);
+    MP.chars=['usual','usual','usual'].slice(0,count);
+    mpStartMatch(count,MP.names,MP.chars); },
   setupOnline:function(role,count){ MP.active=true; MP.role=role; MP.transport='online';
     MP.myId=role==='host'?0:MP.myId; MP.count=count; MP.started=false;
     MP.names=['プレイヤー1','オンラインの相手1','オンラインの相手2'].slice(0,count);
@@ -2440,6 +3305,11 @@ window.__mp={
   endFor:function(kind,actor){ MP.mode='play'; mpEndPossessionFor(kind,actor,0.01); },
   nextPossession:mpNextPossession,
   applyState:mpApplyState,
+  snapshotPeriodic:function(){ var keep=MP.role; MP.role='host';
+    var out=null; var old=window.AndroidBt;
+    window.AndroidBt={send:function(s){ out=JSON.parse(s); }};
+    mpSendState(false); window.AndroidBt=old; MP.role=keep; return out; },
+  interp:function(){ return {delay:mpInterpDelay(),snapshots:MP.snapshots.length}; },
   snapshot:function(){ var keep=MP.role; MP.role='host';
     var out=null; var old=window.AndroidBt;
     window.AndroidBt={send:function(s){ out=JSON.parse(s); }};
