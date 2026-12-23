@@ -7,18 +7,22 @@ take on the CPU, challenge 2–3 nearby phones over Bluetooth, or play online
 with 2–3 people anywhere using a 6-digit room code.
 
 - Package name: `jp.k3286.thebasketball`
-- Current version: 3.1 (versionCode 22, released on Google Play in Japan on
-  24 December 2026). This release fixes the ball seams to a real basketball
+- Current version: 3.3 (versionCode 24; adds EEA/UK/Switzerland ad consent
+  via the UMP SDK and US state opt-out support — ads are not initialised or
+  requested until consent allows it, and consent can be changed from the
+  settings screen — plus the v3.2 in-app English/Japanese switching).
+  Version 3.1 (versionCode 22) was released on Google Play in Japan on
+  24 December 2026 and fixes the ball seams to a real basketball
   layout, and includes character selection (classic No. 7, red No. 23,
   purple-and-gold No. 1, alien No. 99, monkey No. 36 — opponents see you in
   the outfit you chose), a textured ball, and smoother versus play.
-- English support: in-app English is planned for v3.2. The English store
+- English support: in-app English/Japanese switching arrived in v3.2. The English store
   listing draft is in `store-assets/store-listing-en.md`, the English how-to
   page is `docs/help-en.html`, the English privacy policy is
   `docs/privacy-policy-en.html`, and research on expanding distribution
   countries is in `store-assets/overseas-distribution-checklist.md`.
   The app is currently distributed in Japan only; English screenshots and
-  additional countries will follow once the v3.2 English build is ready.
+  additional countries will follow with the v3.3 release.
 - Characters: choose your look from "Choose Character" on the start screen;
   your choice is remembered. The CPU gets a different character at random,
   and in Bluetooth and online versus your choice is synced so opponents see
@@ -28,7 +32,12 @@ with 2–3 people anywhere using a 6-digit room code.
   apps). The game itself is HTML/CSS/JS under `app/src/main/assets/app/`.
 - Ads: Google AdMob banner ads are shown only at the bottom of the start
   screen and the game-over screen (never during a match). If an ad fails to
-  load, the game keeps running.
+  load, the game keeps running. EEA/UK/Switzerland consent and US state
+  opt-outs are handled by Google's UMP SDK: the ads SDK is not initialised
+  and no ad is requested until consent allows it, and where required an
+  "Ad privacy options" button appears on the How to Play / Settings screen
+  so the choice can be changed. Consent form wording and regions are
+  configured in AdMob under "Privacy & messaging".
 - Bluetooth versus: 2–3 nearby devices (one attacker, up to two defenders).
   The connection is handled by `BluetoothLink.kt` (RFCOMM) and match logic
   runs in the host's JavaScript. Solo play works as usual without Bluetooth
@@ -61,7 +70,7 @@ with 2–3 people anywhere using a 6-digit room code.
 | ![Game over](docs/images/gameover.png) |
 
 (Screenshots currently show the Japanese UI; English screenshots will be
-taken after the v3.2 English build.)
+taken for the v3.3 worldwide release.)
 
 ## How to play
 

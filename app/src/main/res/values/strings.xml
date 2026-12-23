@@ -2,4 +2,5 @@
 <resources>
     <string name="app_name">ザ・バスケ</string>
     <string name="link_open_failed">リンクを開けませんでした</string>
+    <string name="privacy_options_failed">プライバシー設定を開けませんでした</string>
 </resources>

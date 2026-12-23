@@ -2,4 +2,5 @@
 <resources>
     <string name="app_name">The Basketball</string>
     <string name="link_open_failed">Could not open the link</string>
+    <string name="privacy_options_failed">Could not open privacy options</string>
 </resources>

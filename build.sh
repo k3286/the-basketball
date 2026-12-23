@@ -5,7 +5,8 @@
 # AdMob バナー広告（開始画面と試合終了画面の下部のみ）の依存 AAR/JAR は
 # ~/tools/dl/apkbuild/ads_maven/ の既存物を使い、マニフェスト統合・
 # ライブラリリソース・--extra-packages・クラスパスを手動で組み込む
-# （かんたん動画コーチと同じ方式。UMP は入れない）。
+# （かんたん動画コーチと同じ方式）。UMP（user-messaging-platform）は
+# play-services-ads 25.5.0 の推移的依存として含まれ、広告同意に使う。
 set -euo pipefail
 
 export JAVA_HOME="$HOME/tools/jdk17"
@@ -19,8 +20,8 @@ BUNDLETOOL="$HOME/tools/dl/bundletool-all-1.17.2.jar"
 PROJ="$HOME/workspace/the-basketball-android"
 SRC="$PROJ/app/src/main"
 WORK="$PROJ/build-work"
-VERSION_CODE=23
-VERSION_NAME="3.2"
+VERSION_CODE=24
+VERSION_NAME="3.3"
 OUT_APK="$PROJ/the-basketball-v${VERSION_CODE}.apk"
 OUT_AAB="$PROJ/the-basketball-v${VERSION_CODE}.aab"
 KT_SOURCES=(
@@ -168,7 +169,7 @@ unzip -lv "$OUT_APK" | grep -E "resources.arsc|classes.*dex"
 "$BT/zipalign" -c -v 4 "$OUT_APK" > "$WORK/zipalign.txt"; tail -n 2 "$WORK/zipalign.txt"
 "$BT/apksigner" verify --verbose "$OUT_APK" > "$WORK/apksigner.txt"; head -n 5 "$WORK/apksigner.txt"
 # 広告ブリッジと広告ユニットIDが dex に入っているか（APP_DEV_CHECKS 教訓）
-for s in AndroidAd setBannerVisible ca-app-pub-9693378212132122/8694703927 AndroidUpdate openStorePage AndroidBt; do
+for s in AndroidAd setBannerVisible privacyOptionsRequired showPrivacyOptions ca-app-pub-9693378212132122/8694703927 AndroidUpdate openStorePage AndroidBt; do
   if grep -a -q "$s" "$WORK"/dex/classes*.dex; then
     echo "dex contains: $s"
   else

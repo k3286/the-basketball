@@ -4,8 +4,8 @@
    論理コート 420x600、ジョイスティック式ドラッグ、check/dead の攻守交代、
    パーティクル・ポーズ描画まで試作と同じ。Android版の追加は
    遊び方・設定／フィードバック／更新のお知らせ／広告表示判定。 */
-const APP_VERSION = '3.2';
-const APP_VERSION_CODE = 23;
+const APP_VERSION = '3.3';
+const APP_VERSION_CODE = 24;
 
 /* ---------- 言語（日本語／英語） ----------
    既定は端末言語（日本語→日本語、それ以外→英語）。遊び方・設定で
@@ -52,11 +52,11 @@ ja:{
     '<b>オンライン対戦</b>：離れた人とも2〜3人で対戦できます。1人が「オンラインの部屋を作る」で6桁の部屋コードを出し、他の人はそのコードを入力して参加してください。集まったら部屋を作った人が「対戦を始める」を押します。インターネット接続が必要です',
     '<b>BGM</b>：試合中は音楽が流れます。どちらかが先取まであと1点（リーチ）になると曲が変わり、両者リーチではさらに激しくなります。「音 OFF」で効果音と一緒に止まります',
     '<b>キャラクター</b>：開始画面の「キャラクターを選ぶ」で、いつもの・黒人（23）・白人（1）・宇宙人（99）・お猿（36）から選べます。選んだ姿は覚えていて、Bluetooth対戦・オンライン対戦でも相手にその姿で見えます',
-    '<b>広告</b>：開始画面と試合終了画面の下にバナー広告が表示されます。ゲーム中は表示されません',
+    '<b>広告</b>：開始画面と試合終了画面の下にバナー広告が表示されます。ゲーム中は表示されません。地域によっては、広告に関する同意の確認が表示されます。同意の変更はこの画面の「広告のプライバシー設定」からできます',
     '<b>対戦の交代</b>（Bluetooth・オンライン共通）：ブロックやスティールで止めた人が次のオフェンス。それ以外（得点・ミス・時間切れ）は次の順番の人がオフェンスになります（2人対戦だけは、得点した人が次もオフェンス）',
     '<b>言語</b>：この画面の「言語」で自動／日本語／English を選べます。自動は端末の言語に合わせます'
   ],
-  feedback:'フィードバックを送る', privacy:'プライバシーポリシー', close:'閉じる',
+  feedback:'フィードバックを送る', privacy:'プライバシーポリシー', privacyOptions:'広告のプライバシー設定', close:'閉じる',
   you:'あなた', cpu:'CPU', offense:'● オフェンス', defense:'ディフェンス',
   controller:'コントローラー', joyLabel:'ドラッグで移動', dribbleTitle:'ドリブル',
   moveBtn_crossover:'クロス', moveBtn_legs:'レッグ', moveBtn_behind:'背後', moveBtn_spin:'スピン',
@@ -151,11 +151,11 @@ en:{
     '<b>Online</b>: Play 2–3 people from anywhere. One player creates a room and shares the 6-digit code; the others enter it to join. The host taps “Start match”. Internet required.',
     '<b>BGM</b>: Music plays during matches and changes at match point, and again when both are at match point. “Sound OFF” stops it with the effects.',
     '<b>Characters</b>: Choose Classic No. 7, Red No. 23, Purple No. 1, Alien No. 99, or Monkey No. 36. Your choice is saved and shown to opponents.',
-    '<b>Ads</b>: A banner ad appears below the start and game-over screens only, never during play.',
+    '<b>Ads</b>: A banner ad appears below the start and game-over screens only, never during play. Depending on your region, you may be asked for consent about ads. You can change your choice anytime from “Ad privacy options” on this screen.',
     '<b>Possession in matches</b> (Bluetooth / online): A block or steal gives the ball to that defender. Otherwise the next player in order gets it (in 2-player games, the scorer keeps it).',
     '<b>Language</b>: Choose Auto / 日本語 / English above. Auto follows your device language.'
   ],
-  feedback:'Send feedback', privacy:'Privacy policy', close:'Close',
+  feedback:'Send feedback', privacy:'Privacy policy', privacyOptions:'Ad privacy options', close:'Close',
   you:'You', cpu:'CPU', offense:'● Offense', defense:'Defense',
   controller:'Controller', joyLabel:'Drag to move', dribbleTitle:'Dribble',
   moveBtn_crossover:'Cross', moveBtn_legs:'Legs', moveBtn_behind:'Behind', moveBtn_spin:'Spin',
@@ -1861,6 +1861,7 @@ function applyLang(){
   if(helpList) helpList.innerHTML=STRINGS[LANG].helpItems.map(function(x){
     return '<li>'+x+'</li>'; }).join('');
   setText('btnFeedback','feedback'); setText('btnPrivacy','privacy');
+  setText('btnPrivacyOptions','privacyOptions'); refreshPrivacyOptionsBtn();
   setText('btnHelpClose','close');
   setText('nameYou','you');
   if(!MP.active) setText('nameCpu','cpu');
@@ -2053,6 +2054,7 @@ setTimeout(resize,60); setTimeout(resize,350);
 /* ---------- Android版の追加: 遊び方・設定 / フィードバック ---------- */
 document.getElementById('btnHelp').addEventListener('click',function(){
   document.getElementById('help').hidden=false;
+  refreshPrivacyOptionsBtn();
 });
 document.getElementById('btnHelpClose').addEventListener('click',function(){
   document.getElementById('help').hidden=true;
@@ -2066,9 +2068,25 @@ document.getElementById('btnFeedback').addEventListener('click',function(){
   openExternal(FEEDBACK_URL);
 });
 const PRIVACY_URL = 'https://k3286.github.io/the-basketball/privacy-policy.html';
+const PRIVACY_URL_EN = 'https://k3286.github.io/the-basketball/privacy-policy-en.html';
 document.getElementById('btnPrivacy').addEventListener('click',function(){
-  openExternal(PRIVACY_URL);
+  openExternal(LANG==='en' ? PRIVACY_URL_EN : PRIVACY_URL);
 });
+/* 広告のプライバシー設定（UMP）: 同意の変更入口が必要な地域のときだけ
+   ボタンを出す。判定とフォーム表示は Android 側（AndroidAd ブリッジ）。
+   ブリッジが無い環境（ブラウザ等）ではボタンを出さない。 */
+function refreshPrivacyOptionsBtn(){
+  var btn=document.getElementById('btnPrivacyOptions');
+  if(!btn) return;
+  var show=false;
+  try{ show=!!(window.AndroidAd && AndroidAd.privacyOptionsRequired &&
+    AndroidAd.privacyOptionsRequired()); }catch(e){ show=false; }
+  btn.hidden=!show;
+}
+document.getElementById('btnPrivacyOptions').addEventListener('click',function(){
+  if(window.AndroidAd && AndroidAd.showPrivacyOptions) AndroidAd.showPrivacyOptions();
+});
+window.__privacyOptions = { refresh: refreshPrivacyOptionsBtn };
 applyLang();
 
 /* ---------- 更新のお知らせ ----------
