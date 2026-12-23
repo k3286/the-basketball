@@ -1,15 +1,16 @@
 # The Basketball — English store listing draft
 
-Created: 2026-12-24 (for the planned English release, v3.2)
-Status: draft only. Not yet submitted to Play Console. Submit together with the
-English in-app build (v3.2) and English screenshots.
+Created: 2026-12-24. Status: submitted to Play production review with v3.3
+(versionCode 24) on 2026-12-24 — in review, auto-publish on approval.
+Distribution: 176 countries/regions (excluding Vietnam and Brazil).
+UMP consent (EEA/UK/Switzerland + US state opt-out) is integrated in v3.3.
 Japanese original: `store-listing-and-declarations.md` in this folder.
 
 Notes on wording:
 - No real team names, player names, league names, or anything that suggests an
   official product.
-- Character names below use jersey numbers and uniform colours only. When the
-  in-app English names are finalised in v3.2, align this text with them.
+- Character names below use jersey numbers and uniform colours only. In-app English names are Classic No. 7 / Red No. 23 / Purple No. 1 /
+  Alien No. 99 / Monkey No. 36.
 - "The Basketball" is a very generic name, so check for existing apps with the
   same or a similar name on Play before submitting.
 
@@ -67,7 +68,7 @@ Free to play. Ads are shown on the start screen and the game-over screen only
 
 ## What's new (release notes draft, max 500 characters)
 
-For the English release (v3.2), adjust to match the final build:
+For the English release (v3.3, in review):
 
 > Now in English! The whole game — menus, how-to-play and versus modes — is
 > available in English. Play solo against the CPU, or challenge 2–3 players
@@ -82,13 +83,10 @@ For the English release (v3.2), adjust to match the final build:
 - Contact email / website: same as the existing listing
   (website: https://k3286.github.io/).
 - Privacy policy (English): https://k3286.github.io/the-basketball/privacy-policy-en.html
-  (page prepared in `docs/privacy-policy-en.html`; goes live when pushed)
+  (page in `docs/privacy-policy-en.html`, published)
 - Help page (English): https://k3286.github.io/the-basketball/help-en.html
-  (page prepared in `docs/help-en.html`; goes live when pushed)
-- Screenshots: English versions still to be taken after the v3.2 English build
-  is ready. If no localised graphics are uploaded, Play shows the default
-  (Japanese) graphics, so upload English screenshots for the English listing.
-  Screen list is in `overseas-distribution-checklist.md`.
+  (page in `docs/help-en.html`, published)
+- Screenshots: English versions submitted with v3.3 (same 6-screen set).
 - Feature graphic: check whether the current graphic contains Japanese text;
   if it does, prepare an English version for the English listing. The app icon
   can stay the same.
