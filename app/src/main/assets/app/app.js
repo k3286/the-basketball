@@ -4,8 +4,8 @@
    論理コート 420x600、ジョイスティック式ドラッグ、check/dead の攻守交代、
    パーティクル・ポーズ描画まで試作と同じ。Android版の追加は
    遊び方・設定／フィードバック／更新のお知らせ／広告表示判定。 */
-const APP_VERSION = '4.0';
-const APP_VERSION_CODE = 31;
+const APP_VERSION = '4.1';
+const APP_VERSION_CODE = 32;
 
 /* ---------- 言語（日本語／英語） ----------
    既定は端末言語（日本語→日本語、それ以外→英語）。設定画面で
@@ -1324,6 +1324,7 @@ function resize(){
   view.s=Math.min(r.width/W,r.height/H);
   view.ox=(r.width-W*view.s)/2; view.oy=(r.height-H*view.s)/2;
   view.dpr=dpr;
+  courtLayer=null; // 拡大率が変わったら静的コートを作り直す
 }
 window.addEventListener('resize',resize);
 
@@ -1763,6 +1764,36 @@ function drawPlayer(p,label,opts){
 }
 /* コート外の余白は暗めの木目床で埋める。コート自体は420x600の
    縦横比のまま描くので、選手やボールが縦長に歪まない（v1.7）。 */
+/* 静的コート（床・ライン・ボード）のプリレンダー。
+   木目130本の描画が毎フレームの描画時間の大半を占めていたため、
+   一度だけ別キャンバスに描いて毎フレーム貼るだけにする（v4.1）。
+   見た目は従来と同一。拡大率・DPRが変わったら作り直す。 */
+var courtLayer=null, courtLayerKey='';
+function staticCourtLayer(){
+  var key=Math.round(view.s*view.dpr*1000);
+  if(courtLayer&&courtLayerKey===key) return courtLayer;
+  var c=document.createElement('canvas');
+  c.width=Math.max(1,Math.round(W*view.s*view.dpr));
+  c.height=Math.max(1,Math.round(H*view.s*view.dpr));
+  var mainCtx=ctx;
+  ctx=c.getContext('2d');
+  ctx.setTransform(view.s*view.dpr,0,0,view.s*view.dpr,0,0);
+  drawCourt(); drawHoopBack();
+  ctx=mainCtx;
+  courtLayer=c; courtLayerKey=key;
+  return c;
+}
+/* 背景＋静的コートを描き、動くもの用の座標系（コート論理座標）まで整える */
+function beginScene(){
+  ctx.setTransform(view.dpr,0,0,view.dpr,0,0);
+  drawFloorBackdrop();
+  var shx=0, shy=0;
+  if(G.shake>0){ shx=(Math.random()-0.5)*G.shake; shy=(Math.random()-0.5)*G.shake; }
+  ctx.drawImage(staticCourtLayer(),
+    view.ox+shx*view.s, view.oy+shy*view.s, W*view.s, H*view.s);
+  ctx.translate(view.ox,view.oy); ctx.scale(view.s,view.s);
+  if(G.shake>0) ctx.translate(shx,shy);
+}
 function drawFloorBackdrop(){
   var plankW=47*view.s;
   var startX=view.ox-Math.ceil(view.ox/plankW)*plankW;
@@ -1777,12 +1808,7 @@ function drawFloorBackdrop(){
   ctx.fillRect(0,0,view.w,view.h);
 }
 function draw(){
-  ctx.setTransform(view.dpr,0,0,view.dpr,0,0);
-  drawFloorBackdrop();
-  ctx.translate(view.ox,view.oy); ctx.scale(view.s,view.s);
-  if(G.shake>0) ctx.translate((Math.random()-0.5)*G.shake,(Math.random()-0.5)*G.shake);
-  drawCourt();
-  drawHoopBack();
+  beginScene();
   // order by y
   var players=[{p:you,label:t('you')},{p:cpu,label:t('cpu')}].sort(function(a,b){return a.p.y-b.p.y;});
   var ballBehind=(ball.state==='dribble'||ball.state==='held');
@@ -2151,8 +2177,14 @@ function frame(now){
   var dt=Math.min((now-last)/1000,0.05); last=now;
   if(!isFinite(dt)||dt<0) dt=0;
   try{
-    if(MP.active){ mpUpdate(dt); mpDraw(); }
-    else { update(dt); draw(); }
+    // シミュレーションは最大1/120秒刻みに分ける。フレーム間隔の
+    // ばらつき（90Hz/120Hz端末や一瞬のフレーム落ち）で動きの
+    // 刻みが変わってカクついて見えるのを防ぐ（v4.1）。
+    var steps=Math.max(1,Math.ceil(dt*120)), h=dt/steps;
+    for(var si=0;si<steps;si++){
+      if(MP.active) mpUpdate(h); else update(h);
+    }
+    if(MP.active) mpDraw(); else draw();
     frameErrors=0;
   }catch(e){
     frameErrors++;
@@ -2698,7 +2730,7 @@ function mpUpdate(dt){
   for(var si=1;si<MP.count;si++){
     var tg=MP.inputs[si], sm=MP.smoothInputs[si];
     if(!tg||!sm) continue;
-    var sk=1-Math.exp(-dt*16);
+    var sk=1-Math.exp(-dt*24);
     sm.x+=(tg.x-sm.x)*sk; sm.y+=(tg.y-sm.y)*sk; sm.mag+=(tg.mag-sm.mag)*sk;
   }
   MP.players.forEach(function(p){ physics(p,dt,mpOff()); });
@@ -2762,7 +2794,7 @@ function mpUpdate(dt){
     }
   }
   MP.sendT-=dt;
-  if(MP.sendT<=0){ MP.sendT=MP.transport==='online'?0.05:0.04; mpSendState(false); }
+  if(MP.sendT<=0){ MP.sendT=0.034; mpSendState(false); } // 約30回/秒（v4.1）
 }
 function mpMovePlayer(p,iv,dt){
   if(!iv) iv={x:0,y:0,mag:0};
@@ -2810,8 +2842,8 @@ function mpInterpDelay(){
   // ただし遅延量を急に変えると描画時刻が前後して跳び・後戻りになるため、
   // 目標へゆっくり寄せる（増やすのは速め、減らすのは遅め）。
   var target=MP.transport==='online'
-    ? (MP.snapEma?clamp(MP.snapEma*1.5,120,320):150)
-    : (MP.snapEma?clamp(MP.snapEma*1.5,70,220):80);
+    ? (MP.snapEma?clamp(MP.snapEma*1.3,100,280):130)
+    : (MP.snapEma?clamp(MP.snapEma*1.5,60,220):80); // BTは詰まりやすいので余裕を残す
   var now=performance.now();
   if(!MP.delayCur){ MP.delayCur=target; MP.delayAt=now; return target; }
   var dtS=Math.min(0.1,(now-MP.delayAt)/1000); MP.delayAt=now;
@@ -2888,10 +2920,10 @@ function mpGuestUpdate(dt){
   var key=iv.x.toFixed(2)+','+iv.y.toFixed(2)+','+iv.mag.toFixed(2);
   var nowIn=performance.now();
   var stopped=iv.mag<0.05&&MP.lastInputMag>=0.05;
-  if((key!==MP.lastInput&&nowIn-MP.lastInputSendAt>=30)||
+  if((key!==MP.lastInput&&nowIn-MP.lastInputSendAt>=20)||
      MP.inputT<=0||stopped){
     MP.lastInput=key; MP.lastInputMag=iv.mag;
-    MP.inputT=0.07; MP.lastInputSendAt=nowIn;
+    MP.inputT=0.05; MP.lastInputSendAt=nowIn;
     mpSend({t:'input',x:iv.x,y:iv.y,mag:iv.mag});
   }
   // 状態が届かなくなったら知らせて、受信の張り直しを試みる
@@ -2959,11 +2991,15 @@ function mpGuestUpdate(dt){
       }else{
         // 最新状態は通信遅延の分だけ過去の位置。移動中に強く寄せると
         // 後ろへ引っ張られてカクつくため、移動中は弱く、停止時は強く寄せる。
-        var err=Math.sqrt((me.x-latest.x)*(me.x-latest.x)+
-                          (me.y-latest.y)*(me.y-latest.y));
+        // 最新状態は通信遅延の分だけ過去。速度で少し先読みした位置へ
+        // 寄せると、移動中に後ろへ引っ張られる感覚が減る（v4.1）。
+        var lead=Math.min((MP.snapEma||80)/2000,0.08);
+        var tx=latest.x+(latest.vx||0)*lead;
+        var ty=latest.y+(latest.vy||0)*lead;
+        var err=Math.sqrt((me.x-tx)*(me.x-tx)+(me.y-ty)*(me.y-ty));
         var rate=err>64?10:(iv.mag>0.1?2.2:8);
         var k=1-Math.exp(-dt*rate);
-        me.x+=(latest.x-me.x)*k; me.y+=(latest.y-me.y)*k;
+        me.x+=(tx-me.x)*k; me.y+=(ty-me.y)*k;
       }
       me.z=latest.z;
       // 自分のポーズ・向きは遅らせず最新状態を使う
@@ -2974,11 +3010,7 @@ function mpGuestUpdate(dt){
   if(ball.state==='dribble') mpBallDribble(dt);
 }
 function mpDraw(){
-  ctx.setTransform(view.dpr,0,0,view.dpr,0,0);
-  drawFloorBackdrop();
-  ctx.translate(view.ox,view.oy); ctx.scale(view.s,view.s);
-  if(G.shake>0) ctx.translate((Math.random()-0.5)*G.shake,(Math.random()-0.5)*G.shake);
-  drawCourt(); drawHoopBack();
+  beginScene();
   var order=MP.players.map(function(p,i){ return {p:p,i:i}; })
     .sort(function(a,b){ return a.p.y-b.p.y; });
   var ballBehind=(ball.state==='dribble'||ball.state==='held');
