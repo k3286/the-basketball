@@ -7,7 +7,7 @@
 オンライン対戦（2〜3人、部屋コード方式）もできます。
 
 - パッケージ名: `jp.k3286.thebasketball`
-- 現在のバージョン: 3.3（versionCode 24、EEA・英国・スイス向け広告同意（UMP SDK）と米国州法オプトアウト対応＝同意できるまで広告を初期化・要求しない、設定画面から同意変更可能。v3.2の英語対応＝端末言語で自動切替＋設定で手動切替、UI小整理、リファクタリングを含む。v3.1のボールの継ぎ目を本物のバスケットボールの配置＝横一直線・縦の線・左右の曲線に修正、大きさと質感はそのまま。v3.0のキャラクター選択＝いつもの7・黒人23・白人1・宇宙人99・お猿36、対戦相手にも自分の姿が見える／質感のあるボール、v2.9の対戦の滑らかさ改善＝ゲスト側の補間描画・状態送信頻度アップ・ホスト側の入力平滑化を含む。v2.8で実機対戦確認済み。v3.3は2026-12-24 06:57に本番公開済み、100%、176か国/地域）
+- 現在のバージョン: 3.4（versionCode 25、開始画面に確認付き「アプリを終了」ボタンを追加。内部テストで実機確認予定。本番公開済みは3.3。v3.3はEEA・英国・スイス向け広告同意（UMP SDK）と米国州法オプトアウト対応＝同意できるまで広告を初期化・要求しない、設定画面から同意変更可能。v3.2の英語対応＝端末言語で自動切替＋設定で手動切替、UI小整理、リファクタリングを含む。v3.1のボールの継ぎ目を本物のバスケットボールの配置＝横一直線・縦の線・左右の曲線に修正、大きさと質感はそのまま。v3.0のキャラクター選択＝いつもの7・黒人23・白人1・宇宙人99・お猿36、対戦相手にも自分の姿が見える／質感のあるボール、v2.9の対戦の滑らかさ改善＝ゲスト側の補間描画・状態送信頻度アップ・ホスト側の入力平滑化を含む。v2.8で実機対戦確認済み。v3.3は2026-12-24 06:57に本番公開済み、100%、176か国/地域）
 - 英語対応: v3.2でアプリ内を日本語／英語切替にしました（端末言語で自動判定、遊び方・設定画面で手動切替も可能）。
   英語ストア文案は `store-assets/store-listing-en.md`、英語の遊び方は
   `docs/help-en.html`（日本語版 `docs/help.html` と対）、英語プライバシー
@@ -114,6 +114,8 @@
   （いずれもpush後にGitHub Pagesで公開）
 - 開始画面と試合終了画面の下にバナー広告が表示されます
   （ゲーム中は表示されません）
+- アプリを閉じるときは、開始画面下部の「アプリを終了」を押し、
+  確認ダイアログでOKを選びます（英語表示では「Exit」）
 - 起動時に更新を確認し、新しい版があれば画面上部に知らせます
   （「Playで更新」でPlayのページへ。×で閉じるとその版は再表示しません）
 
@@ -155,6 +157,7 @@ cd ~/workspace/.render-tools && node the-basketball/test_the_basketball_scoring.
 cd ~/workspace/.render-tools && node the-basketball/test_the_basketball_update.mjs
 cd ~/workspace/.render-tools && node the-basketball/test_the_basketball_refactor.mjs
 cd ~/workspace/.render-tools && node the-basketball/test_the_basketball_i18n.mjs
+cd ~/workspace/.render-tools && node the-basketball/test_the_basketball_exit.mjs
 ```
 
 Bluetooth対戦・オンライン対戦のテストは通信をモックしたもので、
@@ -171,8 +174,8 @@ Bluetooth対戦・オンライン対戦のテストは通信をモックした�
 自分の versionCode より新しい版があれば知らせます。
 
 - `docs/version.json` は **Playで公開されてから** 上げます（先に上げない）。
-  v3.1（versionCode 22）は2026-12-24 00:37に本番公開済みのため、
-  `{"versionCode":22,"versionName":"3.1"}` に更新済みです。
-  v3.3は本番公開後に24 / 3.3へ上げます（v3.2は未公開のままv3.3に置き換え）。
+  v3.3（versionCode 24）は2026-12-24 06:57に本番公開済みのため、
+  `{"versionCode":24,"versionName":"3.3"}` に更新済みです。
+  v3.4（versionCode 25）は内部テスト確認後に本番公開されたら上げます。
 - GitHub Pages はリポジトリの Settings → Pages で
   「Deploy from a branch / main / /docs」を選ぶと有効になります。

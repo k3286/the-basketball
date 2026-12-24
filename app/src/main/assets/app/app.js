@@ -4,8 +4,8 @@
    論理コート 420x600、ジョイスティック式ドラッグ、check/dead の攻守交代、
    パーティクル・ポーズ描画まで試作と同じ。Android版の追加は
    遊び方・設定／フィードバック／更新のお知らせ／広告表示判定。 */
-const APP_VERSION = '3.3';
-const APP_VERSION_CODE = 24;
+const APP_VERSION = '3.4';
+const APP_VERSION_CODE = 25;
 
 /* ---------- 言語（日本語／英語） ----------
    既定は端末言語（日本語→日本語、それ以外→英語）。遊び方・設定で
@@ -31,6 +31,7 @@ ja:{
   goalBtn:'{n}点先取', target:'{n}点先取',
   charEntry:'キャラクターを選ぶ（{name}）', start:'試合開始', helpBtn:'遊び方・設定',
   btEntry:'Bluetooth対戦（2〜3人）', onlineEntry:'オンライン対戦（2〜3人）',
+  exitApp:'アプリを終了', exitConfirm:'アプリを終了しますか？',
   version:'バージョン {v}', versionFull:'ザ・バスケ バージョン {v}',
   charSub:'キャラクターを選ぼう', charNote:'対戦相手にも、この姿で見えます',
   charClose:'この姿で決定', charAgain:'あとからいつでも変えられます',
@@ -52,6 +53,7 @@ ja:{
     '<b>オンライン対戦</b>：離れた人とも2〜3人で対戦できます。1人が「オンラインの部屋を作る」で6桁の部屋コードを出し、他の人はそのコードを入力して参加してください。集まったら部屋を作った人が「対戦を始める」を押します。インターネット接続が必要です',
     '<b>BGM</b>：試合中は音楽が流れます。どちらかが先取まであと1点（リーチ）になると曲が変わり、両者リーチではさらに激しくなります。「音 OFF」で効果音と一緒に止まります',
     '<b>キャラクター</b>：開始画面の「キャラクターを選ぶ」で、いつもの・黒人（23）・白人（1）・宇宙人（99）・お猿（36）から選べます。選んだ姿は覚えていて、Bluetooth対戦・オンライン対戦でも相手にその姿で見えます',
+    '<b>終了</b>：開始画面の「アプリを終了」を押すと、確認のあとアプリが終了します',
     '<b>広告</b>：開始画面と試合終了画面の下にバナー広告が表示されます。ゲーム中は表示されません。地域によっては、広告に関する同意の確認が表示されます。同意の変更はこの画面の「広告のプライバシー設定」からできます',
     '<b>対戦の交代</b>（Bluetooth・オンライン共通）：ブロックやスティールで止めた人が次のオフェンス。それ以外（得点・ミス・時間切れ）は次の順番の人がオフェンスになります（2人対戦だけは、得点した人が次もオフェンス）',
     '<b>言語</b>：この画面の「言語」で自動／日本語／English を選べます。自動は端末の言語に合わせます'
@@ -130,6 +132,7 @@ en:{
   goalBtn:'First to {n}', target:'First to {n}',
   charEntry:'Choose character ({name})', start:'Start match', helpBtn:'How to play',
   btEntry:'Bluetooth (2–3 players)', onlineEntry:'Online (2–3 players)',
+  exitApp:'Exit', exitConfirm:'Exit the app?',
   version:'Version {v}', versionFull:'The Basketball version {v}',
   charSub:'Choose your character', charNote:'Opponents will see you like this',
   charClose:'Play as this character', charAgain:'You can change anytime',
@@ -151,6 +154,7 @@ en:{
     '<b>Online</b>: Play 2–3 people from anywhere. One player creates a room and shares the 6-digit code; the others enter it to join. The host taps “Start match”. Internet required.',
     '<b>BGM</b>: Music plays during matches and changes at match point, and again when both are at match point. “Sound OFF” stops it with the effects.',
     '<b>Characters</b>: Choose Classic No. 7, Red No. 23, Purple No. 1, Alien No. 99, or Monkey No. 36. Your choice is saved and shown to opponents.',
+    '<b>Exit</b>: Tap “Exit” on the start screen and confirm to close the app.',
     '<b>Ads</b>: A banner ad appears below the start and game-over screens only, never during play. Depending on your region, you may be asked for consent about ads. You can change your choice anytime from “Ad privacy options” on this screen.',
     '<b>Possession in matches</b> (Bluetooth / online): A block or steal gives the ball to that defender. Otherwise the next player in order gets it (in 2-player games, the scorer keeps it).',
     '<b>Language</b>: Choose Auto / 日本語 / English above. Auto follows your device language.'
@@ -1850,7 +1854,7 @@ function applyLang(){
   setText('subTitle','subtitle');
   var how=document.getElementById('howIntro'); if(how) how.innerHTML=t('howIntro');
   setText('btnStart','start'); setText('btnHelp','helpBtn');
-  setText('btnBt','btEntry'); setText('btnOnline','onlineEntry');
+  setText('btnBt','btEntry'); setText('btnOnline','onlineEntry'); setText('btnExit','exitApp');
   setText('verText','version',{v:APP_VERSION});
   setText('verText2','versionFull',{v:APP_VERSION});
   setText('charSub','charSub'); setText('charNote','charNote');
@@ -2063,6 +2067,11 @@ function openExternal(url){
   if(window.AndroidLink && AndroidLink.open) AndroidLink.open(url);
   else window.open(url,'_blank');
 }
+document.getElementById('btnExit').addEventListener('click',function(){
+  if(!window.confirm(t('exitConfirm'))) return;
+  if(window.AndroidApp && AndroidApp.exitApp) AndroidApp.exitApp();
+  else window.close();
+});
 const FEEDBACK_URL = 'https://docs.google.com/forms/d/e/1FAIpQLSdjpb5M2tBvlSvaW4_9JNNCQXbIRAhSEvvzs9u5tfqqeKmGqQ/viewform';
 document.getElementById('btnFeedback').addEventListener('click',function(){
   openExternal(FEEDBACK_URL);

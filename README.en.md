@@ -7,7 +7,9 @@ take on the CPU, challenge 2–3 nearby phones over Bluetooth, or play online
 with 2–3 people anywhere using a 6-digit room code.
 
 - Package name: `jp.k3286.thebasketball`
-- Current version: 3.3 (versionCode 24; adds EEA/UK/Switzerland ad consent
+- Current version: 3.4 (versionCode 25; adds a confirmation-backed Exit button
+  to the start screen for internal testing. Production remains 3.3.
+  Version 3.3 added EEA/UK/Switzerland ad consent
   via the UMP SDK and US state opt-out support — ads are not initialised or
   requested until consent allows it, and consent can be changed from the
   settings screen — plus the v3.2 in-app English/Japanese switching).
@@ -116,6 +118,8 @@ taken for the v3.3 worldwide release.)
   English: `docs/privacy-policy-en.html` in this repository).
 - Banner ads appear at the bottom of the start and game-over screens
   (never during a match).
+- To close the app, tap "Exit" at the bottom of the start screen and
+  confirm in the dialog.
 - At startup the app checks for updates and shows a notice if a newer version
   is available ("Update on Play" opens the Play page; closing it with × hides
   the notice for that version).
@@ -151,5 +155,5 @@ Same approach as our other apps: at startup the app fetches
 shows a notice if a newer versionCode is available.
 
 - `docs/version.json` is only raised **after** the release is published on
-  Play. v3.1 (versionCode 22) was published on 24 December 2026, so it is
-  due to be updated to `{"versionCode":22,"versionName":"3.1"}` and pushed.
+  Play. It is currently `{"versionCode":24,"versionName":"3.3"}`; v3.4 will
+  be raised only after its production release.

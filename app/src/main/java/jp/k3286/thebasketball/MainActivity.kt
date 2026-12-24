@@ -21,7 +21,7 @@ import org.json.JSONObject
  *
  * 単一 Activity + WebView の構成です（既存アプリと同じ方式）。
  * ゲーム本体は assets/app/ 以下の HTML/CSS/JS で実装し、
- * 外部リンク（フィードバック）と更新案内（Playページ）だけを
+ * 外部リンク（フィードバック）、更新案内（Playページ）、アプリ終了を
  * ブリッジで Android 側へ委ねます。更新確認は JS 側が
  * GitHub Pages の version.json を取得して行います（他アプリと同じ方式）。
  * Bluetooth対戦の接続は BluetoothLink が担い、判定はホスト側JSが行います。
@@ -103,6 +103,7 @@ class MainActivity : Activity() {
         }
         webView.addJavascriptInterface(LinkBridge(this), "AndroidLink")
         webView.addJavascriptInterface(UpdateBridge(this), "AndroidUpdate")
+        webView.addJavascriptInterface(AppBridge(this), "AndroidApp")
         bluetooth = BluetoothLink(this) { type, data -> emitToJs(type, data) }
         webView.addJavascriptInterface(BluetoothBridge(bluetooth), "AndroidBt")
         // バナー広告（表示切り替えは JS の AndroidAd ブリッジ経由）
@@ -193,6 +194,17 @@ class MainActivity : Activity() {
                 "https://play.google.com/store/apps/details?id=" + activity.packageName,
                 showError = false
             )
+        }
+    }
+
+    /**
+     * JavaScript 側の window.AndroidApp.exitApp() から呼ばれ、
+     * 確認済みの終了操作で Activity とタスクを閉じるブリッジ。
+     */
+    class AppBridge(private val activity: MainActivity) {
+        @JavascriptInterface
+        fun exitApp() {
+            activity.runOnUiThread { activity.finishAndRemoveTask() }
         }
     }
 
