@@ -4,8 +4,8 @@
    論理コート 420x600、ジョイスティック式ドラッグ、check/dead の攻守交代、
    パーティクル・ポーズ描画まで試作と同じ。Android版の追加は
    遊び方・設定／フィードバック／更新のお知らせ／広告表示判定。 */
-const APP_VERSION = '4.1';
-const APP_VERSION_CODE = 32;
+const APP_VERSION = '4.2';
+const APP_VERSION_CODE = 33;
 
 /* ---------- 言語（日本語／英語） ----------
    既定は端末言語（日本語→日本語、それ以外→英語）。設定画面で
@@ -483,13 +483,24 @@ function noise(dur,vol,freq){
   var ac=audio(); if(!ac) return;
   try{ noiseInner(ac,dur,vol,freq); }catch(e){ /* 音が出なくても試合は止めない */ }
 }
+/* ノイズ用バッファは1秒分を一度だけ作って使い回す（v4.2）。
+   以前は効果音のたびに最大約150KBのバッファを生成していた。
+   減衰はゲインのエンベロープで付ける（聞こえ方は従来どおり）。 */
+var noiseBuf=null;
 function noiseInner(ac,dur,vol,freq){
-  var n=Math.floor(ac.sampleRate*dur), buf=ac.createBuffer(1,n,ac.sampleRate), d=buf.getChannelData(0);
-  for(var i=0;i<n;i++) d[i]=(Math.random()*2-1)*(1-i/n);
-  var src=ac.createBufferSource(); src.buffer=buf;
+  if(!noiseBuf){
+    var n=ac.sampleRate, d;
+    noiseBuf=ac.createBuffer(1,n,ac.sampleRate);
+    d=noiseBuf.getChannelData(0);
+    for(var i=0;i<n;i++) d[i]=Math.random()*2-1;
+  }
+  var src=ac.createBufferSource(); src.buffer=noiseBuf; src.loop=true;
   var f=ac.createBiquadFilter(); f.type='bandpass'; f.frequency.value=freq||1200;
-  var g=ac.createGain(); g.gain.value=vol||0.15;
-  src.connect(f); f.connect(g); g.connect(ac.destination); src.start();
+  var g=ac.createGain(), t=ac.currentTime;
+  g.gain.setValueAtTime(vol||0.15,t);
+  g.gain.linearRampToValueAtTime(0.001,t+dur);
+  src.connect(f); f.connect(g); g.connect(ac.destination);
+  src.start(t,Math.random()*0.5); src.stop(t+dur+0.02);
 }
 var SFX={
   bounce:function(){ tone(150,70,0.09,'sine',0.05); },
@@ -534,14 +545,17 @@ function bgmDesiredLevel(){
   if(!G.started||G.paused||G.mode==='menu'||G.mode==='over') return -1;
   return bgmLevelForScores([G.score.you,G.score.cpu]);
 }
-function bgmEnsure(){
-  if(bgm.els.length) return bgm.els;
-  bgm.els=BGM_TRACKS.map(function(t){
-    var a=new Audio(t.src);
+/* BGMは鳴らす曲だけ作る（v4.2。以前は起動直後に3曲とも
+   preload='auto' で読み込んでいた）。切り替え時はフェード中に
+   読み込まれる。 */
+function bgmEnsureTrack(i){
+  if(!bgm.els.length) bgm.els=[null,null,null];
+  if(!bgm.els[i]){
+    var a=new Audio(BGM_TRACKS[i].src);
     a.loop=true; a.preload='auto'; a.volume=0;
-    return a;
-  });
-  return bgm.els;
+    bgm.els[i]=a;
+  }
+  return bgm.els[i];
 }
 function bgmFade(el,target,ms,done){
   if(el._bgmFade) clearInterval(el._bgmFade);
@@ -563,20 +577,19 @@ function bgmPlay(el,target,ms){
 }
 function bgmRefresh(){
   var desired=bgmDesiredLevel();
-  var els=bgmEnsure();
   if(desired<0){
     // 音OFFは即めに、終了・一時停止は少しフェードして止める（位置は保持）
-    els.forEach(function(el){
-      if(!el.paused) bgmFade(el,0,soundOn?500:150,function(){ el.pause(); });
+    bgm.els.forEach(function(el){
+      if(el&&!el.paused) bgmFade(el,0,soundOn?500:150,function(){ el.pause(); });
     });
     bgm.desired=-1;
     return;
   }
   bgm.desired=desired;
-  var el=els[desired], target=BGM_TRACKS[desired].vol;
+  var el=bgmEnsureTrack(desired), target=BGM_TRACKS[desired].vol;
   if(bgm.current!==desired){
-    els.forEach(function(other,i){
-      if(i!==desired&&!other.paused)
+    bgm.els.forEach(function(other,i){
+      if(other&&i!==desired&&!other.paused)
         bgmFade(other,0,900,function(){ other.pause(); other.currentTime=0; });
     });
     bgm.current=desired;
@@ -590,7 +603,7 @@ function bgmRefresh(){
 }
 document.addEventListener('visibilitychange',function(){
   if(document.hidden){
-    bgm.els.forEach(function(el){ if(!el.paused){ el.pause(); } });
+    bgm.els.forEach(function(el){ if(el&&!el.paused){ el.pause(); } });
   }else bgmRefresh();
 });
 window.__bgm={
@@ -598,8 +611,10 @@ window.__bgm={
   refresh:bgmRefresh,
   state:function(){
     return {desired:bgm.desired,current:bgm.current,soundOn:soundOn,
-      tracks:bgm.els.map(function(el){ return {paused:el.paused,
-        volume:Math.round(el.volume*100)/100,src:el.getAttribute('src')}; })};
+      tracks:BGM_TRACKS.map(function(t,i){ var el=bgm.els[i];
+        return el?{paused:el.paused,
+          volume:Math.round(el.volume*100)/100,src:el.getAttribute('src')}
+          :{paused:true,volume:0,src:t.src}; })};
   }
 };
 
@@ -997,21 +1012,28 @@ document.addEventListener('visibilitychange',function(){
   if(document.hidden) resetInputs();
 });
 document.addEventListener('contextmenu',function(e){ e.preventDefault(); });
+/* 入力ベクトルは再利用オブジェクトで返す（毎サブステップの生成回避 v4.2）。
+   呼び出し側は値をその場で読むこと（保持しても次回呼び出しで上書きされる）。 */
+var inputVec={x:0,y:0,mag:0};
 function inputVector(){
   var x=0,y=0;
   if(keys['arrowleft']||keys['a'])x-=1;
   if(keys['arrowright']||keys['d'])x+=1;
   if(keys['arrowup']||keys['w'])y-=1;
   if(keys['arrowdown']||keys['s'])y+=1;
-  if(x||y){ var m=Math.sqrt(x*x+y*y); return {x:x/m,y:y/m,mag:1}; }
+  if(x||y){ var m=Math.sqrt(x*x+y*y);
+    inputVec.x=x/m; inputVec.y=y/m; inputVec.mag=1; return inputVec; }
   if(padJoy&&padJoy.vec&&padJoy.vec.mag>0&&isFinite(padJoy.vec.x)&&isFinite(padJoy.vec.y))
     return padJoy.vec;
   if(joy){
     var dx=joy.x-joy.ox, dy=joy.y-joy.oy;
     var d=Math.sqrt(dx*dx+dy*dy);
-    if(isFinite(d)&&d>7) return {x:dx/d,y:dy/d,mag:clamp(d/58,0.25,1)};
+    if(isFinite(d)&&d>7){
+      inputVec.x=dx/d; inputVec.y=dy/d; inputVec.mag=clamp(d/58,0.25,1);
+      return inputVec;
+    }
   }
-  return {x:0,y:0,mag:0};
+  inputVec.x=0; inputVec.y=0; inputVec.mag=0; return inputVec;
 }
 
 function mainAction(){
@@ -1198,7 +1220,9 @@ function updateFx(dt){
   for(var i=particles.length-1;i>=0;i--){
     var pt=particles[i]; pt.t+=dt;
     pt.x+=pt.vx*dt; pt.y+=pt.vy*dt; pt.vy+=340*dt;
-    if(pt.t>pt.life)particles.splice(i,1);
+    if(pt.t>pt.life){ // 末尾と入れ替えて消す（spliceの詰め直し回避）
+      particles[i]=particles[particles.length-1]; particles.pop();
+    }
   }
 }
 function update(dt){
@@ -1318,6 +1342,10 @@ function resize(){
   var r=stage.getBoundingClientRect();
   if(r.width<10||r.height<10) return;
   var dpr=Math.min(window.devicePixelRatio||1,2);
+  // 同じ大きさ・同じDPRなら作り直さない（cv.width代入は
+  // バッキングストアの再確保になるため v4.2）
+  if(cv.width===Math.round(r.width*dpr)&&cv.height===Math.round(r.height*dpr)
+     &&view.dpr===dpr) return;
   cv.style.width=Math.round(r.width)+'px'; cv.style.height=Math.round(r.height)+'px';
   cv.width=Math.round(r.width*dpr); cv.height=Math.round(r.height*dpr);
   view.w=r.width; view.h=r.height;
@@ -1488,14 +1516,20 @@ function drawBall(x,y,z,scale){
 }
 /* 見えている経線（縦の線・左右の曲線）の位置。bulge は中心での横ずれ（半径比）。
    経線は約49度間隔で、正面を向いたものだけが見える。 */
+/* 戻り値は再利用配列（次の呼び出しで上書きされる） */
+var seamMeridians=[];
+for(var smi=0;smi<9;smi++) seamMeridians.push({bulge:0});
 function ballSeamMeridians(spin){
-  var out=[];
+  var n=0;
   for(var k=-4;k<=4;k++){
     var lambda=spin+k*0.85;
-    if(Math.cos(lambda)>0.08)
-      out.push({bulge:Math.sin(lambda)});
+    if(Math.cos(lambda)>0.08){
+      if(!seamMeridians[n]) seamMeridians[n]={bulge:0};
+      seamMeridians[n++].bulge=Math.sin(lambda);
+    }
   }
-  return out;
+  seamMeridians.length=n;
+  return seamMeridians;
 }
 
 /* 頭部（キャラクターで顔だけ変わる。位置・大きさは全員同じ） */
@@ -1594,11 +1628,15 @@ function drawFallen(p,label){
   ctx.restore();
   ctx.font='800 11px system-ui,sans-serif'; ctx.textAlign='center';
   ctx.fillStyle='rgba(10,15,30,0.55)';
-  var tw=ctx.measureText(label).width+14;
+  var tw=labelWidth(label);
   roundRect(p.x-tw/2,p.y-92,tw,17,8); ctx.fill();
   ctx.fillStyle='#fff'; ctx.textBaseline='middle';
   ctx.fillText(label,p.x,p.y-83);
 }
+function shoe(x,y,stripe){ roundRect(x-7,y-4,15,7,3); ctx.fill();
+  ctx.fillStyle=stripe; ctx.fillRect(x-7,y+1,15,2.5); ctx.fillStyle='#ffffff'; }
+function handDot(x,y,skin){ ctx.fillStyle=skin;
+  ctx.beginPath(); ctx.arc(x,y,4.6,0,Math.PI*2); ctx.fill(); }
 function drawPlayer(p,label,opts){
   var z=p.z;
   var bob=(p.z===0&&Math.sqrt(p.vx*p.vx+p.vy*p.vy)>24)?Math.abs(Math.sin(p.run))*3:0;
@@ -1667,9 +1705,8 @@ function drawPlayer(p,label,opts){
   }
   // shoes
   ctx.fillStyle='#ffffff';
-  shoe(-8+(p.z>6?-1:legSwing),hipY+30); shoe(8+(p.z>6?9:-legSwing),hipY+30);
-  function shoe(x,y){ roundRect(x-7,y-4,15,7,3); ctx.fill();
-    ctx.fillStyle=p.char.stripe; ctx.fillRect(x-7,y+1,15,2.5); ctx.fillStyle='#ffffff'; }
+  shoe(-8+(p.z>6?-1:legSwing),hipY+30,p.char.stripe);
+  shoe(8+(p.z>6?9:-legSwing),hipY+30,p.char.stripe);
   // shorts
   ctx.fillStyle=p.dark;
   roundRect(-14,hipY-6,28,17,5); ctx.fill();
@@ -1692,23 +1729,23 @@ function drawPlayer(p,label,opts){
     // arms spread wide — the signature stance
     limb(-13,shoulderY+2,-30,shoulderY-8+wave,-40,shoulderY-24+wave,7.5,skin);
     limb(13,shoulderY+2,30,shoulderY-8-wave,40,shoulderY-24-wave,7.5,skin);
-    hand(-40,shoulderY-24+wave); hand(40,shoulderY-24-wave);
+    handDot(-40,shoulderY-24+wave,skin); handDot(40,shoulderY-24-wave,skin);
   }else if(p.pose==='block'){
     limb(-13,shoulderY+2,-24,shoulderY-14,-30,shoulderY-30,7.5,skin);
     limb(13,shoulderY+2,17,shoulderY-24,18,shoulderY-46,7.5,skin);
-    hand(18,shoulderY-46); hand(-30,shoulderY-30);
+    handDot(18,shoulderY-46,skin); handDot(-30,shoulderY-30,skin);
   }else if(p.pose==='shoot'||p.pose==='fake'){
     limb(-13,shoulderY+2,-16,shoulderY-16,-8,shoulderY-30,7.5,skin);
     limb(13,shoulderY+2,17,shoulderY-18,11,shoulderY-36,7.5,skin);
-    hand(11,shoulderY-36); hand(-8,shoulderY-30);
+    handDot(11,shoulderY-36,skin); handDot(-8,shoulderY-30,skin);
   }else if(p.pose==='dunk'){
     limb(-13,shoulderY+2,-26,shoulderY+8,-32,shoulderY+22,7.5,skin);
     limb(13,shoulderY+2,20*f,shoulderY-26,24*f,shoulderY-50,7.5,skin);
-    hand(24*f,shoulderY-50);
+    handDot(24*f,shoulderY-50,skin);
   }else if(p.pose==='steal'){
     limb(-13,shoulderY+2,-24,shoulderY+10,-30,shoulderY+24,7.5,skin);
     limb(13,shoulderY+2,30*f,shoulderY+6,44*f,shoulderY+2,7.5,skin);
-    hand(44*f,shoulderY+2);
+    handDot(44*f,shoulderY+2,skin);
   }else if(p.pose==='move'){
     // 腕はボール位置（dribbleBallOffset）に追従させ、技ごとに形を変える
     var bo=dribbleBallOffset(p.moveType,f,movePr);
@@ -1717,31 +1754,30 @@ function drawPlayer(p,label,opts){
       // 両手が体の前を低く横切る（先行する手＝ボール、もう一方は追いかける）
       limb(-13,shoulderY+2,bo.dx*0.55-6,shoulderY+16,bo.dx,handBallY,7.5,skin);
       limb(13,shoulderY+2,bo.dx*0.55-f*14,shoulderY+12,bo.dx-f*20,handBallY-6,7.5,skin);
-      hand(bo.dx,handBallY); hand(bo.dx-f*20,handBallY-6);
+      handDot(bo.dx,handBallY,skin); handDot(bo.dx-f*20,handBallY-6,skin);
     }else if(p.moveType==='legs'){
       // 片手は股下のボールへ伸ばし、もう片手は後ろで受ける形
       limb(13*f,shoulderY+2,10*f,shoulderY+18,bo.dx,hipY+16,7.5,skin);
       limb(-13*f,shoulderY+2,-26*f,shoulderY+8,-30*f,shoulderY+22,7.5,skin);
-      hand(bo.dx,hipY+16); hand(-30*f,shoulderY+22);
+      handDot(bo.dx,hipY+16,skin); handDot(-30*f,shoulderY+22,skin);
     }else if(p.moveType==='behind'){
       // 両腕を背中側へ回し、肘を外へ張る
       limb(-13,shoulderY+2,-32,shoulderY+10,bo.dx-4,handBallY,7.5,skin);
       limb(13,shoulderY+2,32,shoulderY+10,bo.dx+6,handBallY+10,7.5,skin);
-      hand(bo.dx-4,handBallY); hand(bo.dx+6,handBallY+10);
+      handDot(bo.dx-4,handBallY,skin); handDot(bo.dx+6,handBallY+10,skin);
     }else{   // spin: ボールを抱えるように両腕を体へ寄せる
       limb(-13,shoulderY+2,bo.dx*0.5-8,shoulderY+16,bo.dx,handBallY,7.5,skin);
       limb(13,shoulderY+2,-bo.dx*0.4+8,shoulderY+14,-bo.dx*0.65,handBallY+8,7.5,skin);
-      hand(bo.dx,handBallY); hand(-bo.dx*0.65,handBallY+8);
+      handDot(bo.dx,handBallY,skin); handDot(-bo.dx*0.65,handBallY+8,skin);
     }
   }else{ // dribble
     var bounce=Math.abs(Math.sin(dribblePhase));
     var handY=hipY+16-bounce*16;
     limb(13*f,shoulderY+2,22*f,shoulderY+16,24*f,handY,7.5,skin);
-    hand(24*f,handY);
+    handDot(24*f,handY,skin);
     limb(-13*f,shoulderY+2,-22*f,shoulderY+12,-26*f,shoulderY+26,7.5,skin);
-    hand(-26*f,shoulderY+26);
+    handDot(-26*f,shoulderY+26,skin);
   }
-  function hand(x,y){ ctx.fillStyle=skin; ctx.beginPath(); ctx.arc(x,y,4.6,0,Math.PI*2); ctx.fill(); }
   // head
   drawHead(p,shoulderY-17,f,false);
   ctx.restore();
@@ -1749,7 +1785,7 @@ function drawPlayer(p,label,opts){
   // label
   ctx.font='800 11px system-ui,sans-serif'; ctx.textAlign='center';
   ctx.fillStyle='rgba(10,15,30,0.55)';
-  var tw=ctx.measureText(label).width+14;
+  var tw=labelWidth(label);
   roundRect(p.x-tw/2,p.y-z-bob-78,tw,17,8); ctx.fill();
   ctx.fillStyle='#fff'; ctx.textBaseline='middle';
   ctx.fillText(label,p.x,p.y-z-bob-69);
@@ -1794,29 +1830,73 @@ function beginScene(){
   ctx.translate(view.ox,view.oy); ctx.scale(view.s,view.s);
   if(G.shake>0) ctx.translate(shx,shy);
 }
+/* コート外の床は、静的コート画像で隠れない縁の帯だけ描く（v4.2）。
+   以前は画面全体を板目で塗ってからコートを貼っていたため、
+   毎フレーム画面2枚分（板目＋暗転）の塗りつぶしが無駄になっていた。
+   帯の幅は画面振動（最大8論理px）でコートがずれたときに
+   露出する分まで含める。見た目は従来と同一。 */
 function drawFloorBackdrop(){
+  // 振動していないときはコート画像がほぼ全面を覆うので、
+  // 端の髪の毛ほどの隙間だけ単色で埋める
+  if(G.shake<=0){
+    ctx.fillStyle='#7c5228';
+    if(view.ox>0.5){ ctx.fillRect(0,0,view.ox,view.h);
+      ctx.fillRect(view.ox+W*view.s,0,view.w-view.ox-W*view.s,view.h); }
+    if(view.oy>0.5){ ctx.fillRect(0,0,view.w,view.oy);
+      ctx.fillRect(0,view.oy+H*view.s,view.w,view.h-view.oy-H*view.s); }
+    return;
+  }
+  var band=Math.ceil(9*view.s)+2;
+  var ix=view.ox+band, iy=view.oy+band;
+  var iw=Math.max(0,W*view.s-band*2), ih=Math.max(0,H*view.s-band*2);
+  backdropStrip(0,0,view.w,iy);                 // 上
+  backdropStrip(0,iy+ih,view.w,view.h-iy-ih);   // 下
+  backdropStrip(0,iy,ix,ih);                    // 左
+  backdropStrip(ix+iw,iy,view.w-ix-iw,ih);      // 右
+}
+function backdropStrip(rx,ry,rw,rh){
+  if(rw<=0||rh<=0) return;
   var plankW=47*view.s;
-  var startX=view.ox-Math.ceil(view.ox/plankW)*plankW;
-  var i0=Math.round((startX-view.ox)/plankW);
-  for(var x=startX,i=i0;x<view.w;x+=plankW,i++){
+  var i0=Math.floor((rx-view.ox)/plankW);
+  for(var i=i0;;i++){
+    var x=view.ox+i*plankW;
+    if(x>=rx+rw) break;
+    var fx=Math.max(x,rx), fw=Math.min(x+plankW+1,rx+rw)-fx;
+    if(fw<=0) continue;
     ctx.fillStyle=((i%2)+2)%2?'#9a6836':'#a3733e';
-    ctx.fillRect(x,0,plankW+1,view.h);
-    ctx.fillStyle='rgba(90,54,22,0.4)';
-    ctx.fillRect(x,0,1.5,view.h);
+    ctx.fillRect(fx,ry,fw,rh);
+    if(x>=rx&&x<rx+rw){
+      ctx.fillStyle='rgba(90,54,22,0.4)';
+      ctx.fillRect(x,ry,Math.min(1.5,rx+rw-x),rh);
+    }
   }
   ctx.fillStyle='rgba(10,16,34,0.18)';
-  ctx.fillRect(0,0,view.w,view.h);
+  ctx.fillRect(rx,ry,rw,rh);
+}
+/* 毎フレームの描画でオブジェクトを作らないための再利用置き場（v4.2） */
+var drawOpts={warn:false,hasBall:false,ring:null,noLabel:false};
+var labelWidthCache={};
+function labelWidth(label){
+  var w=labelWidthCache[label];
+  if(w===undefined){
+    if(Object.keys(labelWidthCache).length>64) labelWidthCache={};
+    w=labelWidthCache[label]=ctx.measureText(label).width+14;
+  }
+  return w;
+}
+function drawOne(p,ballBehind){
+  if(ballBehind&&off()===p&&ball.state==='dribble') drawBall(ball.x,ball.y,ball.z,1);
+  drawOpts.warn=p===cpu&&G.cpuWindup>0;
+  drawOpts.hasBall=undefined; drawOpts.ring=null; drawOpts.noLabel=false;
+  drawPlayer(p,p===you?t('you'):t('cpu'),drawOpts);
+  if(ballBehind&&off()===p&&ball.state==='held') drawBall(ball.x,ball.y,ball.z,1);
 }
 function draw(){
   beginScene();
-  // order by y
-  var players=[{p:you,label:t('you')},{p:cpu,label:t('cpu')}].sort(function(a,b){return a.p.y-b.p.y;});
+  // order by y（2人だけなので配列・ソートなしで描く順を決める）
   var ballBehind=(ball.state==='dribble'||ball.state==='held');
-  players.forEach(function(it){
-    if(ballBehind&&off()===it.p&&ball.state==='dribble') drawBall(ball.x,ball.y,ball.z,1);
-    drawPlayer(it.p,it.label,{warn:it.p===cpu&&G.cpuWindup>0});
-    if(ballBehind&&off()===it.p&&ball.state==='held') drawBall(ball.x,ball.y,ball.z,1);
-  });
+  var first=you.y<=cpu.y?you:cpu, second=first===you?cpu:you;
+  drawOne(first,ballBehind); drawOne(second,ballBehind);
   if(!ballBehind) drawBall(ball.x,ball.y,ball.z,1);
   drawHoopFront();
   drawParticlesAndJoy();
@@ -1825,11 +1905,12 @@ function draw(){
 }
 /* パーティクルとコート上のジョイスティック表示（1人プレイ／対戦共通） */
 function drawParticlesAndJoy(){
-  particles.forEach(function(pt){
+  for(var pi=0;pi<particles.length;pi++){
+    var pt=particles[pi];
     ctx.globalAlpha=1-pt.t/pt.life;
     ctx.fillStyle=pt.c;
     ctx.beginPath(); ctx.arc(pt.x,pt.y,pt.r,0,Math.PI*2); ctx.fill();
-  });
+  }
   ctx.globalAlpha=1;
   if(joy){
     ctx.strokeStyle='rgba(255,255,255,0.55)'; ctx.lineWidth=2.5;
@@ -1882,10 +1963,17 @@ window.__ad={ refresh:adRefresh, visible:function(){ return adVisible; } };
 var el={scoreYou:document.getElementById('scoreYou'),scoreCpu:document.getElementById('scoreCpu'),roleYou:document.getElementById('roleYou'),roleCpu:document.getElementById('roleCpu'),teamYou:document.getElementById('cardYou'),teamCpu:document.getElementById('cardCpu'),clock:document.getElementById('clock'),mainLabel:document.getElementById('mainLabel'),mainNote:document.getElementById('mainNote'),subLabel:document.getElementById('subLabel'),subNote:document.getElementById('subNote'),btnMain:document.getElementById('btnShoot'),btnSub:document.getElementById('btnFake')};
 var hudCache='';
 var moveBtns=document.querySelectorAll('#moves button');
+/* 時計とボタン表示は毎サブステップ呼ばれるため、表示が変わる
+   ときだけDOMと文字列生成に触る（v4.2。以前は毎回 classList と
+   ボタン文言の文字列生成が走っていた）。 */
+var clockShown=-1, clockLowShown=null;
+function syncClockDisplay(c,low){
+  if(c!==clockShown){ clockShown=c; el.clock.textContent=c; }
+  if(low!==clockLowShown){ clockLowShown=low; el.clock.classList.toggle('low',low); }
+}
 function syncClock(){
   var c=Math.ceil(Math.max(0,G.clock));
-  if(el.clock.textContent!=String(c)) el.clock.textContent=c;
-  el.clock.classList.toggle('low',c<=4&&G.mode==='play');
+  syncClockDisplay(c,c<=4&&G.mode==='play');
   refreshButtons();
 }
 function syncHUD(){
@@ -1910,10 +1998,19 @@ function setActionButtons(main,note,cls,sub,subNote,moveReady,dis,subDis,key,for
   el.btnMain.disabled=dis; el.btnSub.disabled=subDis;
   moveBtns.forEach(function(b){ b.disabled=!moveReady; });
 }
+var btnSig='';
 function refreshButtons(force){
+  var dunk=G.poss==='you'&&isDunkRange(you)&&dist(you,cpu)>34;
+  var moveReady=G.started&&G.mode==='play'&&G.poss==='you'&&you.moveCool<=0&&you.fallen<=0;
+  var dis=!G.started||G.mode==='menu'||G.mode==='over';
+  var subDis=dis||G.mode!=='play';
+  // 表示を決める値だけの署名。同じなら文字列生成もDOM更新もしない
+  var sig=LANG+'|'+GOAL+'|'+G.poss+'|'+dunk+'|'+
+    (G.poss==='you'?shotPoints(you):0)+'|'+moveReady+'|'+dis+'|'+subDis;
+  if(!force&&sig===btnSig) return;
+  btnSig=sig;
   var main,note,cls,sub,subNote;
   if(G.poss==='you'){
-    var dunk=isDunkRange(you)&&dist(you,cpu)>34;
     main=t(dunk?'dunkBtn':'shoot');
     note=dunk?t('dunkNote',{n:dunkPoints()}):shotNote(you);
     cls=dunk?'primary dunk':'primary';
@@ -1922,10 +2019,8 @@ function refreshButtons(force){
     main=t('block'); note=t('blockNote'); cls='primary block';
     sub=t('steal'); subNote=t('stealNote');
   }
-  var moveReady=G.started&&G.mode==='play'&&G.poss==='you'&&you.moveCool<=0&&you.fallen<=0;
-  var dis=!G.started||G.mode==='menu'||G.mode==='over';
-  setActionButtons(main,note,cls,sub,subNote,moveReady,dis,dis||G.mode!=='play',
-    main+note+sub+(G.mode==='play')+moveReady,force);
+  setActionButtons(main,note,cls,sub,subNote,moveReady,dis,subDis,
+    main+note+sub+(G.mode==='play')+moveReady+dis+subDis,force);
 }
 
 /* 静的文言を現在の言語で描き直す（切替時・起動時） */
@@ -2422,11 +2517,21 @@ MP={
 function mpOff(){ return MP.players[MP.poss]; }
 function mpDefs(){ return MP.players.filter(function(_,i){ return i!==MP.poss; }); }
 function mpShortName(i){ return i===0?t('host'):t('opponentN',{n:i}); }
+/* 表示名は毎フレーム描画で使うため、名前・言語が変わるまで
+   計算結果を保持する（v4.2） */
+var mpNameCache=['','',''], mpNameCacheKey='';
 function mpName(i){
-  if(i===MP.myId) return myDisplayName();
-  var n=displayName(MP.names[i])||mpShortName(i);
-  var max=LANG==='en'?10:7;
-  return n.length>max?n.slice(0,max)+'…':n;
+  var key=LANG+'|'+MP.myId+'|'+myDisplayName()+'|'+MP.names.join('\u0001');
+  if(key!==mpNameCacheKey){
+    mpNameCacheKey=key;
+    for(var k=0;k<3;k++){
+      if(k===MP.myId){ mpNameCache[k]=myDisplayName(); continue; }
+      var n=displayName(MP.names[k])||mpShortName(k);
+      var max=LANG==='en'?10:7;
+      mpNameCache[k]=n.length>max?n.slice(0,max)+'…':n;
+    }
+  }
+  return mpNameCache[i];
 }
 /* 大きな文字はキーで持ち、同期先でも各自の言語で表示する。
    big には旧版向けに日本語表記も入れて送る。 */
@@ -2851,31 +2956,43 @@ function mpInterpDelay(){
   MP.delayCur+=clamp(target-MP.delayCur,-rate*dtS,rate*dtS);
   return MP.delayCur;
 }
+/* 補間サンプルと結果位置は再利用する（毎サブステップの生成を避ける v4.2）。
+   呼び出し側は次の呼び出しまでに読み終えること。 */
+var mpSmp={a:null,b:null,spanMs:0,alpha:0,extra:0};
+var mpPos={x:0,y:0,z:0};
 function mpSampleSnapshots(now){
   var snaps=MP.snapshots;
   if(!snaps.length) return null;
   var rt=now-mpInterpDelay();
   if(MP.lastRt&&rt<MP.lastRt) rt=MP.lastRt; // 遅延適応で時刻を巻き戻さない
   MP.lastRt=rt;
-  if(rt<=snaps[0].at) return {a:snaps[0],b:snaps[0],alpha:0,extra:0};
+  if(rt<=snaps[0].at){
+    mpSmp.a=snaps[0]; mpSmp.b=snaps[0];
+    mpSmp.spanMs=0; mpSmp.alpha=0; mpSmp.extra=0; return mpSmp;
+  }
   for(var i=1;i<snaps.length;i++){
     if(rt<=snaps[i].at){
       // 区間を丸めると速度と位置差が合わず後戻りするため丸めない。
       // 長い途絶のあとの再開は受信側の張り直し（mpApplyState）で吸収する。
       var span=Math.max(1,snaps[i].at-snaps[i-1].at);
-      return {a:snaps[i-1],b:snaps[i],spanMs:span,
-        alpha:clamp((rt-(snaps[i].at-span))/span,0,1),extra:0};
+      mpSmp.a=snaps[i-1]; mpSmp.b=snaps[i]; mpSmp.spanMs=span;
+      mpSmp.alpha=clamp((rt-(snaps[i].at-span))/span,0,1); mpSmp.extra=0;
+      return mpSmp;
     }
   }
   var last=snaps[snaps.length-1], prev=snaps[snaps.length-2]||last;
   // 最新状態より先は短時間だけ速度で予測する（途絶時に暴走しないよう上限付き）
-  return {a:prev,b:last,alpha:1,extra:Math.min(rt-last.at,200)};
+  mpSmp.a=prev; mpSmp.b=last; mpSmp.spanMs=0; mpSmp.alpha=1;
+  mpSmp.extra=Math.min(rt-last.at,200);
+  return mpSmp;
 }
-function mpLerpSnapPos(a,b,alpha,extra,cap){
+function mpLerpSnapPos(a,b,alpha,extra,cap,spanMs,out){
+  out=out||{x:0,y:0,z:0};
   // ポゼッション切替などの瞬間移動は補間せずそのまま飛ばす
-  if(Math.abs(b.x-a.x)>90||Math.abs(b.y-a.y)>90)
-    return {x:b.x,y:b.y,z:b.z};
-  var span=Math.max(1,b.spanMs||(b.at-a.at))/1000, t=alpha, t2=t*t, t3=t2*t;
+  if(Math.abs(b.x-a.x)>90||Math.abs(b.y-a.y)>90){
+    out.x=b.x; out.y=b.y; out.z=b.z; return out;
+  }
+  var span=Math.max(1,spanMs||b.spanMs||(b.at-a.at))/1000, t=alpha, t2=t*t, t3=t2*t;
   // 速度つき3次エルミート補間: 状態の境目で速度が途切れず、
   // ジャンプ／ダンクの頂点や着地のタイミングもずれない。
   // 速度が無い（旧版・ボール）場合は位置差から速度を推定する。
@@ -2911,7 +3028,7 @@ function mpLerpSnapPos(a,b,alpha,extra,cap){
     x+=ex; y+=ey;
     if(b.vz!==undefined) z=Math.max(0,z+b.vz*es-450*es*es);
   }
-  return {x:x,y:y,z:z};
+  out.x=x; out.y=y; out.z=z; return out;
 }
 function mpGuestUpdate(dt){
   // 自分の操作をホストへ送る（変化時＋0.1秒ごとの定期送信）
@@ -2949,14 +3066,13 @@ function mpGuestUpdate(dt){
   var smp=mpSampleSnapshots(performance.now());
   if(smp){
     var extra=MP.mode==='play'&&!MP.paused?smp.extra:0;
-    MP.players.forEach(function(p,i){
+    for(var i=0;i<MP.players.length;i++){
+      var p=MP.players[i];
       var sa=smp.a.players[i], sb=smp.b.players[i];
-      if(!sa||!sb) return;
+      if(!sa||!sb) continue;
       if(i!==MP.myId){
-        var pos=mpLerpSnapPos(
-          {x:sa.x,y:sa.y,z:sa.z,vx:sa.vx,vy:sa.vy,vz:sa.vz,at:smp.a.at},
-          {x:sb.x,y:sb.y,z:sb.z,vx:sb.vx,vy:sb.vy,vz:sb.vz,at:smp.b.at,spanMs:smp.spanMs},
-          smp.alpha,extra,52);
+        var pos=mpLerpSnapPos(sa,sb,smp.alpha,extra,52,
+          smp.spanMs||(smp.b.at-smp.a.at),mpPos);
         // 予測→補間の切り替わりで一瞬後戻りして見えないよう、
         // 速度の向きと逆へは1フレームで大きく戻さない（瞬間移動は除く）
         if(Math.abs(pos.x-p.x)<=90){
@@ -2972,14 +3088,10 @@ function mpGuestUpdate(dt){
       p.run=sa.run+(sb.run-sa.run)*smp.alpha;
       p.vx=sa.vx+(sb.vx-sa.vx)*smp.alpha;
       p.vy=sa.vy+(sb.vy-sa.vy)*smp.alpha;
-    });
+    }
     // ボールも補間する（ドリブル中は選手位置から再計算される）
-    var bpos=mpLerpSnapPos(
-      {x:smp.a.ball.x,y:smp.a.ball.y,z:smp.a.ball.z,
-       vx:smp.a.ball.vx,vy:smp.a.ball.vy,vz:smp.a.ball.vz,at:smp.a.at},
-      {x:smp.b.ball.x,y:smp.b.ball.y,z:smp.b.ball.z,
-       vx:smp.b.ball.vx,vy:smp.b.ball.vy,vz:smp.b.ball.vz,at:smp.b.at,spanMs:smp.spanMs},
-      smp.alpha,extra,64);
+    var bpos=mpLerpSnapPos(smp.a.ball,smp.b.ball,smp.alpha,extra,64,
+      smp.spanMs||(smp.b.at-smp.a.at),mpPos);
     ball.x=bpos.x; ball.y=bpos.y; ball.z=bpos.z;
     ball.state=smp.b.ball.state;
     ball.spin=smp.a.ball.spin+(smp.b.ball.spin-smp.a.ball.spin)*smp.alpha;
@@ -3009,18 +3121,29 @@ function mpGuestUpdate(dt){
   }
   if(ball.state==='dribble') mpBallDribble(dt);
 }
+var mpOrder=[0,1,2];
 function mpDraw(){
   beginScene();
-  var order=MP.players.map(function(p,i){ return {p:p,i:i}; })
-    .sort(function(a,b){ return a.p.y-b.p.y; });
+  // 最大3人。描く順（y昇順）は再利用配列の挿入ソートで決める
+  var n=MP.count;
+  for(var i=0;i<n;i++) mpOrder[i]=i;
+  for(var a=1;a<n;a++){
+    var v=mpOrder[a], b=a-1;
+    while(b>=0&&MP.players[mpOrder[b]].y>MP.players[v].y){
+      mpOrder[b+1]=mpOrder[b]; b--;
+    }
+    mpOrder[b+1]=v;
+  }
   var ballBehind=(ball.state==='dribble'||ball.state==='held');
-  order.forEach(function(it){
-    if(ballBehind&&MP.poss===it.i&&ball.state==='dribble') drawBall(ball.x,ball.y,ball.z,1);
-    drawPlayer(it.p,mpName(it.i),
-      {hasBall:MP.poss===it.i&&(MP.mode==='play'||MP.mode==='check'),
-       ring:it.p.char.ring});
-    if(ballBehind&&MP.poss===it.i&&ball.state==='held') drawBall(ball.x,ball.y,ball.z,1);
-  });
+  for(var k=0;k<n;k++){
+    var idx=mpOrder[k], p=MP.players[idx];
+    if(ballBehind&&MP.poss===idx&&ball.state==='dribble') drawBall(ball.x,ball.y,ball.z,1);
+    drawOpts.warn=false; drawOpts.noLabel=false;
+    drawOpts.hasBall=MP.poss===idx&&(MP.mode==='play'||MP.mode==='check');
+    drawOpts.ring=p.char.ring;
+    drawPlayer(p,mpName(idx),drawOpts);
+    if(ballBehind&&MP.poss===idx&&ball.state==='held') drawBall(ball.x,ball.y,ball.z,1);
+  }
   if(!ballBehind) drawBall(ball.x,ball.y,ball.z,1);
   drawHoopFront();
   drawParticlesAndJoy();
@@ -3030,8 +3153,7 @@ function mpDraw(){
 /* --- 対戦用HUD --- */
 function mpSyncClock(){
   var c=Math.ceil(Math.max(0,MP.clock));
-  if(el.clock.textContent!=String(c)) el.clock.textContent=c;
-  el.clock.classList.toggle('low',c<=4&&MP.mode==='play');
+  syncClockDisplay(c,c<=4&&MP.mode==='play');
   mpRefreshButtons();
 }
 function mpSyncHUD(){
@@ -3053,13 +3175,25 @@ function mpSyncHUD(){
   bgmRefresh();
   adRefresh();
 }
+var mpBtnSig='';
 function mpRefreshButtons(force){
   var meOff=MP.poss===MP.myId, main,note,cls,sub,subNote;
   var me=MP.players[MP.myId];
+  var dunk=false;
   if(meOff&&me){
     var nearest=1e9;
-    mpDefs().forEach(function(d){ nearest=Math.min(nearest,dist(me,d)); });
-    var dunk=isDunkRange(me)&&nearest>34;
+    for(var i=0;i<MP.count;i++)
+      if(i!==MP.poss&&MP.players[i]) nearest=Math.min(nearest,dist(me,MP.players[i]));
+    dunk=isDunkRange(me)&&nearest>34;
+  }
+  var moveReady=MP.started&&MP.mode==='play'&&meOff&&me&&me.moveCool<=0&&me.fallen<=0;
+  var dis=!MP.started||MP.mode==='lobby'||MP.mode==='over';
+  var subDis=dis||MP.mode!=='play';
+  var sig=LANG+'|'+GOAL+'|'+meOff+'|'+dunk+'|'+
+    (meOff&&me?shotPoints(me):0)+'|'+moveReady+'|'+dis+'|'+subDis+'|'+MP.mode;
+  if(!force&&sig===mpBtnSig) return;
+  mpBtnSig=sig;
+  if(meOff&&me){
     main=t(dunk?'dunkBtn':'shoot');
     note=dunk?t('dunkNote',{n:dunkPoints()}):shotNote(me);
     cls=dunk?'primary dunk':'primary';
@@ -3068,10 +3202,8 @@ function mpRefreshButtons(force){
     main=t('block'); note=t('blockNote'); cls='primary block';
     sub=t('steal'); subNote=t('stealNote');
   }
-  var moveReady=MP.started&&MP.mode==='play'&&meOff&&me&&me.moveCool<=0&&me.fallen<=0;
-  var dis=!MP.started||MP.mode==='lobby'||MP.mode==='over';
-  setActionButtons(main,note,cls,sub,subNote,moveReady,dis,dis||MP.mode!=='play',
-    'mp'+main+note+sub+MP.mode+moveReady,force);
+  setActionButtons(main,note,cls,sub,subNote,moveReady,dis,subDis,
+    'mp'+main+note+sub+MP.mode+moveReady+dis+subDis,force);
 }
 /* --- 通信（AndroidBtブリッジ） --- */
 function mpSend(obj){
@@ -3397,7 +3529,8 @@ function mpOnMessage(m,from){
   if(MP.role==='host'){
     var id=(typeof from==='number')?from:1;
     if(m.t==='input'){
-      MP.inputs[id]={x:m.x||0,y:m.y||0,mag:clamp(m.mag||0,0,1)};
+      var inp=MP.inputs[id]||(MP.inputs[id]={x:0,y:0,mag:0});
+      inp.x=m.x||0; inp.y=m.y||0; inp.mag=clamp(m.mag||0,0,1);
       MP.lastInputAt[id]=performance.now();
     }else if(m.t==='action'){
       MP.lastInputAt[id]=performance.now();
