@@ -43,6 +43,9 @@ class BannerAd(
     private var adView: AdView? = null
     private var adsInitialized = false
     private var wantVisible = false
+    // 実際に適用済みの表示状態。同じ状態の再適用（AdView の
+    // resume/pause とレイアウト変更の繰り返し）を避ける（v4.4）
+    private var appliedVisible: Boolean? = null
     private val consentInformation: ConsentInformation =
         UserMessagingPlatform.getConsentInformation(activity)
 
@@ -132,18 +135,26 @@ class BannerAd(
             } catch (e: Exception) { /* 広告で本体を止めない */ }
             adView = null
             adsInitialized = false
+            appliedVisible = null
             container.removeAllViews()
             container.visibility = View.GONE
         }
     }
 
     private fun applyVisibility() {
-        container.visibility = if (wantVisible && adView != null) View.VISIBLE else View.GONE
-        if (wantVisible) adView?.resume() else adView?.pause()
+        val show = wantVisible && adView != null
+        if (appliedVisible == show) return
+        appliedVisible = show
+        container.visibility = if (show) View.VISIBLE else View.GONE
+        // resume/pause は表示が実際に変わったときだけ（v4.4）
+        try {
+            if (show) adView?.resume() else adView?.pause()
+        } catch (e: Exception) { /* 広告で本体を止めない */ }
     }
 
     /** バナー枠ごと表示・非表示を切り替える（JS の AdBridge から呼ばれる） */
     fun setVisible(visible: Boolean) {
+        if (wantVisible == visible && appliedVisible != null) return
         wantVisible = visible
         activity.runOnUiThread {
             try { applyVisibility() } catch (e: Exception) { /* 広告で本体を止めない */ }
@@ -181,7 +192,11 @@ class BannerAd(
 
     fun pause() { try { adView?.pause() } catch (e: Exception) { } }
 
-    fun resume() { try { adView?.resume() } catch (e: Exception) { } }
+    fun resume() {
+        // 非表示のバナーは再開しない（表示切り替え時に再開する）
+        if (appliedVisible != true) return
+        try { adView?.resume() } catch (e: Exception) { }
+    }
 
     fun destroy() {
         try { adView?.destroy() } catch (e: Exception) { }

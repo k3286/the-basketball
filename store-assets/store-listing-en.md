@@ -1,6 +1,6 @@
 # The Basketball — English store listing draft
 
-Created: 2026-12-24. Status: v4.3 (versionCode 34) published on Google Play on 2026-12-25 06:01 JST (100%, 176 countries/regions), including the v4.0–v4.2 smoothness/memory improvements and the new music. Previous production release: v3.9 (versionCode 30) on 2026-12-24 at 19:20 JST.
+Created: 2026-12-24. Status: v4.4 (versionCode 35) prepared (game-over screen hang fix). v4.3 (versionCode 34) published on Google Play on 2026-12-25 06:01 JST (100%, 176 countries/regions), including the v4.0–v4.2 smoothness/memory improvements and the new music. Previous production release: v3.9 (versionCode 30) on 2026-12-24 at 19:20 JST.
 Distribution: 176 countries/regions (excluding Vietnam and Brazil).
 UMP consent (EEA/UK/Switzerland + US state opt-out) is integrated in v3.3.
 Japanese original: `store-listing-and-declarations.md` in this folder.
@@ -47,6 +47,10 @@ pick-up-and-play 1-on-1 basketball game.
 • Choose your character: pick your look from five players — Ryota No. 7,
   Marcus No. 23, Lucas No. 1, Zolg No. 99 and Charlie No. 36. Your choice is
   remembered, and opponents see you in that outfit too
+• Player name: enter your name in the versus lobby and opponents see it too
+  (your character's name is used if you leave it blank)
+• Japanese/English: follows your device language, or switch manually in
+  Settings. Exit buttons are on the start and game-over screens
 
 
 • Four dribble moves — crossover, between the legs, behind the back and spin.
@@ -66,7 +70,8 @@ Free to play. Ads are shown on the start screen and the game-over screen only
 
 ## What's new (release notes draft, max 500 characters)
 
-Latest (v4.3, published 2026-12-25): New background music — hip-hop normally, driving rock at match point, and a faster, hotter version when both players are on match point.
+Latest (v4.4): Fixed a hang that could occur on the game-over screen.
+Previous (v4.3, published 2026-12-25): New background music — hip-hop normally, driving rock at match point, and a faster, hotter version when both players are on match point.
 Included in v4.3 (v4.2): Lower memory use in rendering for steadier movement.
 Included in v4.3 (v4.1): Even smoother online and Bluetooth versus play.
 Included in v4.3 (v4.0): Smoother online and Bluetooth versus play; dunks and shots stutter less.
@@ -103,9 +108,11 @@ For the English release (v3.3, published 2026-12-24):
   (page in `docs/privacy-policy-en.html`, published)
 - Help page (English): https://k3286.github.io/the-basketball/help-en.html
   (page in `docs/help-en.html`, published)
-- Screenshots: the set submitted with v3.3 shows the pre-v3.5 UI and old
-  character names. Retake from the current v4.3 screens before the next
-  listing update (Japanese current screens are in `../docs/images/`).
+- Screenshots: retaken 2026-12-25 from the current v4.3 screens, 7 shots
+  (824x1830) in `en/`, same composition as Japanese in `ja/`:
+  1 menu, 2 play, 3 character select, 4 online lobby (fictional name
+  "Taro"), 5 Bluetooth lobby (3 players, fictional names), 6 game over,
+  7 settings. Upload these for the English listing.
 - Feature graphic: check whether the current graphic contains Japanese text;
   if it does, prepare an English version for the English listing. The app icon
   can stay the same.

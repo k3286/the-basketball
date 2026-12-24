@@ -4,8 +4,8 @@
    論理コート 420x600、ジョイスティック式ドラッグ、check/dead の攻守交代、
    パーティクル・ポーズ描画まで試作と同じ。Android版の追加は
    遊び方・設定／フィードバック／更新のお知らせ／広告表示判定。 */
-const APP_VERSION = '4.3';
-const APP_VERSION_CODE = 34;
+const APP_VERSION = '4.4';
+const APP_VERSION_CODE = 35;
 
 /* ---------- 言語（日本語／英語） ----------
    既定は端末言語（日本語→日本語、それ以外→英語）。設定画面で
@@ -562,12 +562,28 @@ function bgmFade(el,target,ms,done){
   var from=el.volume, t0=performance.now();
   el._bgmFade=setInterval(function(){
     var k=ms>0?Math.min(1,(performance.now()-t0)/ms):1;
-    el.volume=clamp(from+(target-from)*k,0,1);
+    try{ el.volume=clamp(from+(target-from)*k,0,1); }catch(e){ k=1; }
     if(k>=1){
       clearInterval(el._bgmFade); el._bgmFade=0;
       if(done) done();
     }
   },40);
+}
+/* 停止は一度だけ・例外で止まらないようにする（v4.4）。
+   試合終了時はBGM停止・広告表示・画面リサイズが重なるため、
+   停止処理を繰り返し走らせない。再生位置の巻き戻し
+   （シーク）はWebViewのメディア処理を
+   詰まらせることがあるので行わない（次回は続きから鳴る）。 */
+function bgmStop(el){
+  if(!el||el.paused||el._bgmStopping) return;
+  el._bgmStopping=true;
+  try{ el.pause(); }catch(e){ /* 音で試合を止めない */ }
+  el._bgmStopping=false;
+}
+function bgmFadeStop(el,ms){
+  if(!el||el.paused||el._bgmFadingOut) return;
+  el._bgmFadingOut=true;
+  bgmFade(el,0,ms,function(){ el._bgmFadingOut=false; bgmStop(el); });
 }
 function bgmPlay(el,target,ms){
   var p;
@@ -579,18 +595,16 @@ function bgmRefresh(){
   var desired=bgmDesiredLevel();
   if(desired<0){
     // 音OFFは即めに、終了・一時停止は少しフェードして止める（位置は保持）
-    bgm.els.forEach(function(el){
-      if(el&&!el.paused) bgmFade(el,0,soundOn?500:150,function(){ el.pause(); });
-    });
+    bgm.els.forEach(function(el){ bgmFadeStop(el,soundOn?500:150); });
     bgm.desired=-1;
     return;
   }
   bgm.desired=desired;
   var el=bgmEnsureTrack(desired), target=BGM_TRACKS[desired].vol;
+  el._bgmFadingOut=false;
   if(bgm.current!==desired){
     bgm.els.forEach(function(other,i){
-      if(other&&i!==desired&&!other.paused)
-        bgmFade(other,0,900,function(){ other.pause(); other.currentTime=0; });
+      if(other&&i!==desired) bgmFadeStop(other,900);
     });
     bgm.current=desired;
     el.volume=0;
@@ -603,7 +617,7 @@ function bgmRefresh(){
 }
 document.addEventListener('visibilitychange',function(){
   if(document.hidden){
-    bgm.els.forEach(function(el){ if(el&&!el.paused){ el.pause(); } });
+    bgm.els.forEach(function(el){ bgmStop(el); });
   }else bgmRefresh();
 });
 window.__bgm={
@@ -657,6 +671,7 @@ function swapPossession(reason){
   startPossession(next, reason || t(next==='you'?'yourOffense':'cpuOffense'));
 }
 function checkWin(){
+  if(G.mode==='over') return true;   // 終了処理は一度だけ（v4.4）
   if(G.score.you>=GOAL||G.score.cpu>=GOAL){
     G.mode='over'; G.winner=G.score.you>=GOAL?'you':'cpu';
     bgmRefresh();
@@ -1337,11 +1352,12 @@ function layoutCourt(){
   stage.style.width=Math.round(stageW)+'px';
   stage.style.height=Math.round(stageH)+'px';
 }
-function resize(){
+function resizeNow(){
   layoutCourt();
   var r=stage.getBoundingClientRect();
-  if(r.width<10||r.height<10) return;
+  if(!isFinite(r.width)||!isFinite(r.height)||r.width<10||r.height<10) return;
   var dpr=Math.min(window.devicePixelRatio||1,2);
+  if(!isFinite(dpr)||dpr<=0) dpr=1;
   // 同じ大きさ・同じDPRなら作り直さない（cv.width代入は
   // バッキングストアの再確保になるため v4.2）
   if(cv.width===Math.round(r.width*dpr)&&cv.height===Math.round(r.height*dpr)
@@ -1352,7 +1368,16 @@ function resize(){
   view.s=Math.min(r.width/W,r.height/H);
   view.ox=(r.width-W*view.s)/2; view.oy=(r.height-H*view.s)/2;
   view.dpr=dpr;
-  courtLayer=null; // 拡大率が変わったら静的コートを作り直す
+  releaseCourtLayer(); // 拡大率が変わったら静的コートを作り直す
+}
+/* 広告の表示切り替え等でリサイズが連続しても、1フレームに
+   1回だけ処理する（v4.4。キャンバス再確保とコート再描画の
+   繰り返しでメインスレッドを塞がない）。 */
+var resizeQueued=false;
+function resize(){
+  if(resizeQueued) return;
+  resizeQueued=true;
+  requestAnimationFrame(function(){ resizeQueued=false; resizeNow(); });
 }
 window.addEventListener('resize',resize);
 
@@ -1805,6 +1830,11 @@ function drawPlayer(p,label,opts){
    一度だけ別キャンバスに描いて毎フレーム貼るだけにする（v4.1）。
    見た目は従来と同一。拡大率・DPRが変わったら作り直す。 */
 var courtLayer=null, courtLayerKey='';
+/* 旧キャンバスのバッキングストアを明示的に解放する（v4.4） */
+function releaseCourtLayer(){
+  if(courtLayer){ courtLayer.width=0; courtLayer.height=0; }
+  courtLayer=null; courtLayerKey='';
+}
 function staticCourtLayer(){
   var key=Math.round(view.s*view.dpr*1000);
   if(courtLayer&&courtLayerKey===key) return courtLayer;
@@ -1857,8 +1887,10 @@ function drawFloorBackdrop(){
 function backdropStrip(rx,ry,rw,rh){
   if(rw<=0||rh<=0) return;
   var plankW=47*view.s;
+  // 拡大率が異常な値でも無限ループにしない（v4.4）
+  if(!isFinite(plankW)||plankW<1) return;
   var i0=Math.floor((rx-view.ox)/plankW);
-  for(var i=i0;;i++){
+  for(var i=i0,n=0;n<64;i++,n++){
     var x=view.ox+i*plankW;
     if(x>=rx+rw) break;
     var fx=Math.max(x,rx), fw=Math.min(x+plankW+1,rx+rw)-fx;
@@ -1947,15 +1979,27 @@ function drawPaused(){
    ゲーム画面には出さない。表示可否は Android 側の AndroidAd ブリッジへ
    通知し、変わったときだけ送る。ブリッジが無い環境（ブラウザ等）では
    何もしない。 */
-var adVisible=null;
+var adVisible=null, adSent=null, adTimer=0;
 var adOverlayEl=document.getElementById('overlay');
 var adOverEl=document.getElementById('over');
+/* ブリッジ通知はフレーム処理の外へずらし、短時間の切り替えは
+   最後の状態だけ送る（v4.4）。試合終了時はBGM停止・パーティクル・
+   広告表示に伴う画面リサイズが重なるため、ネイティブ側の
+   レイアウト変更を更新処理の中で起こさない。 */
 function adRefresh(){
   var show=!adOverlayEl.hidden || !adOverEl.hidden;
-  if(show===adVisible) return;
   adVisible=show;
-  if(window.AndroidAd && AndroidAd.setBannerVisible)
-    AndroidAd.setBannerVisible(show);
+  if(show===adSent) return;
+  clearTimeout(adTimer);
+  adTimer=setTimeout(function(){
+    adTimer=0;
+    if(adVisible===adSent) return;
+    adSent=adVisible;
+    try{
+      if(window.AndroidAd && AndroidAd.setBannerVisible)
+        AndroidAd.setBannerVisible(adSent);
+    }catch(e){ /* 広告で試合を止めない */ }
+  },120);
 }
 window.__ad={ refresh:adRefresh, visible:function(){ return adVisible; } };
 
@@ -2612,6 +2656,7 @@ function mpEndPossessionFor(kind,actor,delay){
   mpEndPossession(next,reason,delay);
 }
 function mpCheckWin(){
+  if(MP.mode==='over') return true;   // 終了処理は一度だけ（v4.4）
   for(var i=0;i<MP.count;i++){
     if(MP.scores[i]>=GOAL){
       MP.mode='over'; MP.winner=i; bgmRefresh(); SFX.buzzer();
