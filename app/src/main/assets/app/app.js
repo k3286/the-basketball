@@ -4,11 +4,11 @@
    論理コート 420x600、ジョイスティック式ドラッグ、check/dead の攻守交代、
    パーティクル・ポーズ描画まで試作と同じ。Android版の追加は
    遊び方・設定／フィードバック／更新のお知らせ／広告表示判定。 */
-const APP_VERSION = '3.4';
-const APP_VERSION_CODE = 25;
+const APP_VERSION = '3.5';
+const APP_VERSION_CODE = 26;
 
 /* ---------- 言語（日本語／英語） ----------
-   既定は端末言語（日本語→日本語、それ以外→英語）。遊び方・設定で
+   既定は端末言語（日本語→日本語、それ以外→英語）。設定画面で
    自動／日本語／English を選んで保存できる。対戦の同期データには
    表示文言を入れず、キー（bigKey等）や既定名のパターンで渡し、
    各端末が自分の言語で表示する（旧版相手の文言も読める）。 */
@@ -26,17 +26,19 @@ var LANG=resolveLang();
 var STRINGS={
 ja:{
   title:'ザ・バスケ', subtitle:'1on1 バスケットボール',
-  howIntro:'<span>指で選手を動かして、</span><span>シュートを決めよう。</span><span>ゴール近くではダンク！</span><span>守るときは手を広げて、</span><span>ブロックとスティール。</span>',
+  howIntro:'指で動かしてシュート。ゴール近くではダンク！',
   diff_easy:'やさしい', diff_normal:'ふつう', diff_hard:'つよい',
   goalBtn:'{n}点先取', target:'{n}点先取',
-  charEntry:'キャラクターを選ぶ（{name}）', start:'試合開始', helpBtn:'遊び方・設定',
-  btEntry:'Bluetooth対戦（2〜3人）', onlineEntry:'オンライン対戦（2〜3人）',
+  charEntry:'{name}', charTapHint:'タップでキャラクター変更', start:'試合開始', helpBtn:'遊び方',
+  settingsBtn:'設定', settingsTitle:'設定', soundLabel:'音',
+  diffLabel:'難易度', goalLabel:'点数', versusLabel:'対戦（2〜3人）',
+  btEntry:'Bluetooth', onlineEntry:'オンライン', menuBtn:'メニューへ戻る',
   exitApp:'アプリを終了', exitConfirm:'アプリを終了しますか？',
   version:'バージョン {v}', versionFull:'ザ・バスケ バージョン {v}',
   charSub:'キャラクターを選ぼう', charNote:'対戦相手にも、この姿で見えます',
-  charClose:'この姿で決定', charAgain:'あとからいつでも変えられます',
+  charClose:'決定', charBack:'戻る', charPrev:'前のキャラクター', charNext:'次のキャラクター', charAgain:'あとからいつでも変えられます',
   charAria:'{name} 背番号{num}', charNameNum:'{name} {num}',
-  again:'もう一試合', win:'勝利！', lose:'敗北…',
+  again:'もう一回', win:'勝利！', lose:'敗北…',
   overStats:'あなた <b>{you}</b> − <b>{cpu}</b> CPU<br>ダンク {dunk}回 ・ アンクルブレイク {ankle}回<br>ブロック {block}回 ・ スティール {steal}回',
   mpWin:'{name}の勝利', mpOverHost:'<br>もう一試合はホストが始めます',
   mpOverGuest:'<br>ホストがもう一試合を始めるのを待っています',
@@ -51,12 +53,12 @@ ja:{
     '<b>得点</b>：通常のシュート2点、3ポイントラインの外から3点、ダンク2点。ただし<b>5点先取のときは、通常1点、ダンクとスリーが2点</b>になります',
     '<b>Bluetooth対戦</b>：近くのスマホ2〜3台で対戦できます。1台が「部屋を作る」、他の人は「部屋に参加する」でそのスマホを選んでください。オフェンス1人に対してディフェンスは最大2人です',
     '<b>オンライン対戦</b>：離れた人とも2〜3人で対戦できます。1人が「オンラインの部屋を作る」で6桁の部屋コードを出し、他の人はそのコードを入力して参加してください。集まったら部屋を作った人が「対戦を始める」を押します。インターネット接続が必要です',
-    '<b>BGM</b>：試合中は音楽が流れます。どちらかが先取まであと1点（リーチ）になると曲が変わり、両者リーチではさらに激しくなります。「音 OFF」で効果音と一緒に止まります',
-    '<b>キャラクター</b>：開始画面の「キャラクターを選ぶ」で、いつもの・黒人（23）・白人（1）・宇宙人（99）・お猿（36）から選べます。選んだ姿は覚えていて、Bluetooth対戦・オンライン対戦でも相手にその姿で見えます',
-    '<b>終了</b>：開始画面の「アプリを終了」を押すと、確認のあとアプリが終了します',
-    '<b>広告</b>：開始画面と試合終了画面の下にバナー広告が表示されます。ゲーム中は表示されません。地域によっては、広告に関する同意の確認が表示されます。同意の変更はこの画面の「広告のプライバシー設定」からできます',
+    '<b>BGM</b>：試合中は音楽が流れます。どちらかが先取まであと1点（リーチ）になると曲が変わり、両者リーチではさらに激しくなります。「音 OFF」（試合画面・設定画面）で効果音と一緒に止まります',
+    '<b>キャラクター</b>：開始画面のキャラクター表示をタップして、いつもの・黒人（23）・白人（1）・宇宙人（99）・お猿（36）から選べます。選んだ姿は覚えていて、Bluetooth対戦・オンライン対戦でも相手にその姿で見えます',
+    '<b>終了・メニュー</b>：開始画面と試合終了画面の「アプリを終了」で確認のあと終了します。試合終了画面の「メニューへ戻る」で開始画面に戻れます',
+    '<b>広告</b>：開始画面と試合終了画面の下にバナー広告が表示されます。ゲーム中は表示されません。地域によっては、広告に関する同意の確認が表示されます。同意の変更は設定画面の「広告のプライバシー設定」からできます',
     '<b>対戦の交代</b>（Bluetooth・オンライン共通）：ブロックやスティールで止めた人が次のオフェンス。それ以外（得点・ミス・時間切れ）は次の順番の人がオフェンスになります（2人対戦だけは、得点した人が次もオフェンス）',
-    '<b>言語</b>：この画面の「言語」で自動／日本語／English を選べます。自動は端末の言語に合わせます'
+    '<b>設定</b>：開始画面の「設定」で音のON/OFF、言語（自動／日本語／English）、広告のプライバシー設定、フィードバックなどを変えられます'
   ],
   feedback:'フィードバックを送る', privacy:'プライバシーポリシー', privacyOptions:'広告のプライバシー設定', close:'閉じる',
   you:'あなた', cpu:'CPU', offense:'● オフェンス', defense:'ディフェンス',
@@ -91,7 +93,13 @@ ja:{
   btStatusInit:'近くのスマホと対戦します。どちらか選んでください。',
   btHost:'部屋を作る', btJoin:'部屋に参加する', onlineHost:'オンラインの部屋を作る',
   roomCodeLabel:'部屋コード（6桁）', onlineJoin:'コードで参加する',
-  playersHead:'参加している人', btClose:'閉じる',
+  playersHead:'参加している人', btClose:'キャンセルして戻る',
+  btSteps:['1台が「部屋を作る」を押す','他の人は「部屋に参加する」でそのスマホを選ぶ','集まったらホストが「対戦を始める」'],
+  onlineSteps:['1人が「オンラインの部屋を作る」を押す','部屋コードを相手に伝える（コピー・共有できます）','相手はコードを入力して参加。集まったらホストが開始'],
+  roomCodeBigLabel:'部屋コード', copyCode:'コードをコピー', shareCode:'コードを共有',
+  copied:'部屋コードをコピーしました。相手に伝えてください。',
+  copyFail:'コピーできませんでした。上のコードを相手に伝えてください。',
+  shareText:'ザ・バスケ オンライン対戦の部屋コード: {code}',
   btGoal:'オフェンス1人・ディフェンス最大2人／{n}点先取', hostSetting:'（ホストの設定）',
   waitingPlayers:'参加者を待っています', startCount:'対戦を始める（{n}人）',
   hostSuffix:'（ホスト）', unnamedPhone:'名前のないスマホ', connectTo:'{name} につなぐ',
@@ -127,15 +135,17 @@ ja:{
 },
 en:{
   title:'The Basketball', subtitle:'1-on-1 Basketball',
-  howIntro:'Move your player and score. Dunk up close! On defense, spread your arms to block and steal.',
+  howIntro:'Move and shoot — dunk up close!',
   diff_easy:'Easy', diff_normal:'Normal', diff_hard:'Hard',
   goalBtn:'First to {n}', target:'First to {n}',
-  charEntry:'Choose character ({name})', start:'Start match', helpBtn:'How to play',
-  btEntry:'Bluetooth (2–3 players)', onlineEntry:'Online (2–3 players)',
+  charEntry:'{name}', charTapHint:'Tap to change character', start:'Play', helpBtn:'How to play',
+  settingsBtn:'Settings', settingsTitle:'Settings', soundLabel:'Sound',
+  diffLabel:'Difficulty', goalLabel:'Points', versusLabel:'Versus (2–3 players)',
+  btEntry:'Bluetooth', onlineEntry:'Online', menuBtn:'Menu',
   exitApp:'Exit', exitConfirm:'Exit the app?',
   version:'Version {v}', versionFull:'The Basketball version {v}',
   charSub:'Choose your character', charNote:'Opponents will see you like this',
-  charClose:'Play as this character', charAgain:'You can change anytime',
+  charClose:'OK', charBack:'Back', charPrev:'Previous character', charNext:'Next character', charAgain:'You can change anytime',
   charAria:'{name}, No. {num}', charNameNum:'{name} No. {num}',
   again:'Play again', win:'You win!', lose:'You lose…',
   overStats:'You <b>{you}</b> − <b>{cpu}</b> CPU<br>Dunks {dunk} · Ankle breaks {ankle}<br>Blocks {block} · Steals {steal}',
@@ -153,11 +163,11 @@ en:{
     '<b>Bluetooth</b>: Play on 2–3 nearby phones. One player creates a room, the others join and pick that phone. One offense vs up to two defense.',
     '<b>Online</b>: Play 2–3 people from anywhere. One player creates a room and shares the 6-digit code; the others enter it to join. The host taps “Start match”. Internet required.',
     '<b>BGM</b>: Music plays during matches and changes at match point, and again when both are at match point. “Sound OFF” stops it with the effects.',
-    '<b>Characters</b>: Choose Classic No. 7, Red No. 23, Purple No. 1, Alien No. 99, or Monkey No. 36. Your choice is saved and shown to opponents.',
-    '<b>Exit</b>: Tap “Exit” on the start screen and confirm to close the app.',
-    '<b>Ads</b>: A banner ad appears below the start and game-over screens only, never during play. Depending on your region, you may be asked for consent about ads. You can change your choice anytime from “Ad privacy options” on this screen.',
+    '<b>Characters</b>: Tap the character on the start screen to choose Classic No. 7, Red No. 23, Purple No. 1, Alien No. 99, or Monkey No. 36. Your choice is saved and shown to opponents.',
+    '<b>Exit / Menu</b>: Tap “Exit” on the start or game-over screen and confirm to close the app. “Menu” on the game-over screen returns to the start screen.',
+    '<b>Ads</b>: A banner ad appears below the start and game-over screens only, never during play. Depending on your region, you may be asked for consent about ads. You can change your choice anytime from “Ad privacy options” in Settings.',
     '<b>Possession in matches</b> (Bluetooth / online): A block or steal gives the ball to that defender. Otherwise the next player in order gets it (in 2-player games, the scorer keeps it).',
-    '<b>Language</b>: Choose Auto / 日本語 / English above. Auto follows your device language.'
+    '<b>Settings</b>: Sound on/off, language (Auto / 日本語 / English), ad privacy options and feedback are in “Settings” on the start screen.'
   ],
   feedback:'Send feedback', privacy:'Privacy policy', privacyOptions:'Ad privacy options', close:'Close',
   you:'You', cpu:'CPU', offense:'● Offense', defense:'Defense',
@@ -192,7 +202,13 @@ en:{
   btStatusInit:'Play with a nearby phone. Choose one.',
   btHost:'Create room', btJoin:'Join room', onlineHost:'Create online room',
   roomCodeLabel:'Room code (6 digits)', onlineJoin:'Join with code',
-  playersHead:'Players', btClose:'Close',
+  playersHead:'Players', btClose:'Cancel and go back',
+  btSteps:['One phone taps “Create room”','Others tap “Join room” and pick that phone','When everyone is in, the host starts the match'],
+  onlineSteps:['One player taps “Create online room”','Share the room code (copy or share buttons below)','Others enter the code to join; the host starts'],
+  roomCodeBigLabel:'Room code', copyCode:'Copy code', shareCode:'Share code',
+  copied:'Room code copied. Send it to the other players.',
+  copyFail:'Copy failed. Please tell the other players the code above.',
+  shareText:'The Basketball online room code: {code}',
   btGoal:'1 offense vs up to 2 defense / First to {n}', hostSetting:' (host setting)',
   waitingPlayers:'Waiting for players', startCount:'Start match ({n} players)',
   hostSuffix:' (host)', unnamedPhone:'Unnamed phone', connectTo:'Connect to {name}',
@@ -1853,12 +1869,23 @@ function applyLang(){
   document.querySelectorAll('.app-title').forEach(function(e){ e.textContent=t('title'); });
   setText('subTitle','subtitle');
   var how=document.getElementById('howIntro'); if(how) how.innerHTML=t('howIntro');
-  setText('btnStart','start'); setText('btnHelp','helpBtn');
-  setText('btnBt','btEntry'); setText('btnOnline','onlineEntry'); setText('btnExit','exitApp');
+  setText('btnStart','start'); setText('btnHelp','helpBtn'); setText('btnSettings','settingsBtn');
+  setText('settingsTitle','settingsTitle'); setText('soundLabel','soundLabel');
+  setText('diffLabel','diffLabel'); setText('goalLabel','goalLabel');
+  setText('versusLabel','versusLabel'); setText('charEntryHint','charTapHint');
+  setText('btnMenuOver','menuBtn'); setText('btnSettingsClose','close');
+  setText('roomCodeBigLabel','roomCodeBigLabel');
+  setText('btnCopyCode','copyCode'); setText('btnShareCode','shareCode');
+  syncLobbySteps(); syncSoundUI();
+  setText('btnBt','btEntry'); setText('btnOnline','onlineEntry');
+  setText('btnExit','exitApp'); setText('btnExitOver','exitApp');
   setText('verText','version',{v:APP_VERSION});
   setText('verText2','versionFull',{v:APP_VERSION});
   setText('charSub','charSub'); setText('charNote','charNote');
-  setText('btnCharClose','charClose'); setText('charAgain','charAgain');
+  setText('btnCharClose','charClose'); setText('btnCharBack','charBack');
+  var pv=document.getElementById('btnCharPrev'), nx=document.getElementById('btnCharNext');
+  if(pv) pv.setAttribute('aria-label',t('charPrev'));
+  if(nx) nx.setAttribute('aria-label',t('charNext')); setText('charAgain','charAgain');
   setText('btnAgain','again');
   setText('helpTitle','helpTitle'); setText('langTitle','langTitle');
   var helpList=document.getElementById('helpList');
@@ -1878,8 +1905,7 @@ function applyLang(){
     b.querySelector('small').textContent=t('moveNote_'+mv);
   });
   setText('btnReset','reset');
-  var soundBtn=document.getElementById('btnSound');
-  if(soundBtn) soundBtn.textContent=t(soundOn?'soundOn':'soundOff');
+  syncSoundUI();
   var pauseBtn=document.getElementById('btnPause');
   if(pauseBtn) pauseBtn.textContent=MP.active&&MP.role!=='host'
     ? t('quit') : t((MP.active?MP.paused:G.paused)?'resume':'pause');
@@ -1951,9 +1977,16 @@ function syncCharUI(){
   var nameEl=document.getElementById('charEntryText');
   if(nameEl) nameEl.textContent=t('charEntry',{name:charNameNum(c)});
   var selEl=document.getElementById('charSelName');
-  if(selEl) selEl.textContent=charName(c);
+  if(selEl) selEl.textContent=charNameNum(c);
   var prev=document.getElementById('charPreview');
   if(prev) drawCharFigure(prev,myCharId,3.1,196,262);
+  var menuPrev=document.getElementById('menuCharPreview');
+  if(menuPrev) drawCharFigure(menuPrev,myCharId,1.45,52,112);
+  document.querySelectorAll('#charDots button').forEach(function(d){
+    var sel=d.getAttribute('data-char')===myCharId;
+    d.classList.toggle('sel',sel);
+    d.setAttribute('aria-pressed',sel?'true':'false');
+  });
   document.querySelectorAll('.char-card').forEach(function(b){
     var sel=b.getAttribute('data-char')===myCharId;
     b.classList.toggle('sel',sel);
@@ -1980,11 +2013,31 @@ function syncCharUI(){
     box.appendChild(b);
     drawCharFigure(cv2,c.id,1.12,50,88);
   });
+  var dots=document.getElementById('charDots');
+  if(dots) CHARACTERS.forEach(function(c){
+    var d=document.createElement('button');
+    d.type='button'; d.setAttribute('data-char',c.id);
+    d.setAttribute('aria-label',t('charAria',{name:charName(c),num:c.num}));
+    d.addEventListener('click',function(){ audio(); setMyCharacter(c.id); });
+    dots.appendChild(d);
+  });
+  var charOpenId=myCharId;
+  function stepChar(dir){
+    var i=CHARACTERS.findIndex(function(c){ return c.id===myCharId; });
+    var n=CHARACTERS[(i+dir+CHARACTERS.length)%CHARACTERS.length];
+    audio(); setMyCharacter(n.id);
+  }
+  document.getElementById('btnCharPrev').addEventListener('click',function(){ stepChar(-1); });
+  document.getElementById('btnCharNext').addEventListener('click',function(){ stepChar(1); });
   document.getElementById('btnChar').addEventListener('click',function(){
-    audio(); syncCharUI();
+    audio(); charOpenId=myCharId; syncCharUI();
     document.getElementById('charSelect').hidden=false;
   });
   document.getElementById('btnCharClose').addEventListener('click',function(){
+    document.getElementById('charSelect').hidden=true;
+  });
+  document.getElementById('btnCharBack').addEventListener('click',function(){
+    if(myCharId!==charOpenId) setMyCharacter(charOpenId);
     document.getElementById('charSelect').hidden=true;
   });
   syncCharUI();
@@ -2020,13 +2073,20 @@ document.getElementById('btnPause').addEventListener('click',function(){
   this.textContent=t(G.paused?'resume':'pause');
   bgmRefresh();
 });
-document.getElementById('btnSound').addEventListener('click',function(){
+function syncSoundUI(){
+  ['btnSound','btnSoundSetting'].forEach(function(id){
+    var b=document.getElementById(id); if(!b) return;
+    b.textContent=t(soundOn?'soundOn':'soundOff');
+    b.setAttribute('aria-pressed',soundOn?'true':'false');
+  });
+}
+function toggleSound(){
   soundOn=!soundOn;
-  this.textContent=t(soundOn?'soundOn':'soundOff');
-  this.setAttribute('aria-pressed',soundOn?'true':'false');
+  syncSoundUI();
   if(soundOn) audio();
   bgmRefresh();
-});
+}
+document.getElementById('btnSound').addEventListener('click',toggleSound);
 
 /* ---------- main loop ---------- */
 resetPositions();
@@ -2058,20 +2118,38 @@ setTimeout(resize,60); setTimeout(resize,350);
 /* ---------- Android版の追加: 遊び方・設定 / フィードバック ---------- */
 document.getElementById('btnHelp').addEventListener('click',function(){
   document.getElementById('help').hidden=false;
-  refreshPrivacyOptionsBtn();
 });
 document.getElementById('btnHelpClose').addEventListener('click',function(){
   document.getElementById('help').hidden=true;
+});
+document.getElementById('btnSettings').addEventListener('click',function(){
+  syncSoundUI(); refreshPrivacyOptionsBtn();
+  document.getElementById('settings').hidden=false;
+});
+document.getElementById('btnSettingsClose').addEventListener('click',function(){
+  document.getElementById('settings').hidden=true;
+});
+document.getElementById('btnSoundSetting').addEventListener('click',toggleSound);
+/* 試合終了画面からメニューへ: 対戦中は退出、1人プレイは開始画面へ戻す */
+document.getElementById('btnMenuOver').addEventListener('click',function(){
+  if(MP.active){ mpLeave(t('leftMatch')); return; }
+  document.getElementById('over').hidden=true;
+  document.getElementById('overlay').hidden=false;
+  G=newGame(); resetPositions(); syncHUD(); adRefresh();
 });
 function openExternal(url){
   if(window.AndroidLink && AndroidLink.open) AndroidLink.open(url);
   else window.open(url,'_blank');
 }
-document.getElementById('btnExit').addEventListener('click',function(){
+/* 終了ボタン（開始画面・試合終了画面で共通）: 確認してから
+   Android側の finishAndRemoveTask() を呼ぶ。キャンセルでは戻るだけ。 */
+function confirmExitApp(){
   if(!window.confirm(t('exitConfirm'))) return;
   if(window.AndroidApp && AndroidApp.exitApp) AndroidApp.exitApp();
   else window.close();
-});
+}
+document.getElementById('btnExit').addEventListener('click',confirmExitApp);
+document.getElementById('btnExitOver').addEventListener('click',confirmExitApp);
 const FEEDBACK_URL = 'https://docs.google.com/forms/d/e/1FAIpQLSdjpb5M2tBvlSvaW4_9JNNCQXbIRAhSEvvzs9u5tfqqeKmGqQ/viewform';
 document.getElementById('btnFeedback').addEventListener('click',function(){
   openExternal(FEEDBACK_URL);
@@ -2976,12 +3054,46 @@ function btRenderDevices(){
     box.appendChild(b);
   });
 }
+function syncLobbySteps(){
+  var box=document.getElementById('lobbySteps'); if(!box) return;
+  var online=!document.getElementById('onlineBox').hidden;
+  box.innerHTML=STRINGS[LANG][online?'onlineSteps':'btSteps'].map(function(x){
+    return '<li>'+x+'</li>'; }).join('');
+}
+function showRoomCode(code){
+  var box=document.getElementById('roomCodeBox'); if(!box) return;
+  document.getElementById('roomCodeBig').textContent=code;
+  box.hidden=!code;
+}
 function openLobby(online){
   document.getElementById('btLobby').hidden=false;
   document.getElementById('onlineBox').hidden=!online;
   document.getElementById('btBox').hidden=online;
   document.getElementById('lobbyTitle').textContent=t(online?'onlineTitle':'btTitle');
+  showRoomCode('');
+  syncLobbySteps();
 }
+function copyRoomCode(){
+  var code=document.getElementById('roomCodeBig').textContent;
+  function done(ok){ btSetStatus(t(ok?'copied':'copyFail')); }
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(code).then(function(){ done(true); },
+      function(){ done(false); });
+  }else{
+    var ta=document.createElement('textarea');
+    ta.value=code; document.body.appendChild(ta); ta.select();
+    var ok=false;
+    try{ ok=document.execCommand('copy'); }catch(e){ ok=false; }
+    ta.remove(); done(ok);
+  }
+}
+document.getElementById('btnCopyCode').addEventListener('click',copyRoomCode);
+document.getElementById('btnShareCode').addEventListener('click',function(){
+  var code=document.getElementById('roomCodeBig').textContent;
+  if(navigator.share){
+    navigator.share({text:t('shareText',{code:code})}).catch(function(){ /* 共有をやめただけ */ });
+  }else copyRoomCode();
+});
 document.getElementById('btnBt').addEventListener('click',function(){
   audio();
   openLobby(false);
@@ -3013,6 +3125,7 @@ document.getElementById('btnBtClose').addEventListener('click',function(){
   else{
     MP.active=false; MP.role=null;
     mpCloseTransport();
+    showRoomCode('');
     document.getElementById('btLobby').hidden=true;
   }
 });
@@ -3181,7 +3294,7 @@ var OnlineLink={
     this.req('PUT','/rooms/'+this.code,
       {meta:{host:this.uid,goal:goalSetting,created:Date.now()},guests:null})
     .then(function(){
-      btSetStatus(t('codeIs',{code:self.code}));
+      btSetStatus(t('codeIs',{code:self.code})); showRoomCode(self.code);
       [1,2].forEach(function(slot){
         self.listen('/rooms/'+self.code+'/guests/'+slot,function(v){
           if(v&&v.uid&&!self.joinedSlots[slot]){

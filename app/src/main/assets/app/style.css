@@ -275,7 +275,8 @@ html[lang="en"] .trole { font-size:10.5px; }
   html[lang="en"] .card h1 { font-size:44px; }
 }
 
-/* 終了ボタン（v3.4）: 開始画面の最下部、誤タップしにくい確認付き */
+/* 終了ボタン（v3.4開始画面／v3.5試合終了画面）: 誤タップしにくい確認付き */
+#over .exit-entry { margin-top:10px; margin-bottom:0; }
 .exit-entry { width:100%; min-height:46px; margin-bottom:6px; padding:9px 4px;
   font-size:clamp(14px,4vw,16px); white-space:nowrap;
   background:transparent; border:2px solid #7e97c4; color:#dbe7ff; }
@@ -284,3 +285,68 @@ html[lang="en"] .trole { font-size:10.5px; }
   .mode-btns { margin-bottom:5px; }
   .char-entry { margin-bottom:5px; padding:8px 4px; }
 }
+
+/* ---- v3.5 試合画面以外のUI整理 ---- */
+#settings { position:fixed; inset:0; display:flex; align-items:center; justify-content:center;
+  background:rgba(3,8,28,.62); padding:6px; z-index:3; }
+#settings .card { overflow:hidden; }
+#settings .ghost { margin-bottom:8px; }
+#btnSettingsClose { width:100%; padding:11px; }
+.setting-row { display:flex; align-items:center; justify-content:space-between;
+  gap:10px; margin-bottom:10px; font-weight:bold; }
+.setting-row button { min-height:44px; padding:8px 22px; }
+/* スタート画面: タイトルと大きな試合開始が主役、他は小さく */
+.menu-card .how { margin-bottom:6px; }
+.menu-card .char-entry { display:flex; align-items:center; justify-content:center; gap:12px;
+  padding:4px 10px; margin-bottom:8px; min-height:64px; }
+#menuCharPreview { width:56px; height:56px; flex:none; }
+.char-entry-text { display:flex; flex-direction:column; align-items:flex-start; line-height:1.25; }
+.char-entry-text small { font-size:11.5px; font-weight:normal; opacity:.85; }
+#btnStart { width:100%; font-size:clamp(22px,6vw,27px); padding:14px 4px; margin-bottom:9px;
+  background:linear-gradient(180deg,#ff9a1f,#f2760a); box-shadow:0 6px 0 #a34e02; }
+.chip-row { display:flex; align-items:center; gap:8px; margin-bottom:6px; }
+.chip-label { flex:none; width:52px; text-align:right; font-size:13px; font-weight:bold; color:#9db4dd; }
+html[lang="en"] .chip-label { width:76px; font-size:12px; }
+.chip-row .diff, .chip-row .goal { flex:1; margin-bottom:0; gap:6px; }
+.chip-row .diff button, .chip-row .goal button { min-height:38px; padding:6px 4px;
+  font-size:clamp(13px,3.8vw,15px); border-radius:999px; }
+.section-label { margin:4px 0 5px; font-size:13px; font-weight:bold; color:#9db4dd; text-align:left; }
+.menu-card .mode-btns { margin-bottom:8px; }
+.menu-foot { display:flex; gap:8px; }
+.menu-foot button { flex:1; min-height:44px; padding:7px 2px; font-size:clamp(13px,3.8vw,15px);
+  background:transparent; border:2px solid #33509e; color:#dbe7ff; white-space:nowrap; }
+.menu-foot .exit-entry { width:auto; margin-bottom:0; border-color:#7e97c4; }
+@media (max-height:720px) {
+  .menu-card .char-entry { min-height:54px; margin-bottom:5px; }
+  #menuCharPreview { width:46px; height:46px; }
+  #btnStart { padding:10px 4px; margin-bottom:6px; font-size:22px; }
+  .chip-row { margin-bottom:4px; }
+  .chip-row .diff button, .chip-row .goal button { min-height:34px; }
+  .menu-card .mode-btns { margin-bottom:5px; }
+  .menu-foot button { min-height:40px; }
+}
+/* 試合終了画面 */
+#over .over-menu { margin:10px 0 0; }
+#over .exit-entry { margin-top:8px; }
+/* キャラクター選択: 左右切替とドット */
+.char-stage { display:flex; align-items:center; justify-content:center; gap:6px; }
+.char-nav { flex:none; width:48px; height:64px; min-height:64px; font-size:34px; padding:0;
+  background:#13265a; border:2px solid #33509e; }
+#charDots { display:flex; justify-content:center; gap:10px; margin:2px 0 8px; }
+#charDots button { width:16px; height:16px; min-height:16px; padding:0; border-radius:50%;
+  background:#33509e; border:2px solid #7e97c4; }
+#charDots button.sel { background:#ffb020; border-color:#ffb020; }
+.char-actions { margin-bottom:4px; }
+.char-actions .ghost { flex:1; }
+.char-actions #btnCharClose { flex:1.4; width:auto; }
+@media (max-height:720px) { .char-nav { height:52px; min-height:52px; } }
+/* 対戦の待ち画面: 手順と大きな部屋コード */
+.lobby-steps { text-align:left; margin:0 0 8px; padding-left:1.4em;
+  font-size:13.5px; line-height:1.55; color:#c7d5f2; overflow:visible; }
+#roomCodeBox { margin-bottom:8px; }
+.room-code-label { margin:0; font-size:13px; font-weight:bold; color:#9db4dd; }
+#roomCodeBig { margin:2px 0 8px; font-size:44px; font-weight:900; letter-spacing:.18em; color:#ffb020; }
+#roomCodeBox .menu-btns { margin-bottom:0; }
+#roomCodeBox .ghost { margin-bottom:0; }
+
+#onlineBox .menu-btns button { flex:1; }

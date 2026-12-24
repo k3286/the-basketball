@@ -31,42 +31,58 @@
   <div id="message" aria-live="polite"></div>
 </main>
   <div id="overlay">
-    <div class="card">
+    <div class="card menu-card">
       <h1 class="app-title">ザ・バスケ</h1>
       <p class="sub" id="subTitle">1on1 バスケットボール</p>
-      <p class="how" id="howIntro"><span>指で選手を動かして、</span><span>シュートを決めよう。</span><span>ゴール近くではダンク！</span><span>守るときは手を広げて、</span><span>ブロックとスティール。</span></p>
-      <div class="diff" role="group" aria-label="難易度">
-        <button type="button" data-diff="easy" aria-pressed="false">やさしい</button>
-        <button type="button" data-diff="normal" class="sel" aria-pressed="true">ふつう</button>
-        <button type="button" data-diff="hard" aria-pressed="false">つよい</button>
+      <p class="how" id="howIntro">指で動かしてシュート。近くではダンク！</p>
+      <button type="button" id="btnChar" class="char-entry">
+        <canvas id="menuCharPreview" width="160" height="160" aria-hidden="true"></canvas>
+        <span class="char-entry-text"><span id="charEntryText">いつもの 7</span><small id="charEntryHint">タップでキャラクター変更</small></span>
+      </button>
+      <button type="button" id="btnStart" class="primary">試合開始</button>
+      <div class="chip-row"><span class="chip-label" id="diffLabel">難易度</span>
+        <div class="diff" role="group" aria-label="難易度">
+          <button type="button" data-diff="easy" aria-pressed="false">やさしい</button>
+          <button type="button" data-diff="normal" class="sel" aria-pressed="true">ふつう</button>
+          <button type="button" data-diff="hard" aria-pressed="false">つよい</button>
+        </div>
       </div>
-      <div class="goal" role="group" aria-label="点数設定">
-        <button type="button" data-goal="5" aria-pressed="false">5点先取</button>
-        <button type="button" data-goal="7" aria-pressed="false">7点先取</button>
-        <button type="button" data-goal="11" class="sel" aria-pressed="true">11点先取</button>
+      <div class="chip-row"><span class="chip-label" id="goalLabel">点数</span>
+        <div class="goal" role="group" aria-label="点数設定">
+          <button type="button" data-goal="5" aria-pressed="false">5点先取</button>
+          <button type="button" data-goal="7" aria-pressed="false">7点先取</button>
+          <button type="button" data-goal="11" class="sel" aria-pressed="true">11点先取</button>
+        </div>
       </div>
-      <button type="button" id="btnChar" class="char-entry"><span id="charEntryText">キャラクターを選ぶ（いつもの 7）</span></button>
-      <div class="menu-btns">
-        <button type="button" id="btnStart" class="primary">試合開始</button>
-        <button type="button" id="btnHelp" class="ghost">遊び方・設定</button>
-      </div>
+      <p class="section-label" id="versusLabel">対戦（2〜3人）</p>
       <div class="mode-btns">
-        <button type="button" id="btnBt" class="bt-entry">Bluetooth対戦（2〜3人）</button>
-        <button type="button" id="btnOnline" class="bt-entry" hidden>オンライン対戦（2〜3人）</button>
+        <button type="button" id="btnBt" class="bt-entry">Bluetooth</button>
+        <button type="button" id="btnOnline" class="bt-entry" hidden>オンライン</button>
       </div>
-      <button type="button" id="btnExit" class="exit-entry">アプリを終了</button>
+      <div class="menu-foot">
+        <button type="button" id="btnHelp">遊び方</button>
+        <button type="button" id="btnSettings">設定</button>
+        <button type="button" id="btnExit" class="exit-entry">アプリを終了</button>
+      </div>
       <p class="ver" id="verText"></p>
     </div>
   </div>
   <div id="charSelect" hidden>
     <div class="card">
-      <h1 class="app-title">ザ・バスケ</h1>
-      <p class="sub" id="charSub">キャラクターを選ぼう</p>
-      <div class="char-preview"><canvas id="charPreview" width="440" height="440"></canvas></div>
-      <p class="char-sel-name" id="charSelName">いつもの</p>
+      <h2 id="charSub">キャラクターを選ぼう</h2>
+      <div class="char-stage">
+        <button type="button" id="btnCharPrev" class="char-nav" aria-label="前のキャラクター">‹</button>
+        <div class="char-preview"><canvas id="charPreview" width="440" height="440"></canvas></div>
+        <button type="button" id="btnCharNext" class="char-nav" aria-label="次のキャラクター">›</button>
+      </div>
+      <p class="char-sel-name" id="charSelName">いつもの 7</p>
+      <div id="charDots" role="group" aria-label="キャラクター"></div>
       <p class="char-note" id="charNote">対戦相手にも、この姿で見えます</p>
       <div id="charCards" role="group" aria-label="キャラクター"></div>
-      <button type="button" id="btnCharClose" class="primary">この姿で決定</button>
+      <div class="menu-btns char-actions">
+        <button type="button" id="btnCharBack" class="ghost">戻る</button>
+        <button type="button" id="btnCharClose" class="primary">決定</button>
+      </div>
       <p class="ver" id="charAgain">あとからいつでも変えられます</p>
     </div>
   </div>
@@ -74,18 +90,14 @@
     <div class="card">
       <h1 id="overTitle">勝利！</h1>
       <p class="how" id="overText"></p>
-      <button type="button" id="btnAgain" class="primary">もう一試合</button>
+      <button type="button" id="btnAgain" class="primary">もう一回</button>
+      <button type="button" id="btnMenuOver" class="ghost over-menu">メニューへ戻る</button>
+      <button type="button" id="btnExitOver" class="exit-entry">アプリを終了</button>
     </div>
   </div>
   <div id="help" hidden>
     <div class="card">
       <h2 id="helpTitle">遊び方</h2>
-      <p class="lang-title" id="langTitle">言語 / Language</p>
-      <div class="lang" role="group" aria-label="Language">
-        <button type="button" data-lang="auto" aria-pressed="true">自動 / Auto</button>
-        <button type="button" data-lang="ja" aria-pressed="false">日本語</button>
-        <button type="button" data-lang="en" aria-pressed="false">English</button>
-      </div>
       <ul id="helpList">
         <li><b>移動</b>：下のコントローラー左のジョイスティックをドラッグ（コートを指でドラッグしても動きます）</li>
         <li><b>攻撃</b>：「シュート」でジャンプシュート、ゴール近くではダンクになります。「フェイク」で相手を跳ばせると入りやすくなります</li>
@@ -98,21 +110,44 @@
         <li><b>オンライン対戦</b>：離れた人とも2〜3人で対戦できます。1人が「オンラインの部屋を作る」で6桁の部屋コードを出し、他の人はそのコードを入力して参加してください。集まったら部屋を作った人が「対戦を始める」を押します。インターネット接続が必要です</li>
         <li><b>BGM</b>：試合中は音楽が流れます。どちらかが先取まであと1点（リーチ）になると曲が変わり、両者リーチではさらに激しくなります。「音 OFF」で効果音と一緒に止まります</li>
         <li><b>キャラクター</b>：開始画面の「キャラクターを選ぶ」で、いつもの・黒人（23）・白人（1）・宇宙人（99）・お猿（36）から選べます。選んだ姿は覚えていて、Bluetooth対戦・オンライン対戦でも相手にその姿で見えます</li>
-        <li><b>終了</b>：開始画面の「アプリを終了」を押すと、確認のあとアプリが終了します</li>
+        <li><b>終了</b>：開始画面と試合終了画面の「アプリを終了」を押すと、確認のあとアプリが終了します</li>
         <li><b>広告</b>：開始画面と試合終了画面の下にバナー広告が表示されます。ゲーム中は表示されません。地域によっては、広告に関する同意の確認が表示されます。同意の変更はこの画面の「広告のプライバシー設定」からできます</li>
         <li><b>対戦の交代</b>（Bluetooth・オンライン共通）：ブロックやスティールで止めた人が次のオフェンス。それ以外（得点・ミス・時間切れ）は次の順番の人がオフェンスになります（2人対戦だけは、得点した人が次もオフェンス）</li>
       </ul>
-      <button type="button" id="btnFeedback" class="ghost">フィードバックを送る</button>
-      <button type="button" id="btnPrivacy" class="ghost">プライバシーポリシー</button>
-      <button type="button" id="btnPrivacyOptions" class="ghost" hidden>広告のプライバシー設定</button>
       <button type="button" id="btnHelpClose" class="primary">閉じる</button>
+    </div>
+  </div>
+  <div id="settings" hidden>
+    <div class="card">
+      <h2 id="settingsTitle">設定</h2>
+      <div class="setting-row"><span id="soundLabel">音</span>
+        <button type="button" id="btnSoundSetting" aria-pressed="true">音 ON</button></div>
+      <p class="lang-title" id="langTitle">言語 / Language</p>
+      <div class="lang" role="group" aria-label="Language">
+        <button type="button" data-lang="auto" aria-pressed="true">自動 / Auto</button>
+        <button type="button" data-lang="ja" aria-pressed="false">日本語</button>
+        <button type="button" data-lang="en" aria-pressed="false">English</button>
+      </div>
+      <button type="button" id="btnPrivacyOptions" class="ghost" hidden>広告のプライバシー設定</button>
+      <button type="button" id="btnPrivacy" class="ghost">プライバシーポリシー</button>
+      <button type="button" id="btnFeedback" class="ghost">フィードバックを送る</button>
+      <button type="button" id="btnSettingsClose" class="primary">閉じる</button>
       <p class="ver" id="verText2"></p>
     </div>
   </div>
   <div id="btLobby" hidden>
     <div class="card">
       <h2 id="lobbyTitle">Bluetooth対戦</h2>
+      <ol id="lobbySteps" class="lobby-steps"></ol>
       <p class="how" id="btStatus">近くのスマホと対戦します。どちらか選んでください。</p>
+      <div id="roomCodeBox" hidden>
+        <p class="room-code-label" id="roomCodeBigLabel">部屋コード</p>
+        <p id="roomCodeBig">------</p>
+        <div class="menu-btns">
+          <button type="button" id="btnCopyCode" class="ghost">コードをコピー</button>
+          <button type="button" id="btnShareCode" class="ghost">コードを共有</button>
+        </div>
+      </div>
       <div class="menu-btns" id="btBox">
         <button type="button" id="btnBtHost" class="primary">部屋を作る</button>
         <button type="button" id="btnBtJoin" class="ghost">部屋に参加する</button>
@@ -128,7 +163,7 @@
       <p class="bt-head" id="btPlayersHead" hidden>参加している人</p>
       <ul id="btPlayers" class="bt-players"></ul>
       <button type="button" id="btnBtStart" class="primary" hidden disabled>対戦を始める</button>
-      <button type="button" id="btnBtClose" class="ghost">閉じる</button>
+      <button type="button" id="btnBtClose" class="ghost">キャンセルして戻る</button>
       <p class="ver" id="btGoalText">オフェンス1人・ディフェンス最大2人／11点先取</p>
     </div>
   </div>

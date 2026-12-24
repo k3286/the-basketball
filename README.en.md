@@ -7,8 +7,12 @@ take on the CPU, challenge 2–3 nearby phones over Bluetooth, or play online
 with 2–3 people anywhere using a 6-digit room code.
 
 - Package name: `jp.k3286.thebasketball`
-- Current version: 3.4 (versionCode 25; adds a confirmation-backed Exit button
-  to the start screen for internal testing. Production remains 3.3.
+- Current version: 3.5 (versionCode 26; tidies every screen except gameplay —
+  start screen (big Play button, character preview, difficulty/points chips,
+  grouped Versus, How to play / Settings / Exit), game-over screen
+  (Play again / Menu / Exit), character select (prev/next, dots, OK/Back),
+  versus lobby (steps, big room code with copy/share), and separate
+  How to play and Settings screens — for internal testing. Production remains 3.3.
   Version 3.3 added EEA/UK/Switzerland ad consent
   via the UMP SDK and US state opt-out support — ads are not initialised or
   requested until consent allows it, and consent can be changed from the
@@ -38,7 +42,7 @@ with 2–3 people anywhere using a 6-digit room code.
   load, the game keeps running. EEA/UK/Switzerland consent and US state
   opt-outs are handled by Google's UMP SDK: the ads SDK is not initialised
   and no ad is requested until consent allows it, and where required an
-  "Ad privacy options" button appears on the How to Play / Settings screen
+  "Ad privacy options" button appears in Settings
   so the choice can be changed. Consent form wording and regions are
   configured in AdMob under "Privacy & messaging".
 - Bluetooth versus: 2–3 nearby devices (one attacker, up to two defenders).
@@ -70,7 +74,8 @@ with 2–3 people anywhere using a 6-digit room code.
 
 | Game over |
 |---|
-| ![Game over](docs/images/gameover.png) |
+| ![Game over](docs/images/gameover.png) | ![Online lobby](docs/images/lobby.png) | ![Settings](docs/images/settings.png) |
+| ![Start screen (English)](docs/images/menu-en.png) | | |
 
 (Screenshots currently show the Japanese UI; English screenshots will be
 taken for the v3.3 worldwide release.)
@@ -112,13 +117,14 @@ taken for the v3.3 worldwide release.)
   gets a different character at random, and versus opponents see your outfit.
 - Music changes with the score (normal / match point / both on match point).
   Sound OFF stops it together with the sound effects.
-- Feedback can be sent from the How to Play / Settings screen, which also
+- Feedback can be sent from the Settings screen, which also
   links to the privacy policy
   (https://k3286.github.io/the-basketball/privacy-policy.html;
   English: `docs/privacy-policy-en.html` in this repository).
 - Banner ads appear at the bottom of the start and game-over screens
   (never during a match).
-- To close the app, tap "Exit" at the bottom of the start screen and
+- To close the app, tap "Exit" at the bottom of the start screen or on the
+  game-over screen, and
   confirm in the dialog.
 - At startup the app checks for updates and shows a notice if a newer version
   is available ("Update on Play" opens the Play page; closing it with × hides
@@ -155,5 +161,5 @@ Same approach as our other apps: at startup the app fetches
 shows a notice if a newer versionCode is available.
 
 - `docs/version.json` is only raised **after** the release is published on
-  Play. It is currently `{"versionCode":24,"versionName":"3.3"}`; v3.4 will
+  Play. It is currently `{"versionCode":24,"versionName":"3.3"}`; v3.5 will
   be raised only after its production release.
