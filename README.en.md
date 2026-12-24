@@ -7,7 +7,7 @@ take on the CPU, challenge 2–3 nearby phones over Bluetooth, or play online
 with 2–3 people anywhere using a 6-digit room code.
 
 - Package name: `jp.k3286.thebasketball`
-- Current version: 3.7 (versionCode 28; removed the redundant "Sound" label next to the Sound ON/OFF button in Settings, and renamed the characters (Ryota No. 7 / Marcus No. 23 / Lucas No. 1 / Zolg No. 99 / Charlie No. 36), and toned the theme colours down (softer splatter/halftone, muted accents, calm orange/amber lead). v3.6 added the whole-app hip-hop / street-basketball
+- Current version: 3.8 (versionCode 29; roomier versus lobby with a bigger room-code entry and display, plus a player name in Settings (up to 10 characters, blank uses your character name) shown to opponents. v3.7 removed the redundant "Sound" label next to the Sound ON/OFF button in Settings, and renamed the characters (Ryota No. 7 / Marcus No. 23 / Lucas No. 1 / Zolg No. 99 / Charlie No. 36), and toned the theme colours down (softer splatter/halftone, muted accents, calm orange/amber lead). v3.6 added the whole-app hip-hop / street-basketball
   theme — asphalt background, halftone dots, spray splatter, sticker-style
   thick outlines with hard shadows, graffiti-style title, tilted labels;
   layout and controls unchanged — and Settings now follows the scoresheet

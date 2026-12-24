@@ -4,8 +4,8 @@
    論理コート 420x600、ジョイスティック式ドラッグ、check/dead の攻守交代、
    パーティクル・ポーズ描画まで試作と同じ。Android版の追加は
    遊び方・設定／フィードバック／更新のお知らせ／広告表示判定。 */
-const APP_VERSION = '3.7';
-const APP_VERSION_CODE = 28;
+const APP_VERSION = '3.8';
+const APP_VERSION_CODE = 29;
 
 /* ---------- 言語（日本語／英語） ----------
    既定は端末言語（日本語→日本語、それ以外→英語）。設定画面で
@@ -58,8 +58,10 @@ ja:{
     '<b>終了・メニュー</b>：開始画面と試合終了画面の「アプリを終了」で確認のあと終了します。試合終了画面の「メニューへ戻る」で開始画面に戻れます',
     '<b>広告</b>：開始画面と試合終了画面の下にバナー広告が表示されます。ゲーム中は表示されません。地域によっては、広告に関する同意の確認が表示されます。同意の変更は設定画面の「広告のプライバシー設定」からできます',
     '<b>対戦の交代</b>（Bluetooth・オンライン共通）：ブロックやスティールで止めた人が次のオフェンス。それ以外（得点・ミス・時間切れ）は次の順番の人がオフェンスになります（2人対戦だけは、得点した人が次もオフェンス）',
+    '<b>名前</b>：開始画面の「設定」で名前（10文字まで）を入れられます。対戦相手にもその名前で表示されます。未入力ならキャラクター名になります',
     '<b>設定・アプリ情報</b>：開始画面の「設定」で音のON/OFF、言語（自動／日本語／English）、広告のプライバシー設定を変えられます。バージョン、遊び方、プライバシーポリシー、フィードバック、更新の確認は「アプリ情報」にまとまっています'
   ],
+  nameLabel:'名前', namePlaceholder:'未入力ならキャラ名',
   feedback:'フィードバックを送る', privacy:'プライバシーポリシー', privacyOptions:'広告のプライバシー設定', close:'閉じる',
   you:'あなた', cpu:'CPU', offense:'● オフェンス', defense:'ディフェンス',
   controller:'コントローラー', joyLabel:'ドラッグで移動', dribbleTitle:'ドリブル',
@@ -90,12 +92,11 @@ ja:{
   matchStartBanner:'対戦開始！', hostStartsRematch:'もう一試合はホストが始めます',
   leftMatch:'対戦をやめました', peerLeftMatch:'相手との接続が切れました',
   btTitle:'Bluetooth対戦', onlineTitle:'オンライン対戦',
-  btStatusInit:'近くのスマホと対戦します。どちらか選んでください。',
   btHost:'部屋を作る', btJoin:'部屋に参加する', onlineHost:'オンラインの部屋を作る',
   roomCodeLabel:'部屋コード（6桁）', onlineJoin:'コードで参加する',
   playersHead:'参加している人', btClose:'キャンセルして戻る',
-  btSteps:['1台が「部屋を作る」を押す','他の人は「部屋に参加する」でそのスマホを選ぶ','集まったらホストが「対戦を始める」'],
-  onlineSteps:['1人が「オンラインの部屋を作る」を押す','部屋コードを相手に伝える（コピー・共有できます）','相手はコードを入力して参加。集まったらホストが開始'],
+  btSteps:['1台が「部屋を作る」','他は「部屋に参加する」で選ぶ','集まったらホストが開始'],
+  onlineSteps:['1人が「オンラインの部屋を作る」','部屋コードを相手に伝える','相手はコードを入力して参加'],
   roomCodeBigLabel:'部屋コード', copyCode:'コードをコピー', shareCode:'コードを共有',
   copied:'部屋コードをコピーしました。相手に伝えてください。',
   copyFail:'コピーできませんでした。上のコードを相手に伝えてください。',
@@ -129,7 +130,6 @@ ja:{
   joiningRoom:'部屋 {code} につないでいます…',
   roomFull:'その部屋は満員です（3人まで）。別の部屋コードを入力してください。',
   roomNotFound:'その部屋コードが見つかりません。コードを確認して、もう一度試してください。',
-  onlineIntro:'オンライン対戦（2〜3人）です。部屋を作るか、部屋コードを入力してください。',
   codeDigits:'部屋コードは6桁の数字です。',
   updateMsg:'新しいバージョン {v} があります。更新しますか？', updateBtn:'Playで更新',
   appInfo:'アプリ情報', versionLabel:'バージョン', checkUpdate:'更新を確認する',
@@ -174,8 +174,10 @@ en:{
     '<b>Exit / Menu</b>: Tap “Exit” on the start or game-over screen and confirm to close the app. “Menu” on the game-over screen returns to the start screen.',
     '<b>Ads</b>: A banner ad appears below the start and game-over screens only, never during play. Depending on your region, you may be asked for consent about ads. You can change your choice anytime from “Ad privacy options” in Settings.',
     '<b>Possession in matches</b> (Bluetooth / online): A block or steal gives the ball to that defender. Otherwise the next player in order gets it (in 2-player games, the scorer keeps it).',
+    '<b>Name</b>: Enter your name (up to 10 characters) in “Settings” on the start screen. Opponents see that name. Leave it blank to use your character name.',
     '<b>Settings / App info</b>: Sound on/off, language (Auto / 日本語 / English) and ad privacy options are in “Settings” on the start screen. Version, How to play, Privacy policy, Send feedback and Check for updates are grouped under “App info”.'
   ],
+  nameLabel:'Name', namePlaceholder:'Blank = character name',
   feedback:'Send feedback', privacy:'Privacy policy', privacyOptions:'Ad privacy options', close:'Close',
   you:'You', cpu:'CPU', offense:'● Offense', defense:'Defense',
   controller:'Controller', joyLabel:'Drag to move', dribbleTitle:'Dribble',
@@ -206,12 +208,11 @@ en:{
   matchStartBanner:'Match start!', hostStartsRematch:'The host starts the next match',
   leftMatch:'You left the match', peerLeftMatch:'Opponent disconnected',
   btTitle:'Bluetooth match', onlineTitle:'Online match',
-  btStatusInit:'Play with a nearby phone. Choose one.',
   btHost:'Create room', btJoin:'Join room', onlineHost:'Create online room',
   roomCodeLabel:'Room code (6 digits)', onlineJoin:'Join with code',
   playersHead:'Players', btClose:'Cancel and go back',
-  btSteps:['One phone taps “Create room”','Others tap “Join room” and pick that phone','When everyone is in, the host starts the match'],
-  onlineSteps:['One player taps “Create online room”','Share the room code (copy or share buttons below)','Others enter the code to join; the host starts'],
+  btSteps:['One phone: “Create room”','Others: “Join room”, pick that phone','Host starts when everyone is in'],
+  onlineSteps:['One player: “Create online room”','Share the room code','Others enter the code to join'],
   roomCodeBigLabel:'Room code', copyCode:'Copy code', shareCode:'Share code',
   copied:'Room code copied. Send it to the other players.',
   copyFail:'Copy failed. Please tell the other players the code above.',
@@ -245,7 +246,6 @@ en:{
   joiningRoom:'Connecting to room {code}…',
   roomFull:'That room is full (3 max). Enter another room code.',
   roomNotFound:'Room code not found. Check the code and try again.',
-  onlineIntro:'Online match (2–3 players). Create a room or enter a room code.',
   codeDigits:'Room code is 6 digits.',
   updateMsg:'Version {v} is available. Update now?', updateBtn:'Update on Play',
   appInfo:'App info', versionLabel:'Version', checkUpdate:'Check for updates',
@@ -369,6 +369,31 @@ function charById(id){
 function validCharId(id){ return charById(id).id; }
 var myCharId='usual';
 try{ myCharId=validCharId(localStorage.getItem(CHAR_KEY)); }catch(e){ /* 保存できない環境では初期値 */ }
+/* プレイヤー名（v3.8）: 設定で入力、端末に保存。未入力ならキャラクター名。
+   対戦では名前を同期し、旧バージョン相手（名前なし）でも壊れない。 */
+var NAME_KEY='the-basketball-player-name';
+function cleanPlayerName(v){
+  return Array.from(String(v||'').replace(/[<>&"'`\u0000-\u001f]/g,'').trim()).slice(0,10).join('');
+}
+var playerName='';
+try{ playerName=cleanPlayerName(localStorage.getItem(NAME_KEY)); }catch(e){ /* 保存できない環境では未入力 */ }
+function myDisplayName(){ return playerName||charName(charById(myCharId)); }
+function syncNameUI(){
+  var inp=document.getElementById('playerName');
+  if(inp&&document.activeElement!==inp) inp.value=playerName;
+  var ny=document.getElementById('nameYou');
+  if(ny) ny.textContent=myDisplayName();
+}
+function setPlayerName(v){
+  playerName=cleanPlayerName(v);
+  try{ localStorage.setItem(NAME_KEY,playerName); }catch(e){ /* ignore */ }
+  syncNameUI();
+  if(typeof MP!=='undefined'&&MP.active){
+    MP.names[MP.myId]=myDisplayName(); btRenderPlayers();
+    if(MP.role==='host'){ mpSend({t:'chars',chars:MP.chars,names:MP.names,count:MP.count}); if(MP.started) mpSendState(true); }
+    else mpSend({t:'hello',char:myCharId,name:myDisplayName()});
+  }
+}
 function applyCharacter(p,id){
   var c=charById(id);
   p.charId=c.id; p.char=c;
@@ -396,8 +421,9 @@ function setMyCharacter(id){
   syncCharDots(); syncCharUI();
   if(MP.active){
     MP.chars[MP.myId]=myCharId; applyMpChars(); btRenderPlayers();
-    if(MP.role==='host'){ mpSend({t:'chars',chars:MP.chars}); mpSendState(true); }
-    else mpSend({t:'hello',char:myCharId});
+    MP.names[MP.myId]=myDisplayName();
+    if(MP.role==='host'){ mpSend({t:'chars',chars:MP.chars,names:MP.names,count:MP.count}); mpSendState(true); }
+    else mpSend({t:'hello',char:myCharId,name:myDisplayName()});
   }
 }
 
@@ -1835,6 +1861,7 @@ function syncClock(){
   refreshButtons();
 }
 function syncHUD(){
+  document.getElementById('nameYou').textContent=myDisplayName();
   el.scoreYou.textContent=G.score.you;
   el.scoreCpu.textContent=G.score.cpu;
   el.roleYou.textContent=t(G.poss==='you'?'offense':'defense');
@@ -1911,7 +1938,10 @@ function applyLang(){
   setText('infoFeedbackLabel','feedback'); setText('infoPrivacyLabel','privacy');
   setText('btnPrivacyOptions','privacyOptions'); refreshPrivacyOptionsBtn();
   setText('btnHelpClose','close');
-  setText('nameYou','you');
+  setText('nameLabel','nameLabel');
+  var nameInp=document.getElementById('playerName');
+  if(nameInp) nameInp.placeholder=t('namePlaceholder');
+  syncNameUI();
   if(!MP.active) setText('nameCpu','cpu');
   document.querySelector('.controller-title').textContent=t('controller');
   document.querySelector('.joylabel').textContent=t('joyLabel');
@@ -2150,6 +2180,13 @@ document.getElementById('btnSettingsClose').addEventListener('click',function(){
   document.getElementById('settings').hidden=true;
 });
 document.getElementById('btnSoundSetting').addEventListener('click',toggleSound);
+/* プレイヤー名: 入力のたびに保存（最大10文字、未入力ならキャラ名） */
+document.getElementById('playerName').addEventListener('input',function(e){
+  setPlayerName(e.target.value);
+});
+document.getElementById('playerName').addEventListener('change',function(e){
+  e.target.value=playerName;   // 前後の空白や使えない文字を落とした形に戻す
+});
 /* 試合終了画面からメニューへ: 対戦中は退出、1人プレイは開始画面へ戻す */
 document.getElementById('btnMenuOver').addEventListener('click',function(){
   if(MP.active){ mpLeave(t('leftMatch')); return; }
@@ -2350,7 +2387,7 @@ function mpOff(){ return MP.players[MP.poss]; }
 function mpDefs(){ return MP.players.filter(function(_,i){ return i!==MP.poss; }); }
 function mpShortName(i){ return i===0?t('host'):t('opponentN',{n:i}); }
 function mpName(i){
-  if(i===MP.myId) return t('you');
+  if(i===MP.myId) return myDisplayName();
   var n=displayName(MP.names[i])||mpShortName(i);
   var max=LANG==='en'?10:7;
   return n.length>max?n.slice(0,max)+'…':n;
@@ -2895,11 +2932,12 @@ function mpSyncClock(){
 function mpSyncHUD(){
   el.scoreYou.textContent=MP.scores[MP.myId]||0;
   var others=[];
-  for(var i=0;i<MP.count;i++) if(i!==MP.myId) others.push(mpShortName(i)+' '+MP.scores[i]);
+  for(var i=0;i<MP.count;i++) if(i!==MP.myId) others.push(mpName(i)+' '+MP.scores[i]);
   el.scoreCpu.textContent=others.length?others.join(' / '):'0';
   el.scoreCpu.style.fontSize=others.length>1?'15px':'';
-  document.querySelector('#cardYou .tname').textContent=t('you');
-  document.querySelector('#cardCpu .tname').textContent=t(MP.count>2?'opponents2':'opponent');
+  document.querySelector('#cardYou .tname').textContent=myDisplayName();
+  document.querySelector('#cardCpu .tname').textContent=MP.count>2?t('opponents2')
+    :(MP.count===2?mpName(1-MP.myId):t('opponent'));
   el.roleYou.textContent=t(MP.poss===MP.myId?'offense':'defense');
   el.roleCpu.textContent=t(MP.poss===MP.myId?'defense':'offense');
   el.teamYou.classList.toggle('offense',MP.poss===MP.myId);
@@ -3015,6 +3053,7 @@ function mpApplyState(s){
 }
 function mpStartMatch(count,names,chars){
   MP.count=count; MP.names=names.slice();
+  MP.names[MP.myId]=myDisplayName();
   if(Array.isArray(chars)) MP.chars=chars.map(validCharId);
   MP.chars[MP.myId]=myCharId;
   for(var ci=0;ci<count;ci++) if(!MP.chars[ci]) MP.chars[ci]='usual';
@@ -3073,7 +3112,7 @@ function btRenderPlayers(){
   MP.names.forEach(function(n,i){
     var li=document.createElement('li');
     var ch=charById(i===MP.myId?myCharId:(MP.chars[i]||'usual'));
-    li.textContent=(i===MP.myId?t('you'):displayName(n))+(i===0?t('hostSuffix'):'')+
+    li.textContent=(i===MP.myId?myDisplayName():displayName(n))+(i===0?t('hostSuffix'):'')+
       '　'+charNameNum(ch);
     ul.appendChild(li);
   });
@@ -3110,6 +3149,7 @@ function showRoomCode(code){
   var box=document.getElementById('roomCodeBox'); if(!box) return;
   document.getElementById('roomCodeBig').textContent=code;
   box.hidden=!code;
+  document.getElementById('lobbySteps').hidden=!!code;
 }
 function openLobby(online){
   document.getElementById('btLobby').hidden=false;
@@ -3143,14 +3183,14 @@ document.getElementById('btnShareCode').addEventListener('click',function(){
 document.getElementById('btnBt').addEventListener('click',function(){
   audio();
   openLobby(false);
-  btSetStatus(t('btStatusInit'));
+  btSetStatus('');
   btDevices={}; btRenderDevices(); btRenderPlayers();
 });
 document.getElementById('btnBtHost').addEventListener('click',function(){
   if(!window.AndroidBt){ btSetStatus(t('btUnavailable')); return; }
   MP.active=true; MP.role='host'; MP.transport='bt'; MP.myId=0; MP.count=1;
   GOAL=goalSetting; syncGoalUI();
-  MP.names=['プレイヤー1']; btRenderPlayers();
+  MP.names=[myDisplayName()]; btRenderPlayers();
   btSetStatus(t('creatingRoom'));
   AndroidBt.host();
 });
@@ -3189,7 +3229,7 @@ window.__btEvent=function(type,json){
     // ホスト側: ゲストが来た。番号（オンラインは枠番号＝選手番号）と参加者一覧を渡す
     var id=(typeof d.id==='number')?d.id:MP.count;
     if(id<1||id>2||MP.names[id]) return;
-    MP.names[id]=d.name||('相手'+id);
+    MP.names[id]=cleanPlayerName(d.name)||('相手'+id);
     MP.chars[0]=myCharId;
     MP.chars[id]=validCharId(d.char);
     MP.count=Math.min(3,Math.max(MP.count,id+1));
@@ -3199,7 +3239,7 @@ window.__btEvent=function(type,json){
     mpSend({t:'chars',chars:MP.chars,names:MP.names,count:MP.count});
   }else if(type==='connected'){
     btSetStatus(t('connectedWaitHost'));
-    mpSend({t:'hello',char:myCharId});
+    mpSend({t:'hello',char:myCharId,name:myDisplayName()});
   }else if(type==='peerLeft'||type==='disconnected'){
     if(MP.started) mpLeave(t('peerLeftMatch'));
     else if(typeof d.id==='number'&&MP.names[d.id]){
@@ -3231,6 +3271,8 @@ function mpOnMessage(m,from){
     }else if(m.t==='hello'){
       MP.chars[0]=myCharId;
       MP.chars[id]=validCharId(m.char);
+      if(cleanPlayerName(m.name)) MP.names[id]=cleanPlayerName(m.name);
+      MP.names[0]=myDisplayName();
       applyMpChars(); btRenderPlayers();
       mpSend({t:'chars',chars:MP.chars,names:MP.names,count:MP.count});
       if(MP.started) mpSendState(true);
@@ -3240,15 +3282,17 @@ function mpOnMessage(m,from){
       MP.myId=m.id; MP.count=m.count; MP.names=m.names||[];
       if(Array.isArray(m.chars)) MP.chars=m.chars.map(validCharId);
       MP.chars[MP.myId]=myCharId;
+      MP.names[MP.myId]=myDisplayName();
       applyHostGoal(m.goal);
       btRenderPlayers();
       btSetStatus(t('joinedRoomWait'));
-      mpSend({t:'hello',char:myCharId});
+      mpSend({t:'hello',char:myCharId,name:myDisplayName()});
     }else if(m.t==='chars'){
       if(Array.isArray(m.chars)) MP.chars=m.chars.map(validCharId);
       if(Array.isArray(m.names)) MP.names=m.names;
       if(m.count) MP.count=m.count;
       MP.chars[MP.myId]=myCharId;
+      MP.names[MP.myId]=myDisplayName();
       applyMpChars(); btRenderPlayers();
     }else if(m.t==='start'){
       if(MP.transport==='online'&&OnlineLink.slot) MP.myId=OnlineLink.slot;
@@ -3346,7 +3390,7 @@ var OnlineLink={
           if(v&&v.uid&&!self.joinedSlots[slot]){
             self.joinedSlots[slot]=v.uid;
             window.__btEvent('peerJoined',JSON.stringify(
-              {name:'オンラインの相手'+slot,peer:slot,id:slot,char:v.char}));
+              {name:v.name||('オンラインの相手'+slot),peer:slot,id:slot,char:v.char}));
           }else if(!v&&self.joinedSlots[slot]){
             delete self.joinedSlots[slot];
             window.__btEvent('peerLeft',JSON.stringify({id:slot}));
@@ -3386,7 +3430,7 @@ var OnlineLink={
         if(i>=free.length) throw new Error('full');
         var slot=free[i];
         return self.req('PUT','/rooms/'+code+'/guests/'+slot,
-          {uid:self.uid,joined:Date.now(),char:myCharId})
+          {uid:self.uid,joined:Date.now(),char:myCharId,name:myDisplayName()})
         .then(function(){ return self.req('GET','/rooms/'+code+'/guests/'+slot); })
         .then(function(v){
           if(v&&v.uid===self.uid) return slot;
@@ -3449,12 +3493,12 @@ var OnlineLink={
   btn.addEventListener('click',function(){
     audio();
     openLobby(true);
-    btSetStatus(t('onlineIntro'));
+    btSetStatus('');
     btDevices={}; btRenderDevices(); MP.names=[]; btRenderPlayers();
   });
   document.getElementById('btnOnlineHost').addEventListener('click',function(){
     MP.active=true; MP.role='host'; MP.transport='online'; MP.myId=0; MP.count=1;
-    GOAL=goalSetting; syncGoalUI(); MP.names=['プレイヤー1']; btRenderPlayers();
+    GOAL=goalSetting; syncGoalUI(); MP.names=[myDisplayName()]; btRenderPlayers();
     OnlineLink.host();
   });
   document.getElementById('btnOnlineJoin').addEventListener('click',function(){

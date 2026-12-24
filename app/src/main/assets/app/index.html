@@ -106,6 +106,7 @@
     <div class="card settings-card">
       <h2 id="settingsTitle">設定</h2>
       <div class="settings-scroll">
+        <label class="name-row"><span id="nameLabel">名前</span><input id="playerName" maxlength="10" autocomplete="off" placeholder="未入力ならキャラ名"></label>
         <div class="setting-row">
           <button type="button" id="btnSoundSetting" aria-pressed="true">音 ON</button></div>
         <p class="lang-title" id="langTitle">言語 / Language</p>
@@ -133,7 +134,7 @@
     <div class="card">
       <h2 id="lobbyTitle">Bluetooth対戦</h2>
       <ol id="lobbySteps" class="lobby-steps"></ol>
-      <p class="how" id="btStatus">近くのスマホと対戦します。どちらか選んでください。</p>
+      <p class="how" id="btStatus"></p>
       <div id="roomCodeBox" hidden>
         <p class="room-code-label" id="roomCodeBigLabel">部屋コード</p>
         <p id="roomCodeBig">------</p>
@@ -150,7 +151,7 @@
         <div class="menu-btns">
           <button type="button" id="btnOnlineHost" class="primary">オンラインの部屋を作る</button>
         </div>
-        <label><span id="roomCodeLabel">部屋コード（6桁）</span><input id="onlineCode" inputmode="numeric" maxlength="6" autocomplete="off"></label>
+        <label><span id="roomCodeLabel">部屋コード（6桁）</span><input id="onlineCode" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="------"></label>
         <button type="button" id="btnOnlineJoin" class="ghost">コードで参加する</button>
       </div>
       <div id="btDevices" class="bt-list" aria-label="見つかったスマホ"></div>

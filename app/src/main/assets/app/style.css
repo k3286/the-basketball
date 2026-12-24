@@ -519,3 +519,67 @@ button.info-link:active { background: #262626; transform: none; }
 #subcontrols button { background: #1b1b1b; border: 2.5px solid #888; color: #fff; box-shadow: 0 3px 0 #000; }
 .update-banner { background: #b8547a; color: #fff; font-weight: bold; }
 .update-banner-btn { background: #e3b341; color: #161000; border: 2.5px solid #000; }
+
+/* ---- v3.8 対戦ロビーの余白と部屋コード、プレイヤー名 ----
+   重複する初期説明文を外し、手順を短くして、空いた分を余白と
+   部屋コードの大きさに回す。テーマ色は v3.7 の抑えめのまま。 */
+#btLobby { padding: 10px 4px; }
+#btLobby .card { max-width: 480px; padding: 18px 16px 14px; overflow-y: auto; }
+#btLobby h2 { margin-bottom: 14px; }
+.lobby-steps { font-size: 14.5px; line-height: 1.6; margin: 0 0 14px; padding-left: 1.5em; }
+.lobby-steps li + li { margin-top: 6px; }
+#btStatus { font-size: 14px; line-height: 1.55; min-height: 0; margin: 0 0 14px; }
+#btStatus:empty { display: none; }
+#btLobby .menu-btns { gap: 12px; margin-bottom: 12px; }
+#btLobby button { min-height: 52px; padding: 13px 10px; }
+#btLobby .ghost { margin-bottom: 12px; }
+#btBox { flex-direction: column; }
+#btBox button { width: 100%; }
+#btnBtClose { margin-bottom: 0; }
+#btnBtStart { margin-bottom: 12px; }
+.bt-head { margin-bottom: 6px; }
+.bt-players { margin-bottom: 12px; line-height: 1.8; }
+#btLobby .ver { margin-top: 12px; font-size: 12.5px; }
+/* 部屋コード入力: 大きな等幅数字で目立たせる */
+#onlineBox label { display: block; text-align: left; margin: 2px 0 12px; }
+#roomCodeLabel { display: block; font-size: 17px; font-weight: 900; margin-bottom: 8px; }
+#onlineCode {
+  width: 100%; box-sizing: border-box; height: 60px; padding: 8px 10px;
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: 28px; font-weight: 900; letter-spacing: .35em; text-align: center;
+  color: #e3b341; background: #0d0d0d; border: 3px solid #e3b341;
+  border-radius: 12px; box-shadow: 5px 5px 0 rgba(184,84,122,.8); outline: none;
+}
+#onlineCode::placeholder { color: #5a5a5a; }
+#onlineCode:focus { border-color: #fff; }
+#btnOnlineJoin { width: 100%; }
+/* ホストの部屋コード表示: パネルで大きく */
+#roomCodeBox {
+  background: #0d0d0d; border: 3px solid #e3b341; border-radius: 14px;
+  padding: 14px 12px 12px; margin-bottom: 14px;
+  box-shadow: 5px 5px 0 rgba(184,84,122,.8);
+}
+.room-code-label { font-size: 15px; font-weight: 900; letter-spacing: .12em; color: #e3b341; }
+#roomCodeBig { margin: 6px 0 12px; font-size: clamp(40px, 12vw, 52px); line-height: 1.1; letter-spacing: .22em; }
+#roomCodeBox .menu-btns { margin-bottom: 0; }
+#roomCodeBox .ghost { margin-bottom: 0; min-height: 48px; }
+/* 設定のプレイヤー名 */
+.name-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; font-weight: 900; }
+.name-row span { flex: none; }
+#playerName {
+  flex: 1; min-width: 0; height: 48px; padding: 8px 12px; box-sizing: border-box;
+  font-family: inherit; font-size: 17px; font-weight: 700;
+  color: #fff; background: #0d0d0d; border: 3px solid #5b93a8; border-radius: 12px; outline: none;
+}
+#playerName::placeholder { color: #8a8a8a; font-weight: normal; font-size: 14px; }
+#playerName:focus { border-color: #e3b341; }
+.tname { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-height: 720px) {
+  #btLobby .card { padding: 14px 14px 12px; }
+  #btLobby h2 { margin-bottom: 10px; }
+  .lobby-steps { margin-bottom: 10px; }
+  .lobby-steps li + li { margin-top: 4px; }
+  #btLobby button { min-height: 48px; padding: 11px 10px; }
+  #onlineCode { height: 54px; font-size: 26px; }
+  #roomCodeBig { font-size: 40px; }
+}
