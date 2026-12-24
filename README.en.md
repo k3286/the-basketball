@@ -7,9 +7,16 @@ take on the CPU, challenge 2–3 nearby phones over Bluetooth, or play online
 with 2–3 people anywhere using a 6-digit room code.
 
 - Package name: `jp.k3286.thebasketball`
-- Current version: 3.5 (versionCode 26; tidies every screen except gameplay —
+- Current version: 3.6 (versionCode 27; whole-app hip-hop / street-basketball
+  theme — asphalt background, halftone dots, spray splatter, sticker-style
+  thick outlines with hard shadows, graffiti-style title, tilted labels;
+  layout and controls unchanged — and Settings now follows the scoresheet
+  apps — sound/language/ad-privacy settings, then an "App info" row list
+  with Version / How to play / Privacy policy / Send feedback /
+  Check for updates; the start screen footer is just Settings / Exit.
+  v3.5 tidied every screen except gameplay —
   start screen (big Play button, character preview, difficulty/points chips,
-  grouped Versus, How to play / Settings / Exit), game-over screen
+  grouped Versus, Settings / Exit), game-over screen
   (Play again / Menu / Exit), character select (prev/next, dots, OK/Back),
   versus lobby (steps, big room code with copy/share), and separate
   How to play and Settings screens — for internal testing. Production remains 3.3.
@@ -117,8 +124,9 @@ taken for the v3.3 worldwide release.)
   gets a different character at random, and versus opponents see your outfit.
 - Music changes with the score (normal / match point / both on match point).
   Sound OFF stops it together with the sound effects.
-- Feedback can be sent from the Settings screen, which also
-  links to the privacy policy
+- The "App info" list in Settings (same row-list style as the scoresheet
+  apps) shows the version and links to How to play, the privacy policy,
+  feedback and a manual update check
   (https://k3286.github.io/the-basketball/privacy-policy.html;
   English: `docs/privacy-policy-en.html` in this repository).
 - Banner ads appear at the bottom of the start and game-over screens
@@ -161,5 +169,5 @@ Same approach as our other apps: at startup the app fetches
 shows a notice if a newer versionCode is available.
 
 - `docs/version.json` is only raised **after** the release is published on
-  Play. It is currently `{"versionCode":24,"versionName":"3.3"}`; v3.5 will
+  Play. It is currently `{"versionCode":24,"versionName":"3.3"}`; v3.6 will
   be raised only after its production release.

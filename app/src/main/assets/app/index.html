@@ -60,7 +60,6 @@
         <button type="button" id="btnOnline" class="bt-entry" hidden>オンライン</button>
       </div>
       <div class="menu-foot">
-        <button type="button" id="btnHelp">遊び方</button>
         <button type="button" id="btnSettings">設定</button>
         <button type="button" id="btnExit" class="exit-entry">アプリを終了</button>
       </div>
@@ -111,28 +110,37 @@
         <li><b>BGM</b>：試合中は音楽が流れます。どちらかが先取まであと1点（リーチ）になると曲が変わり、両者リーチではさらに激しくなります。「音 OFF」で効果音と一緒に止まります</li>
         <li><b>キャラクター</b>：開始画面の「キャラクターを選ぶ」で、いつもの・黒人（23）・白人（1）・宇宙人（99）・お猿（36）から選べます。選んだ姿は覚えていて、Bluetooth対戦・オンライン対戦でも相手にその姿で見えます</li>
         <li><b>終了</b>：開始画面と試合終了画面の「アプリを終了」を押すと、確認のあとアプリが終了します</li>
-        <li><b>広告</b>：開始画面と試合終了画面の下にバナー広告が表示されます。ゲーム中は表示されません。地域によっては、広告に関する同意の確認が表示されます。同意の変更はこの画面の「広告のプライバシー設定」からできます</li>
+        <li><b>広告</b>：開始画面と試合終了画面の下にバナー広告が表示されます。ゲーム中は表示されません。地域によっては、広告に関する同意の確認が表示されます。同意の変更は設定画面の「広告のプライバシー設定」からできます</li>
         <li><b>対戦の交代</b>（Bluetooth・オンライン共通）：ブロックやスティールで止めた人が次のオフェンス。それ以外（得点・ミス・時間切れ）は次の順番の人がオフェンスになります（2人対戦だけは、得点した人が次もオフェンス）</li>
       </ul>
       <button type="button" id="btnHelpClose" class="primary">閉じる</button>
     </div>
   </div>
   <div id="settings" hidden>
-    <div class="card">
+    <div class="card settings-card">
       <h2 id="settingsTitle">設定</h2>
-      <div class="setting-row"><span id="soundLabel">音</span>
-        <button type="button" id="btnSoundSetting" aria-pressed="true">音 ON</button></div>
-      <p class="lang-title" id="langTitle">言語 / Language</p>
-      <div class="lang" role="group" aria-label="Language">
-        <button type="button" data-lang="auto" aria-pressed="true">自動 / Auto</button>
-        <button type="button" data-lang="ja" aria-pressed="false">日本語</button>
-        <button type="button" data-lang="en" aria-pressed="false">English</button>
+      <div class="settings-scroll">
+        <div class="setting-row"><span id="soundLabel">音</span>
+          <button type="button" id="btnSoundSetting" aria-pressed="true">音 ON</button></div>
+        <p class="lang-title" id="langTitle">言語 / Language</p>
+        <div class="lang" role="group" aria-label="Language">
+          <button type="button" data-lang="auto" aria-pressed="true">自動 / Auto</button>
+          <button type="button" data-lang="ja" aria-pressed="false">日本語</button>
+          <button type="button" data-lang="en" aria-pressed="false">English</button>
+        </div>
+        <button type="button" id="btnPrivacyOptions" class="ghost" hidden>広告のプライバシー設定</button>
+        <h3 class="info-title" id="appInfoTitle">アプリ情報</h3>
+        <div class="info-list">
+          <div class="info-row"><span id="infoVersionLabel">バージョン</span><span class="info-val" id="settingsVersion"></span></div>
+          <button type="button" class="info-row info-link" id="btnHelp"><span id="infoHelpLabel">遊び方</span><span class="info-chev">›</span></button>
+          <button type="button" class="info-row info-link" id="btnPrivacy"><span id="infoPrivacyLabel">プライバシーポリシー</span><span class="info-chev">›</span></button>
+          <button type="button" class="info-row info-link" id="btnFeedback"><span id="infoFeedbackLabel">フィードバックを送る</span><span class="info-chev">›</span></button>
+          <button type="button" class="info-row info-link" id="btnCheckUpdate"><span id="infoUpdateLabel">更新を確認する</span><span class="info-chev">›</span></button>
+        </div>
+        <p class="info-note info-status" id="updateCheckStatus" aria-live="polite"></p>
+        <p class="info-note" id="infoNote">リンクはブラウザで開きます。感想・不具合・ご要望は「フィードバックを送る」からどうぞ。</p>
       </div>
-      <button type="button" id="btnPrivacyOptions" class="ghost" hidden>広告のプライバシー設定</button>
-      <button type="button" id="btnPrivacy" class="ghost">プライバシーポリシー</button>
-      <button type="button" id="btnFeedback" class="ghost">フィードバックを送る</button>
       <button type="button" id="btnSettingsClose" class="primary">閉じる</button>
-      <p class="ver" id="verText2"></p>
     </div>
   </div>
   <div id="btLobby" hidden>

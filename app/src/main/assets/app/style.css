@@ -91,7 +91,6 @@ button small { display: block; font-size: 11px; font-weight: normal; opacity: .8
 /* 開始画面の2ボタンは横並び（試合開始を目立たせる） */
 .menu-btns { display: flex; gap: 10px; margin-bottom: 8px; }
 #btnStart { flex: 1.35; font-size: clamp(17px, 5vw, 21px); padding: 13px 4px; white-space: nowrap; min-width: 0; }
-#btnHelp { flex: 1; font-size: clamp(13px, 3.8vw, 16px); padding: 13px 2px; white-space: nowrap; min-width: 0; }
 .ghost { background: transparent; border: 2px solid #33509e; width: 100%; margin-bottom: 8px; padding: 10px 14px; }
 .menu-btns .ghost { width: auto; margin-bottom: 0; }
 #btnHelpClose { width: 100%; padding: 11px; }
@@ -111,7 +110,6 @@ button small { display: block; font-size: 11px; font-weight: normal; opacity: .8
   .diff button, .goal button { min-height: 42px; padding: 8px 12px; font-size: 15px; }
   .menu-btns { margin-bottom: 5px; }
   #btnStart { font-size: 19px; padding: 9px 4px; min-height: 46px; }
-  #btnHelp { font-size: 14.5px; padding: 9px 2px; min-height: 46px; }
 }
 
 /* ---- 試作版に合わせた見た目（v1.6） ---- */
@@ -268,7 +266,6 @@ body { background: #0d1526; }
 /* 英語表示: 長い文言でも切れないよう少し詰める */
 html[lang="en"] .card h1 { font-size:clamp(23px,7vw,34px); }
 html[lang="en"] .char-entry { white-space:normal; line-height:1.25; }
-html[lang="en"] #btnHelp { font-size:clamp(12px,3.4vw,15px); }
 html[lang="en"] .goal button { font-size:clamp(12px,3.6vw,16px); }
 html[lang="en"] .trole { font-size:10.5px; }
 @media (min-width:700px) {
@@ -323,7 +320,7 @@ html[lang="en"] .chip-label { width:76px; font-size:12px; }
   .chip-row { margin-bottom:4px; }
   .chip-row .diff button, .chip-row .goal button { min-height:34px; }
   .menu-card .mode-btns { margin-bottom:5px; }
-  .menu-foot button { min-height:40px; }
+  .menu-foot button { min-height:44px; }
 }
 /* 試合終了画面 */
 #over .over-menu { margin:10px 0 0; }
@@ -350,3 +347,174 @@ html[lang="en"] .chip-label { width:76px; font-size:12px; }
 #roomCodeBox .ghost { margin-bottom:0; }
 
 #onlineBox .menu-btns button { flex:1; }
+
+/* 設定「アプリ情報」: スコアシートアプリと同じ行リスト形式（v3.6） */
+.settings-card { overflow:hidden; }
+.settings-scroll { overflow-y:auto; min-height:0; margin-bottom:8px; }
+.info-title { text-align:left; font-size:16px; margin:14px 0 8px;
+  border-left:5px solid #ffb020; padding-left:8px; }
+.info-list { background:#13265a; border:1px solid #26365c; border-radius:12px; overflow:hidden; }
+.info-row { display:flex; justify-content:space-between; align-items:center; gap:10px;
+  width:100%; min-height:48px; padding:12px; font-size:15px; color:#fff;
+  background:none; border:none; border-bottom:1px solid #26365c; border-radius:0;
+  text-align:left; font-weight:normal; }
+.info-row:last-child { border-bottom:none; }
+button.info-link { cursor:pointer; font-family:inherit; }
+button.info-link:disabled { opacity:.55; }
+.info-val { color:#9db4dd; flex:none; }
+.info-chev { color:#7e97c4; font-size:20px; line-height:1; flex:none; }
+.info-note { text-align:left; font-size:12.5px; line-height:1.55; color:#9db4dd; margin:8px 2px 0; }
+.info-status:empty { display:none; }
+.info-status { color:#ffb020; font-weight:bold; }
+
+/* ---- v3.6 ヒップホップ／ストリートバスケテーマ ----
+   アスファルトの暗い背景＋ハーフトーン＋スプレーの飛沫、
+   ステッカー風の太い縁取りと強い影、少し傾いたラベル。
+   配置・操作・動きは変えず、色と質感だけを寄せる。 */
+body {
+  background-color: #101010;
+  background-image:
+    radial-gradient(circle, rgba(255,255,255,.07) 1px, transparent 1.6px),
+    radial-gradient(circle at 12% 18%, rgba(255,46,136,.16) 0 3px, transparent 4px),
+    radial-gradient(circle at 88% 8%, rgba(0,194,255,.18) 0 3px, transparent 4px),
+    radial-gradient(circle at 78% 92%, rgba(255,212,0,.14) 0 3px, transparent 4px),
+    linear-gradient(160deg, #1a1a1a, #0c0c0c 60%);
+  background-size: 11px 11px, 260px 260px, 300px 300px, 280px 280px, 100% 100%;
+}
+#scorebar { background: #0a0a0a; }
+.team, .mid { background: #171717; border: 3px solid #3a3a3a; border-radius: 12px;
+  box-shadow: 4px 4px 0 rgba(0,0,0,.85); }
+.team.offense { border-color: #ffd400; box-shadow: 4px 4px 0 #ff2e88; }
+#clock { color: #ffd400; font-style: italic; text-shadow: 2px 2px 0 #ff2e88; }
+.trole { color: #bdbdbd; } .trole.off { color: #ffd400; }
+.target, .clocklabel { color: #bdbdbd; }
+#playarea {
+  background-color: #141414;
+  background-image:
+    radial-gradient(circle, rgba(255,255,255,.06) 1px, transparent 1.6px),
+    radial-gradient(circle at 6% 30%, rgba(0,194,255,.22) 0 4px, transparent 5px),
+    radial-gradient(circle at 94% 66%, rgba(255,46,136,.22) 0 4px, transparent 5px),
+    linear-gradient(180deg, #1c1c1c, #101010);
+  background-size: 11px 11px, 320px 320px, 320px 320px, 100% 100%;
+}
+#stage { border: 3px solid #000; box-shadow: 7px 7px 0 rgba(0,0,0,.8), 0 0 0 2px #f5f5f5; }
+#message { background: #ffd400; color: #111; border: 3px solid #000; border-radius: 10px;
+  font-style: italic; box-shadow: 5px 5px 0 #ff2e88; text-shadow: none; }
+#overlay, #help, #settings, #charSelect, #btLobby, #over { background: rgba(5,5,5,.66); }
+.card {
+  position: relative;
+  background-color: #161616;
+  background-image:
+    radial-gradient(circle, rgba(255,255,255,.08) 1px, transparent 1.6px),
+    radial-gradient(circle at 4% 6%, rgba(255,46,136,.35) 0 3px, transparent 4px),
+    radial-gradient(circle at 96% 12%, rgba(0,194,255,.35) 0 3px, transparent 4px),
+    radial-gradient(circle at 92% 94%, rgba(255,212,0,.3) 0 3px, transparent 4px),
+    linear-gradient(165deg, #202020, #121212 55%);
+  background-size: 11px 11px, 240px 240px, 260px 260px, 250px 250px, 100% 100%;
+  border: 3px solid #f5f5f5; border-radius: 16px;
+  box-shadow: 0 0 0 3px #000, 9px 9px 0 #ff6a00;
+}
+.card h1 {
+  font-weight: 900; font-style: italic; color: #ffd400;
+  -webkit-text-stroke: 5px #000; paint-order: stroke fill;
+  text-shadow: 3px 3px 0 #ff2e88, 6px 6px 0 rgba(0,194,255,.85);
+  transform: rotate(-1.6deg);
+}
+.card h2 { font-weight: 900; font-style: italic; color: #fff;
+  text-shadow: 2.5px 2.5px 0 #ff2e88; transform: rotate(-1deg); }
+.sub { color: #00c2ff; font-style: italic; letter-spacing: .14em; }
+.how { color: #f0f0f0; }
+button { border: 3px solid #000; border-radius: 12px; background: #262626; color: #fff;
+  font-weight: 900; box-shadow: 0 5px 0 #000; }
+button:active { transform: translateY(3px); box-shadow: 0 2px 0 #000; }
+button:disabled { opacity: .45; }
+.primary { background: linear-gradient(180deg, #ffd400, #ff8a00); color: #161000; }
+#btnStart, #btnAgain, #btnBtStart {
+  background: linear-gradient(180deg, #ffe600, #ff7a00); color: #161000;
+  font-style: italic; border: 3px solid #000;
+  box-shadow: 0 6px 0 #000, 5px 5px 0 #ff2e88;
+}
+#btnStart:active, #btnAgain:active, #btnBtStart:active { box-shadow: 0 2px 0 #000, 3px 3px 0 #ff2e88; }
+.ghost { background: #1b1b1b; border: 3px solid #00c2ff; color: #fff; }
+.menu-card .char-entry {
+  background: linear-gradient(100deg, #3d0a2e, #0a2a3d);
+  border: 3px solid #f5f5f5; box-shadow: 0 5px 0 #000, 4px 4px 0 #00c2ff;
+}
+.diff button, .goal button, .lang button { background: #222; border: 2.5px solid #555; box-shadow: 0 4px 0 #000; }
+.diff button.sel, .goal button.sel, .lang button.sel {
+  background-color: #ffd400;
+  background-image: radial-gradient(circle, rgba(0,0,0,.22) 1.2px, transparent 1.8px);
+  background-size: 7px 7px;
+  border-color: #000; color: #161000; transform: rotate(-1.2deg);
+  box-shadow: 0 4px 0 #000, 3px 3px 0 #ff2e88;
+}
+.chip-label { color: #e8e8e8; font-style: italic; }
+.section-label, .lang-title, .info-title {
+  display: inline-block; align-self: flex-start;
+  padding: 2px 10px; font-weight: 900; font-style: italic;
+  border: 2.5px solid #000; box-shadow: 3px 3px 0 #000;
+  transform: rotate(-1.6deg);
+}
+.section-label { background: #00c2ff; color: #06131a; }
+.lang-title { background: #ff2e88; color: #fff; }
+.info-title { background: #ff8a00; color: #161000; border-left: 2.5px solid #000; }
+.bt-entry { background: linear-gradient(180deg, #19d3ff, #0077ff); color: #04121f;
+  border: 3px solid #000; box-shadow: 0 5px 0 #000, 4px 4px 0 #ffd400; }
+.menu-foot button { background: #1b1b1b; border: 3px solid #f5f5f5; color: #fff; }
+.menu-foot .exit-entry { border-color: #ff2e88; color: #ffd7ea; }
+.exit-entry { background: #1b1b1b; border: 3px solid #ff2e88; color: #ffd7ea; }
+.ver { color: #a8a8a8; }
+/* 設定「アプリ情報」行リストもテーマに合わせる */
+.info-list { background: #101010; border: 3px solid #f5f5f5; border-radius: 12px;
+  box-shadow: 5px 5px 0 #000; }
+.info-row { border-bottom: 2px solid #333; box-shadow: none; }
+button.info-link { background: #161616; }
+button.info-link:active { background: #262626; transform: none; }
+.info-val { color: #ffd400; font-weight: 900; }
+.info-chev { color: #ff8a00; font-weight: 900; }
+.info-note { color: #c9c9c9; }
+.info-status { color: #ffd400; }
+.setting-row { color: #fff; }
+#btnSoundSetting { background: #262626; }
+/* キャラクター選択 */
+.char-preview { background: #101010; border: 3px solid #f5f5f5;
+  box-shadow: 0 0 0 3px #000, 6px 6px 0 #00c2ff; }
+.char-sel-name { background: #ffd400; color: #161000; border: 3px solid #000;
+  box-shadow: 4px 4px 0 #ff2e88; transform: rotate(-1.4deg); font-style: italic; }
+.char-note { color: #e8e8e8; }
+.char-card { background: #101010; border: 3px solid #555; box-shadow: 0 4px 0 #000; }
+.char-card.sel { border-color: #ffd400; box-shadow: 0 4px 0 #000, 3px 3px 0 #ff2e88; }
+.char-card .char-check { background: #ffd400; border: 2px solid #000; }
+.char-nav { background: #262626; border: 3px solid #f5f5f5; }
+#charDots button { background: #444; border: 2px solid #999; box-shadow: none; }
+#charDots button.sel { background: #ffd400; border-color: #000; }
+#btnCharClose { background: linear-gradient(180deg, #19d3ff, #0077ff); color: #04121f;
+  border: 3px solid #000; box-shadow: 0 5px 0 #000, 4px 4px 0 #ffd400; }
+/* 対戦の待ち画面 */
+.lobby-steps { color: #f0f0f0; }
+.room-code-label { color: #e8e8e8; }
+#roomCodeBig { color: #ffd400; font-style: italic;
+  text-shadow: 3px 3px 0 #ff2e88, 6px 6px 0 rgba(0,194,255,.8); }
+.bt-head { color: #ffd400; }
+/* 遊び方 */
+.card ul { color: #f0f0f0; }
+.card li::marker { color: #ff8a00; font-weight: 900; }
+/* コントローラー（配置・操作は不変、質感のみ） */
+#controller { background: #0a0a0a; border-top: 4px solid #ff8a00; }
+.controller-title, .controller-subtitle, .joylabel { color: #e8e8e8; font-style: italic; }
+#joypad { background: radial-gradient(circle at 50% 42%, #2c2c2c 0 34%, #141414 35% 68%, #262626 69% 100%);
+  border: 3px solid #00c2ff; box-shadow: inset 0 0 0 8px rgba(0,194,255,.16), 0 5px 0 #000; }
+#joyknob { background: radial-gradient(circle at 38% 32%, #ffe600, #ff8a00 62%, #c25e00);
+  border: 3px solid #000; }
+#moves button { background: linear-gradient(180deg, #2e2e2e, #191919);
+  border: 3px solid #000; box-shadow: 0 5px 0 #000, 3px 3px 0 rgba(255,138,0,.8); }
+#moves button small { color: #ffd400; }
+#btnShoot { background: linear-gradient(180deg, #ffe600, #ff7a00); color: #161000;
+  border: 3px solid #000; box-shadow: 0 6px 0 #000, 4px 4px 0 #ff2e88; }
+#btnShoot.dunk { background: linear-gradient(180deg, #ff5f45, #e8321e); color: #fff; }
+#btnShoot.block { background: linear-gradient(180deg, #19d3ff, #0077ff); color: #04121f; }
+#btnFake { background: linear-gradient(180deg, #ff2e88, #b3005e); color: #fff;
+  border: 3px solid #000; box-shadow: 0 6px 0 #000, 4px 4px 0 #00c2ff; }
+#subcontrols button { background: #1b1b1b; border: 2.5px solid #888; color: #fff; box-shadow: 0 3px 0 #000; }
+.update-banner { background: #ff2e88; color: #fff; font-weight: bold; }
+.update-banner-btn { background: #ffd400; color: #161000; border: 2.5px solid #000; }

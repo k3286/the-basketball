@@ -4,8 +4,8 @@
    論理コート 420x600、ジョイスティック式ドラッグ、check/dead の攻守交代、
    パーティクル・ポーズ描画まで試作と同じ。Android版の追加は
    遊び方・設定／フィードバック／更新のお知らせ／広告表示判定。 */
-const APP_VERSION = '3.5';
-const APP_VERSION_CODE = 26;
+const APP_VERSION = '3.6';
+const APP_VERSION_CODE = 27;
 
 /* ---------- 言語（日本語／英語） ----------
    既定は端末言語（日本語→日本語、それ以外→英語）。設定画面で
@@ -34,7 +34,7 @@ ja:{
   diffLabel:'難易度', goalLabel:'点数', versusLabel:'対戦（2〜3人）',
   btEntry:'Bluetooth', onlineEntry:'オンライン', menuBtn:'メニューへ戻る',
   exitApp:'アプリを終了', exitConfirm:'アプリを終了しますか？',
-  version:'バージョン {v}', versionFull:'ザ・バスケ バージョン {v}',
+  version:'バージョン {v}',
   charSub:'キャラクターを選ぼう', charNote:'対戦相手にも、この姿で見えます',
   charClose:'決定', charBack:'戻る', charPrev:'前のキャラクター', charNext:'次のキャラクター', charAgain:'あとからいつでも変えられます',
   charAria:'{name} 背番号{num}', charNameNum:'{name} {num}',
@@ -58,7 +58,7 @@ ja:{
     '<b>終了・メニュー</b>：開始画面と試合終了画面の「アプリを終了」で確認のあと終了します。試合終了画面の「メニューへ戻る」で開始画面に戻れます',
     '<b>広告</b>：開始画面と試合終了画面の下にバナー広告が表示されます。ゲーム中は表示されません。地域によっては、広告に関する同意の確認が表示されます。同意の変更は設定画面の「広告のプライバシー設定」からできます',
     '<b>対戦の交代</b>（Bluetooth・オンライン共通）：ブロックやスティールで止めた人が次のオフェンス。それ以外（得点・ミス・時間切れ）は次の順番の人がオフェンスになります（2人対戦だけは、得点した人が次もオフェンス）',
-    '<b>設定</b>：開始画面の「設定」で音のON/OFF、言語（自動／日本語／English）、広告のプライバシー設定、フィードバックなどを変えられます'
+    '<b>設定・アプリ情報</b>：開始画面の「設定」で音のON/OFF、言語（自動／日本語／English）、広告のプライバシー設定を変えられます。バージョン、遊び方、プライバシーポリシー、フィードバック、更新の確認は「アプリ情報」にまとまっています'
   ],
   feedback:'フィードバックを送る', privacy:'プライバシーポリシー', privacyOptions:'広告のプライバシー設定', close:'閉じる',
   you:'あなた', cpu:'CPU', offense:'● オフェンス', defense:'ディフェンス',
@@ -131,7 +131,14 @@ ja:{
   roomNotFound:'その部屋コードが見つかりません。コードを確認して、もう一度試してください。',
   onlineIntro:'オンライン対戦（2〜3人）です。部屋を作るか、部屋コードを入力してください。',
   codeDigits:'部屋コードは6桁の数字です。',
-  updateMsg:'新しいバージョン {v} があります。更新しますか？', updateBtn:'Playで更新'
+  updateMsg:'新しいバージョン {v} があります。更新しますか？', updateBtn:'Playで更新',
+  appInfo:'アプリ情報', versionLabel:'バージョン', checkUpdate:'更新を確認する',
+  checkingUpdate:'更新を確認しています…',
+  updateLatest:'最新版です（バージョン {v}）。',
+  updateAvailableStatus:'新しい版 {v} があります。',
+  updateCheckFail:'更新を確認できませんでした。',
+  updateCheckFailNet:'更新を確認できませんでした。通信環境をご確認ください。',
+  infoNote:'リンクはブラウザで開きます。感想・不具合・ご要望は「フィードバックを送る」からどうぞ。'
 },
 en:{
   title:'The Basketball', subtitle:'1-on-1 Basketball',
@@ -143,7 +150,7 @@ en:{
   diffLabel:'Difficulty', goalLabel:'Points', versusLabel:'Versus (2–3 players)',
   btEntry:'Bluetooth', onlineEntry:'Online', menuBtn:'Menu',
   exitApp:'Exit', exitConfirm:'Exit the app?',
-  version:'Version {v}', versionFull:'The Basketball version {v}',
+  version:'Version {v}',
   charSub:'Choose your character', charNote:'Opponents will see you like this',
   charClose:'OK', charBack:'Back', charPrev:'Previous character', charNext:'Next character', charAgain:'You can change anytime',
   charAria:'{name}, No. {num}', charNameNum:'{name} No. {num}',
@@ -167,7 +174,7 @@ en:{
     '<b>Exit / Menu</b>: Tap “Exit” on the start or game-over screen and confirm to close the app. “Menu” on the game-over screen returns to the start screen.',
     '<b>Ads</b>: A banner ad appears below the start and game-over screens only, never during play. Depending on your region, you may be asked for consent about ads. You can change your choice anytime from “Ad privacy options” in Settings.',
     '<b>Possession in matches</b> (Bluetooth / online): A block or steal gives the ball to that defender. Otherwise the next player in order gets it (in 2-player games, the scorer keeps it).',
-    '<b>Settings</b>: Sound on/off, language (Auto / 日本語 / English), ad privacy options and feedback are in “Settings” on the start screen.'
+    '<b>Settings / App info</b>: Sound on/off, language (Auto / 日本語 / English) and ad privacy options are in “Settings” on the start screen. Version, How to play, Privacy policy, Send feedback and Check for updates are grouped under “App info”.'
   ],
   feedback:'Send feedback', privacy:'Privacy policy', privacyOptions:'Ad privacy options', close:'Close',
   you:'You', cpu:'CPU', offense:'● Offense', defense:'Defense',
@@ -240,7 +247,14 @@ en:{
   roomNotFound:'Room code not found. Check the code and try again.',
   onlineIntro:'Online match (2–3 players). Create a room or enter a room code.',
   codeDigits:'Room code is 6 digits.',
-  updateMsg:'Version {v} is available. Update now?', updateBtn:'Update on Play'
+  updateMsg:'Version {v} is available. Update now?', updateBtn:'Update on Play',
+  appInfo:'App info', versionLabel:'Version', checkUpdate:'Check for updates',
+  checkingUpdate:'Checking for updates…',
+  updateLatest:'You are up to date (version {v}).',
+  updateAvailableStatus:'Version {v} is available.',
+  updateCheckFail:'Could not check for updates.',
+  updateCheckFailNet:'Could not check for updates. Please check your connection.',
+  infoNote:'Links open in your browser. Send comments, bugs and requests via “Send feedback”.'
 }};
 function tIn(lang,key,vars){
   var s=(STRINGS[lang]&&STRINGS[lang][key])||STRINGS.ja[key]||key;
@@ -1869,7 +1883,7 @@ function applyLang(){
   document.querySelectorAll('.app-title').forEach(function(e){ e.textContent=t('title'); });
   setText('subTitle','subtitle');
   var how=document.getElementById('howIntro'); if(how) how.innerHTML=t('howIntro');
-  setText('btnStart','start'); setText('btnHelp','helpBtn'); setText('btnSettings','settingsBtn');
+  setText('btnStart','start'); setText('btnSettings','settingsBtn');
   setText('settingsTitle','settingsTitle'); setText('soundLabel','soundLabel');
   setText('diffLabel','diffLabel'); setText('goalLabel','goalLabel');
   setText('versusLabel','versusLabel'); setText('charEntryHint','charTapHint');
@@ -1880,7 +1894,10 @@ function applyLang(){
   setText('btnBt','btEntry'); setText('btnOnline','onlineEntry');
   setText('btnExit','exitApp'); setText('btnExitOver','exitApp');
   setText('verText','version',{v:APP_VERSION});
-  setText('verText2','versionFull',{v:APP_VERSION});
+  setText('appInfoTitle','appInfo'); setText('infoVersionLabel','versionLabel');
+  var sv=document.getElementById('settingsVersion'); if(sv) sv.textContent=APP_VERSION;
+  setText('infoHelpLabel','helpBtn'); setText('infoUpdateLabel','checkUpdate');
+  setText('infoNote','infoNote');
   setText('charSub','charSub'); setText('charNote','charNote');
   setText('btnCharClose','charClose'); setText('btnCharBack','charBack');
   var pv=document.getElementById('btnCharPrev'), nx=document.getElementById('btnCharNext');
@@ -1891,7 +1908,7 @@ function applyLang(){
   var helpList=document.getElementById('helpList');
   if(helpList) helpList.innerHTML=STRINGS[LANG].helpItems.map(function(x){
     return '<li>'+x+'</li>'; }).join('');
-  setText('btnFeedback','feedback'); setText('btnPrivacy','privacy');
+  setText('infoFeedbackLabel','feedback'); setText('infoPrivacyLabel','privacy');
   setText('btnPrivacyOptions','privacyOptions'); refreshPrivacyOptionsBtn();
   setText('btnHelpClose','close');
   setText('nameYou','you');
@@ -2116,11 +2133,14 @@ requestAnimationFrame(frame);
 setTimeout(resize,60); setTimeout(resize,350);
 
 /* ---------- Android版の追加: 遊び方・設定 / フィードバック ---------- */
+/* 遊び方は設定の「アプリ情報」から開き、閉じたら設定に戻る */
 document.getElementById('btnHelp').addEventListener('click',function(){
+  document.getElementById('settings').hidden=true;
   document.getElementById('help').hidden=false;
 });
 document.getElementById('btnHelpClose').addEventListener('click',function(){
   document.getElementById('help').hidden=true;
+  document.getElementById('settings').hidden=false;
 });
 document.getElementById('btnSettings').addEventListener('click',function(){
   syncSoundUI(); refreshPrivacyOptionsBtn();
@@ -2183,21 +2203,47 @@ applyLang();
 const UPDATE_INFO_URL = 'https://k3286.github.io/the-basketball/version.json';
 const UPDATE_DISMISS_KEY = 'the-basketball-update-dismissed';
 
-function checkForUpdate() {
-  if (!window.fetch) return Promise.resolve();
+/* manual=true のときは設定「アプリ情報」の「更新を確認する」からで、
+   結果（最新／新しい版／確認できない）をその場に必ず表示する。
+   起動時の自動確認は従来どおり、新しい版があるときだけ知らせる */
+function checkForUpdate(manual) {
+  var btn=document.getElementById('btnCheckUpdate');
+  function status(msg){
+    var st=document.getElementById('updateCheckStatus');
+    if(st && manual) st.textContent=msg;
+  }
+  function finish(){ if(btn) btn.disabled=false; }
+  if(manual){
+    if(btn && btn.disabled) return Promise.resolve();
+    if(btn) btn.disabled=true;
+    status(t('checkingUpdate'));
+  }
+  if (!window.fetch) { status(t('updateCheckFail')); finish(); return Promise.resolve(); }
   return fetch(UPDATE_INFO_URL + '?t=' + Date.now(), { cache: 'no-store' })
     .then(r => r.json())
     .then(info => {
-      if (!info || typeof info.versionCode !== 'number') return;
-      if (info.versionCode <= APP_VERSION_CODE) return;
-      let dismissed = 0;
-      try { dismissed = parseInt(localStorage.getItem(UPDATE_DISMISS_KEY) || '0', 10) || 0; } catch (e) { /* ignore */ }
-      if (dismissed >= info.versionCode) return;
+      finish();
+      if (!info || typeof info.versionCode !== 'number') {
+        status(t('updateCheckFail'));
+        return;
+      }
+      if (info.versionCode <= APP_VERSION_CODE) {
+        status(t('updateLatest',{v:APP_VERSION}));
+        return;
+      }
+      status(t('updateAvailableStatus',{v:info.versionName || ''}));
+      if(!manual){
+        let dismissed = 0;
+        try { dismissed = parseInt(localStorage.getItem(UPDATE_DISMISS_KEY) || '0', 10) || 0; } catch (e) { /* ignore */ }
+        if (dismissed >= info.versionCode) return;
+      }
       showUpdateBanner(info);
     })
-    .catch(() => { /* 取得できないときは何もしない（ゲームは普通に始まる） */ });
+    .catch(() => { finish(); status(t('updateCheckFailNet')); });
 }
-
+document.getElementById('btnCheckUpdate').addEventListener('click',function(){
+  checkForUpdate(true);
+});
 function showUpdateBanner(info) {
   if (document.getElementById('updateBanner')) return;
   const bar = document.createElement('div');
