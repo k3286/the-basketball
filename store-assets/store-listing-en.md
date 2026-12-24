@@ -1,6 +1,6 @@
 # The Basketball — English store listing draft
 
-Created: 2026-12-24. Status: v4.4 (versionCode 35) prepared (game-over screen hang fix). v4.3 (versionCode 34) published on Google Play on 2026-12-25 06:01 JST (100%, 176 countries/regions), including the v4.0–v4.2 smoothness/memory improvements and the new music. Previous production release: v3.9 (versionCode 30) on 2026-12-24 at 19:20 JST.
+Created: 2026-12-24. Status: v4.4 (versionCode 35, game-over screen hang fix) published on Google Play on 2026-12-25 (100%, 176 countries/regions). v4.3 (versionCode 34) published on Google Play on 2026-12-25 06:01 JST (100%, 176 countries/regions), including the v4.0–v4.2 smoothness/memory improvements and the new music. Previous production release: v3.9 (versionCode 30) on 2026-12-24 at 19:20 JST.
 Distribution: 176 countries/regions (excluding Vietnam and Brazil).
 UMP consent (EEA/UK/Switzerland + US state opt-out) is integrated in v3.3.
 Japanese original: `store-listing-and-declarations.md` in this folder.

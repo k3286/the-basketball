@@ -174,5 +174,5 @@ Same approach as our other apps: at startup the app fetches
 shows a notice if a newer versionCode is available.
 
 - `docs/version.json` is only raised **after** the release is published on
-  Play. v4.3 (versionCode 34) was released on 25 December 2026, so it is
-  now `{"versionCode":34,"versionName":"4.3"}`.
+  Play. v4.4 (versionCode 35) was released on 25 December 2026, so it is
+  now `{"versionCode":35,"versionName":"4.4"}`.
