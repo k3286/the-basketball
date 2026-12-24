@@ -38,10 +38,10 @@ with 2–3 people anywhere using a 6-digit room code.
   Since v3.3 (24 December 2026) the app is distributed in 176
   countries/regions (excluding Vietnam and Brazil) with an English store
   listing and English screenshots.
-- Characters: choose your look from "Choose Character" on the start screen;
+- Characters: tap the character preview ("Tap to change character") on the start screen;
   your choice is remembered. The CPU gets a different character at random,
   and in Bluetooth and online versus your choice is synced so opponents see
-  you in that outfit (opponents on older versions see the classic look).
+  you in that outfit (opponents on older versions see the Ryota No. 7 look).
   No real team logos or names are used — only the feel of the uniform colours.
 - Structure: a single Activity with a WebView (the same approach as our other
   apps). The game itself is HTML/CSS/JS under `app/src/main/assets/app/`.
@@ -80,13 +80,13 @@ with 2–3 people anywhere using a 6-digit room code.
 |---|---|---|
 | ![Bluetooth room](docs/images/bluetooth.png) | ![Bluetooth match](docs/images/bluetooth-play.png) | ![How to play](docs/images/help/help.png) |
 
-| Game over |
-|---|
+| Game over | Online lobby | Settings (App info) |
+|---|---|---|
 | ![Game over](docs/images/gameover.png) | ![Online lobby](docs/images/lobby.png) | ![Settings](docs/images/settings.png) |
-| ![Start screen (English)](docs/images/menu-en.png) | | |
 
-(Screenshots currently show the Japanese UI; English screenshots will be
-taken for the v3.3 worldwide release.)
+| Start screen (English) |
+|---|
+| ![Start screen (English)](docs/images/menu-en.png) |
 
 ## How to play
 
@@ -108,20 +108,20 @@ taken for the v3.3 worldwide release.)
   dunks 2 points — except in a 5-point game, where regular baskets count for
   1 and dunks and three-pointers count for 2 (in versus play the host's
   points setting applies).
-- Bluetooth versus: from "Bluetooth Versus (2–3 players)" on the start
-  screen, one device creates a room and the others join by selecting that
+- Bluetooth versus: from "Bluetooth" under "Versus (2–3 players)" on the
+  start screen, one device creates a room and the others join by selecting that
   phone. When everyone is in, the host taps Start Match. The host's points
   setting is used and shown on guests' screens too. The player who blocks or
   steals attacks next; after anything else (score, miss, shot-clock
   violation) the next player in turn attacks (in 2-player matches, the scorer
   keeps the ball).
-- Online versus: from "Online Versus (2–3 players)" on the start screen, one
-  player creates an online room and gets a 6-digit room code; the others
+- Online versus: from "Online" under "Versus (2–3 players)" on the start
+  screen, one player creates an online room and gets a 6-digit room code; the others
   enter the code to join. When everyone is in, the host taps Start Match.
   Points and possession rules are the same as Bluetooth versus. An internet
   connection is required.
-- Characters: choose from the classic No. 7, red No. 23, purple-and-gold
-  No. 1, alien No. 99 and monkey No. 36. Your choice is remembered, the CPU
+- Characters: tap the character preview on the start screen to choose from
+  Ryota No. 7, Marcus No. 23, Lucas No. 1, Zolg No. 99 and Charlie No. 36. Your choice is remembered, the CPU
   gets a different character at random, and versus opponents see your outfit.
 - Music changes with the score (normal / match point / both on match point).
   Sound OFF stops it together with the sound effects.

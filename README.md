@@ -16,7 +16,7 @@
   v3.3（versionCode 24）は英語掲載情報・英語スクリーンショット・
   176の国／地域（ベトナム・ブラジル除外）への配信設定と合わせて
   2026-12-24 06:57に本番公開済み（100%）
-- キャラクター: 開始画面の「キャラクターを選ぶ」で選択し、次回も覚えます。CPUは自分と違うキャラクターがランダムに付きます。Bluetooth対戦・オンライン対戦では各自の選択が同期され、相手の画面にもその姿で表示されます（旧バージョンの相手は「りょうた」の姿で表示）。実在チームのロゴ・名前は使わず、ユニフォームの色の雰囲気だけ寄せています
+- キャラクター: 開始画面のキャラクター表示（「タップでキャラクター変更」）をタップして選択し、次回も覚えます。CPUは自分と違うキャラクターがランダムに付きます。Bluetooth対戦・オンライン対戦では各自の選択が同期され、相手の画面にもその姿で表示されます（旧バージョンの相手は「りょうた」の姿で表示）。実在チームのロゴ・名前は使わず、ユニフォームの色の雰囲気だけ寄せています
 - 本番公開済み: 3.7（versionCode 28、2026-12-24 16:27公開、100%、
   176か国/地域。前版3.3は2026-12-24 06:57公開）
 - 構成: 単一Activity + WebView（既存アプリと同じ方式）。ゲーム本体は
@@ -60,10 +60,13 @@
 |---|---|---|
 | ![Bluetooth対戦の部屋](docs/images/bluetooth.png) | ![Bluetooth対戦中](docs/images/bluetooth-play.png) | ![遊び方](docs/images/help/help.png) |
 
-| 試合終了画面 |
-|---|
+| 試合終了画面 | オンライン対戦の待ち画面 | 設定（アプリ情報） |
+|---|---|---|
 | ![試合終了画面](docs/images/gameover.png) | ![オンライン対戦の待ち画面](docs/images/lobby.png) | ![設定](docs/images/settings.png) |
-| ![開始画面（英語）](docs/images/menu-en.png) | | |
+
+| 開始画面（英語） |
+|---|
+| ![開始画面（英語）](docs/images/menu-en.png) |
 
 ## 遊び方
 
@@ -87,7 +90,7 @@
 - 得点は通常のシュート2点、3ポイントラインの外から3点、ダンク2点。
   ただし5点先取のときだけ、通常1点、ダンクとスリーが2点になります
   （Bluetooth対戦でもホストの点数設定に従います）
-- Bluetooth対戦: 開始画面の「Bluetooth対戦（2〜3人）」から、1台が
+- Bluetooth対戦: 開始画面の「対戦（2〜3人）」の「Bluetooth」から、1台が
   「部屋を作る」、他の人は「部屋に参加する」でそのスマホを選びます。
   集まったらホストが「対戦を始める」を押します。先取点数は
   部屋を出した人（ホスト）の点数設定で試合し、ゲスト側にも
@@ -95,12 +98,12 @@
   スティールで止めた人が次のオフェンスで、それ以外（得点・
   ミス・時間切れ）は次の順番の人がオフェンスになります
   （2人対戦だけは、得点した人が次もオフェンスです）
-- オンライン対戦: 開始画面の「オンライン対戦（2〜3人）」から、1人が
+- オンライン対戦: 開始画面の「対戦（2〜3人）」の「オンライン」から、1人が
   「オンラインの部屋を作る」で6桁の部屋コードを出し、他の人は
   コードを入力して参加します。集まったらホストが「対戦を始める」を
   押します。先取点数と交代ルールはBluetooth対戦と同じです。
   インターネット接続が必要です
-- キャラクター: 開始画面の「キャラクターを選ぶ」で、りょうた 7・マーカス 23・
+- キャラクター: 開始画面のキャラクター表示をタップして、りょうた 7・マーカス 23・
   ルーカス 1・ゾルグ 99・チャーリー 36から選べます。選んだ姿は覚えていて、CPUは
   自分と違うキャラクターがランダムに付き、Bluetooth対戦・オンライン対戦
   でも相手にその姿で見えます
@@ -146,6 +149,7 @@ cd ~/workspace/.render-tools && node the-basketball/test_the_basketball_bluetoot
 cd ~/workspace/.render-tools && node the-basketball/test_the_basketball_buttons.mjs
 cd ~/workspace/.render-tools && node the-basketball/test_the_basketball_cardfit.mjs
 cd ~/workspace/.render-tools && node the-basketball/test_the_basketball_character.mjs
+cd ~/workspace/.render-tools && node the-basketball/test_the_basketball_consent.mjs
 cd ~/workspace/.render-tools && node the-basketball/test_the_basketball_controller.mjs
 cd ~/workspace/.render-tools && node the-basketball/test_the_basketball_crash_guard.mjs
 cd ~/workspace/.render-tools && node the-basketball/test_the_basketball_dribble_pose.mjs

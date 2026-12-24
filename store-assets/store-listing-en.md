@@ -45,10 +45,9 @@ pick-up-and-play 1-on-1 basketball game.
   to two defenders try to stop them
 • Online versus: play with 2–3 people anywhere. The host creates a room and
   shares a 6-digit room code for others to join (internet connection required)
-• Choose your character: pick your look from five players, including the
-  classic No. 7, the red No. 23, the purple-and-gold No. 1, alien No. 99 and
-  monkey No. 36. Your choice is remembered, and opponents see you in that
-  outfit too
+• Choose your character: pick your look from five players — Ryota No. 7,
+  Marcus No. 23, Lucas No. 1, Zolg No. 99 and Charlie No. 36. Your choice is
+  remembered, and opponents see you in that outfit too
 
 
 • Four dribble moves — crossover, between the legs, behind the back and spin.
@@ -68,6 +67,14 @@ Free to play. Ads are shown on the start screen and the game-over screen only
 
 ## What's new (release notes draft, max 500 characters)
 
+Latest (v3.7, published 2026-12-24):
+
+> Tidied up every screen except gameplay: a clearer start screen, Menu and
+> Exit buttons on the game-over screen, easier character select, a bigger
+> room code with copy/share, App info in Settings, a toned-down
+> street-basketball theme, and new character names — Ryota, Marcus, Lucas,
+> Zolg and Charlie.
+
 For the English release (v3.3, published 2026-12-24):
 
 > Now in English! The whole game — menus, how-to-play and versus modes — is
@@ -86,7 +93,9 @@ For the English release (v3.3, published 2026-12-24):
   (page in `docs/privacy-policy-en.html`, published)
 - Help page (English): https://k3286.github.io/the-basketball/help-en.html
   (page in `docs/help-en.html`, published)
-- Screenshots: English versions submitted with v3.3 (same 6-screen set).
+- Screenshots: the set submitted with v3.3 shows the pre-v3.5 UI and old
+  character names. Retake from the current v3.7 screens before the next
+  listing update (Japanese current screens are in `../docs/images/`).
 - Feature graphic: check whether the current graphic contains Japanese text;
   if it does, prepare an English version for the English listing. The app icon
   can stay the same.
