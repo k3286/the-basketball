@@ -19,8 +19,9 @@ with 2–3 people anywhere using a 6-digit room code.
   grouped Versus, Settings / Exit), game-over screen
   (Play again / Menu / Exit), character select (prev/next, dots, OK/Back),
   versus lobby (steps, big room code with copy/share), and separate
-  How to play and Settings screens. v3.7 was released to production on
-  24 December 2026 at 16:27 JST (100%, 176 countries/regions).
+  How to play and Settings screens. v3.9 was released to production on
+  24 December 2026 at 19:20 JST (100%, 176 countries/regions);
+  v3.7 was released earlier that day at 16:27 JST.
   Version 3.3 added EEA/UK/Switzerland ad consent
   via the UMP SDK and US state opt-out support — ads are not initialised or
   requested until consent allows it, and consent can be changed from the
@@ -170,5 +171,5 @@ Same approach as our other apps: at startup the app fetches
 shows a notice if a newer versionCode is available.
 
 - `docs/version.json` is only raised **after** the release is published on
-  Play. v3.7 (versionCode 28) was released on 24 December 2026, so it is
-  now `{"versionCode":28,"versionName":"3.7"}`.
+  Play. v3.9 (versionCode 30) was released on 24 December 2026, so it is
+  now `{"versionCode":30,"versionName":"3.9"}`.

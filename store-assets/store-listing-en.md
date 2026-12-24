@@ -1,6 +1,6 @@
 # The Basketball — English store listing draft
 
-Created: 2026-12-24. Status: v3.9 (versionCode 30) to be submitted to production; v3.7 (versionCode 28) currently published on Google Play
+Created: 2026-12-24. Status: v3.9 (versionCode 30) published on Google Play on 2026-12-24 19:20 JST (100%, 176 countries/regions)
 on 2026-12-24 at 16:27 JST (100%, 176 countries/regions).
 Distribution: 176 countries/regions (excluding Vietnam and Brazil).
 UMP consent (EEA/UK/Switzerland + US state opt-out) is integrated in v3.3.
@@ -67,7 +67,7 @@ Free to play. Ads are shown on the start screen and the game-over screen only
 
 ## What's new (release notes draft, max 500 characters)
 
-Latest (v3.9, to be submitted):
+Latest (v3.9, published 2026-12-24):
 
 > Enter your player name at the top of the versus lobby. After creating or
 > joining a room, the code entry and join buttons now hide so the waiting
