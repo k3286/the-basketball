@@ -44,7 +44,9 @@ class BluetoothLink(
             activity.getSystemService(Context.BLUETOOTH_SERVICE) as? BluetoothManager
         manager?.adapter
     }
-    private val io = Executors.newSingleThreadExecutor()
+    // ソケットごとに並行して書く。単一スレッドだと1台の書き込み待ちで
+    // 他のゲストへの送信まで止まり、全体が重く感じるため。
+    private val io = Executors.newCachedThreadPool()
     @Volatile private var closed = true
     private var serverSocket: BluetoothServerSocket? = null
     // ゲストの席（番号がずれないよう、抜けても席は残す）
@@ -249,8 +251,12 @@ class BluetoothLink(
     private fun writeTo(socket: BluetoothSocket, line: String) {
         synchronized(sendQueues) {
             val q = sendQueues.getOrPut(socket) { ArrayDeque() }
+            // state/inputは最新だけ意味を持つ。未送信の古い分は捨てて
+            // 滞留（遅れの蓄積）を防ぐ。action等の単発は順序どおり残す。
             if (line.contains("\"t\":\"state\"")) {
                 q.removeAll { it.contains("\"t\":\"state\"") }
+            } else if (line.contains("\"t\":\"input\"")) {
+                q.removeAll { it.contains("\"t\":\"input\"") }
             }
             q.addLast(line)
             if (!sendScheduled.add(socket)) return

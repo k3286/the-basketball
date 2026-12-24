@@ -4,8 +4,8 @@
    論理コート 420x600、ジョイスティック式ドラッグ、check/dead の攻守交代、
    パーティクル・ポーズ描画まで試作と同じ。Android版の追加は
    遊び方・設定／フィードバック／更新のお知らせ／広告表示判定。 */
-const APP_VERSION = '3.9';
-const APP_VERSION_CODE = 30;
+const APP_VERSION = '4.0';
+const APP_VERSION_CODE = 31;
 
 /* ---------- 言語（日本語／英語） ----------
    既定は端末言語（日本語→日本語、それ以外→英語）。設定画面で
@@ -1228,6 +1228,8 @@ function update(dt){
     o.x=G.dunkFrom.x+(RIM.x+(G.dunkFrom.x<RIM.x?-16:16)-G.dunkFrom.x)*ease;
     o.y=G.dunkFrom.y+(RIM.y+34-G.dunkFrom.y)*ease;
     o.z=Math.sin(t*Math.PI)*74;
+    o.vz=Math.cos(t*Math.PI)*Math.PI*74/0.62;
+    o.vx=(RIM.x+(G.dunkFrom.x<RIM.x?-16:16)-G.dunkFrom.x)*6*t*(1-t)/0.62;
     o.face=RIM.x>=G.dunkFrom.x?1:-1;
     ball.x=o.x+o.face*16; ball.y=o.y-66-o.z*0.4; ball.z=o.z+70;
     // defender jumps to contest
@@ -2377,12 +2379,12 @@ MP={
           // 'host' | 'guest'
   myId:0, count:0, names:[],        // 参加人数と表示名
   players:[], inputs:[],            // 選手・各人の操作
-  snapshots:[], smoothInputs:[], lastNamesKey:'', // 補間用状態バッファ・ホスト側の入力平滑化
+  snapshots:[], smoothInputs:[], lastNamesKey:'', snapEma:0, lastSnapRecvAt:0, // 補間用状態バッファ・受信間隔の平滑値・ホスト側の入力平滑化
   chars:[], lastCharsKey:'',        // 各選手のキャラクターID
   mode:'lobby', poss:0, scores:[0,0,0], clock:CLOCK, timer:0,
   nextPoss:0, nextReason:'', paused:false, winner:-1,
   big:'', bigT:0, bigKey:'', bigVars:null, pendingBlock:0, dunkFrom:null,
-  sendT:0, inputT:0, lastInput:'', started:false,
+  sendT:0, inputT:0, lastInput:'', lastInputSendAt:0, lastInputMag:0, started:false, lastBallSend:null,
   lastStateAt:0, lastInputAt:[0,0,0], linkWarnAt:0
 };
 function mpOff(){ return MP.players[MP.poss]; }
@@ -2413,7 +2415,8 @@ function mpBigFromState(s){
 }
 function mpMakePlayers(count){
   MP.players=[]; MP.inputs=[];
-  MP.snapshots=[]; MP.smoothInputs=[];
+  MP.snapshots=[]; MP.smoothInputs=[]; MP.snapEma=0; MP.lastSnapRecvAt=0;
+  MP.delayCur=0; MP.delayAt=0; MP.lastRt=0;
   for(var i=0;i<count;i++){
     var p=mkPlayer(MP.chars[i]||(i===MP.myId?myCharId:'usual'));
     MP.players.push(p);
@@ -2712,6 +2715,8 @@ function mpUpdate(dt){
     o.x=MP.dunkFrom.x+(RIM.x+(MP.dunkFrom.x<RIM.x?-16:16)-MP.dunkFrom.x)*ease;
     o.y=MP.dunkFrom.y+(RIM.y+34-MP.dunkFrom.y)*ease;
     o.z=Math.sin(t*Math.PI)*74;
+    o.vz=Math.cos(t*Math.PI)*Math.PI*74/0.62;
+    o.vx=(RIM.x+(MP.dunkFrom.x<RIM.x?-16:16)-MP.dunkFrom.x)*6*t*(1-t)/0.62;
     o.face=RIM.x>=MP.dunkFrom.x?1:-1;
     ball.x=o.x+o.face*16; ball.y=o.y-66-o.z*0.4; ball.z=o.z+70;
     mpMoveDefenders(dt);
@@ -2757,7 +2762,7 @@ function mpUpdate(dt){
     }
   }
   MP.sendT-=dt;
-  if(MP.sendT<=0){ MP.sendT=MP.transport==='online'?0.07:0.04; mpSendState(false); }
+  if(MP.sendT<=0){ MP.sendT=MP.transport==='online'?0.05:0.04; mpSendState(false); }
 }
 function mpMovePlayer(p,iv,dt){
   if(!iv) iv={x:0,y:0,mag:0};
@@ -2798,35 +2803,81 @@ function mpSeparate(a,b){
    Bluetooth80ms）の位置を2状態の間で補間して描く。
    遅らせる分だけ相手の表示はわずかに過去になるが、動きは滑らかになる。
    自分の選手だけは遅らせず、先に動かして（予測）最新状態へ寄せる。 */
-function mpInterpDelay(){ return MP.transport==='online'?130:80; }
+function mpInterpDelay(){
+  // 受信間隔（実測EMA）の約1.5倍を遅らせる。固定値だと
+  // 書き込み遅延で間隔が伸びたときに補間が尽きて止まって見えるため。
+  // Bluetoothも詰まると間隔が伸びるので同じく適応させる。
+  // ただし遅延量を急に変えると描画時刻が前後して跳び・後戻りになるため、
+  // 目標へゆっくり寄せる（増やすのは速め、減らすのは遅め）。
+  var target=MP.transport==='online'
+    ? (MP.snapEma?clamp(MP.snapEma*1.5,120,320):150)
+    : (MP.snapEma?clamp(MP.snapEma*1.5,70,220):80);
+  var now=performance.now();
+  if(!MP.delayCur){ MP.delayCur=target; MP.delayAt=now; return target; }
+  var dtS=Math.min(0.1,(now-MP.delayAt)/1000); MP.delayAt=now;
+  var rate=target>MP.delayCur?140:35; // ms/秒
+  MP.delayCur+=clamp(target-MP.delayCur,-rate*dtS,rate*dtS);
+  return MP.delayCur;
+}
 function mpSampleSnapshots(now){
   var snaps=MP.snapshots;
   if(!snaps.length) return null;
   var rt=now-mpInterpDelay();
+  if(MP.lastRt&&rt<MP.lastRt) rt=MP.lastRt; // 遅延適応で時刻を巻き戻さない
+  MP.lastRt=rt;
   if(rt<=snaps[0].at) return {a:snaps[0],b:snaps[0],alpha:0,extra:0};
   for(var i=1;i<snaps.length;i++){
     if(rt<=snaps[i].at){
-      // 長い途絶のあとの再開で一気に飛ばないよう、補間区間は最大220msに丸める
-      var span=Math.min(220,Math.max(1,snaps[i].at-snaps[i-1].at));
-      return {a:snaps[i-1],b:snaps[i],
+      // 区間を丸めると速度と位置差が合わず後戻りするため丸めない。
+      // 長い途絶のあとの再開は受信側の張り直し（mpApplyState）で吸収する。
+      var span=Math.max(1,snaps[i].at-snaps[i-1].at);
+      return {a:snaps[i-1],b:snaps[i],spanMs:span,
         alpha:clamp((rt-(snaps[i].at-span))/span,0,1),extra:0};
     }
   }
   var last=snaps[snaps.length-1], prev=snaps[snaps.length-2]||last;
   // 最新状態より先は短時間だけ速度で予測する（途絶時に暴走しないよう上限付き）
-  return {a:prev,b:last,alpha:1,extra:Math.min(rt-last.at,90)};
+  return {a:prev,b:last,alpha:1,extra:Math.min(rt-last.at,200)};
 }
 function mpLerpSnapPos(a,b,alpha,extra,cap){
   // ポゼッション切替などの瞬間移動は補間せずそのまま飛ばす
   if(Math.abs(b.x-a.x)>90||Math.abs(b.y-a.y)>90)
     return {x:b.x,y:b.y,z:b.z};
-  var x=a.x+(b.x-a.x)*alpha, y=a.y+(b.y-a.y)*alpha, z=a.z+(b.z-a.z)*alpha;
-  if(extra>0&&b.at>a.at){
-    var k=extra/(b.at-a.at);
-    var ex=(b.x-a.x)*k, ey=(b.y-a.y)*k;
+  var span=Math.max(1,b.spanMs||(b.at-a.at))/1000, t=alpha, t2=t*t, t3=t2*t;
+  // 速度つき3次エルミート補間: 状態の境目で速度が途切れず、
+  // ジャンプ／ダンクの頂点や着地のタイミングもずれない。
+  // 速度が無い（旧版・ボール）場合は位置差から速度を推定する。
+  function herm(p0,p1,v0,v1){
+    if(v0===undefined) v0=(p1-p0)/span;
+    if(v1===undefined) v1=(p1-p0)/span;
+    var m0=span*v0, m1=span*v1, d=p1-p0;
+    // 単調化（Fritsch-Carlson）: コート端で止まっているのに速度だけ
+    // 残っている場合などに、行き過ぎて後戻りしないようにする
+    if(d===0){ m0=0; m1=0; }
+    else{
+      var al=m0/d, be=m1/d;
+      if(al<0){ m0=0; al=0; }
+      if(be<0){ m1=0; be=0; }
+      var q=al*al+be*be;
+      if(q>9){ var sc=3/Math.sqrt(q); m0*=sc; m1*=sc; }
+    }
+    return (2*t3-3*t2+1)*p0+(t3-2*t2+t)*m0+
+           (-2*t3+3*t2)*p1+(t3-t2)*m1;
+  }
+  var x=herm(a.x,b.x,a.vx,b.vx), y=herm(a.y,b.y,a.vy,b.vy);
+  var z=herm(a.z,b.z,a.vz,b.vz);
+  if(z<0) z=0;
+  if(extra>0){
+    // 最新状態より先は速度で予測し、時間とともに減衰させる
+    // （途絶時に暴走せず、止まって見える時間も短くする）
+    var damp=1-extra/440, es=extra/1000*damp;
+    var evx=(b.vx!==undefined?b.vx:(b.x-a.x)/span);
+    var evy=(b.vy!==undefined?b.vy:(b.y-a.y)/span);
+    var ex=evx*es, ey=evy*es;
     var d=Math.sqrt(ex*ex+ey*ey);
     if(d>cap){ ex*=cap/d; ey*=cap/d; }
     x+=ex; y+=ey;
+    if(b.vz!==undefined) z=Math.max(0,z+b.vz*es-450*es*es);
   }
   return {x:x,y:y,z:z};
 }
@@ -2835,8 +2886,12 @@ function mpGuestUpdate(dt){
   MP.inputT-=dt;
   var iv=inputVector();
   var key=iv.x.toFixed(2)+','+iv.y.toFixed(2)+','+iv.mag.toFixed(2);
-  if(key!==MP.lastInput||MP.inputT<=0){
-    MP.lastInput=key; MP.inputT=0.1;
+  var nowIn=performance.now();
+  var stopped=iv.mag<0.05&&MP.lastInputMag>=0.05;
+  if((key!==MP.lastInput&&nowIn-MP.lastInputSendAt>=30)||
+     MP.inputT<=0||stopped){
+    MP.lastInput=key; MP.lastInputMag=iv.mag;
+    MP.inputT=0.07; MP.lastInputSendAt=nowIn;
     mpSend({t:'input',x:iv.x,y:iv.y,mag:iv.mag});
   }
   // 状態が届かなくなったら知らせて、受信の張り直しを試みる
@@ -2867,8 +2922,17 @@ function mpGuestUpdate(dt){
       if(!sa||!sb) return;
       if(i!==MP.myId){
         var pos=mpLerpSnapPos(
-          {x:sa.x,y:sa.y,z:sa.z,at:smp.a.at},
-          {x:sb.x,y:sb.y,z:sb.z,at:smp.b.at},smp.alpha,extra,28);
+          {x:sa.x,y:sa.y,z:sa.z,vx:sa.vx,vy:sa.vy,vz:sa.vz,at:smp.a.at},
+          {x:sb.x,y:sb.y,z:sb.z,vx:sb.vx,vy:sb.vy,vz:sb.vz,at:smp.b.at,spanMs:smp.spanMs},
+          smp.alpha,extra,52);
+        // 予測→補間の切り替わりで一瞬後戻りして見えないよう、
+        // 速度の向きと逆へは1フレームで大きく戻さない（瞬間移動は除く）
+        if(Math.abs(pos.x-p.x)<=90){
+          if(sb.vx>30&&pos.x<p.x) pos.x=p.x;
+          if(sb.vx<-30&&pos.x>p.x) pos.x=p.x;
+          if(sb.vy>30&&pos.y<p.y) pos.y=p.y;
+          if(sb.vy<-30&&pos.y>p.y) pos.y=p.y;
+        }
         p.x=pos.x; p.y=pos.y; p.z=pos.z;
       }
       p.face=sb.face; p.pose=sb.pose;
@@ -2879,9 +2943,11 @@ function mpGuestUpdate(dt){
     });
     // ボールも補間する（ドリブル中は選手位置から再計算される）
     var bpos=mpLerpSnapPos(
-      {x:smp.a.ball.x,y:smp.a.ball.y,z:smp.a.ball.z,at:smp.a.at},
-      {x:smp.b.ball.x,y:smp.b.ball.y,z:smp.b.ball.z,at:smp.b.at},
-      smp.alpha,extra,40);
+      {x:smp.a.ball.x,y:smp.a.ball.y,z:smp.a.ball.z,
+       vx:smp.a.ball.vx,vy:smp.a.ball.vy,vz:smp.a.ball.vz,at:smp.a.at},
+      {x:smp.b.ball.x,y:smp.b.ball.y,z:smp.b.ball.z,
+       vx:smp.b.ball.vx,vy:smp.b.ball.vy,vz:smp.b.ball.vz,at:smp.b.at,spanMs:smp.spanMs},
+      smp.alpha,extra,64);
     ball.x=bpos.x; ball.y=bpos.y; ball.z=bpos.z;
     ball.state=smp.b.ball.state;
     ball.spin=smp.a.ball.spin+(smp.b.ball.spin-smp.a.ball.spin)*smp.alpha;
@@ -2891,7 +2957,12 @@ function mpGuestUpdate(dt){
       if(Math.abs(me.x-latest.x)>90||Math.abs(me.y-latest.y)>90){
         me.x=latest.x; me.y=latest.y;
       }else{
-        var k=1-Math.exp(-dt*6);
+        // 最新状態は通信遅延の分だけ過去の位置。移動中に強く寄せると
+        // 後ろへ引っ張られてカクつくため、移動中は弱く、停止時は強く寄せる。
+        var err=Math.sqrt((me.x-latest.x)*(me.x-latest.x)+
+                          (me.y-latest.y)*(me.y-latest.y));
+        var rate=err>64?10:(iv.mag>0.1?2.2:8);
+        var k=1-Math.exp(-dt*rate);
         me.x+=(latest.x-me.x)*k; me.y+=(latest.y-me.y)*k;
       }
       me.z=latest.z;
@@ -2985,6 +3056,20 @@ function mpCloseTransport(){
   if(MP.transport==='online') OnlineLink.close();
   else if(window.AndroidBt&&AndroidBt.close) AndroidBt.close();
 }
+function mpBallState(){
+  // ボールの速度は前回送信位置との差から求める（補間の接線に使う）
+  var now=performance.now(), lb=MP.lastBallSend, vx=0,vy=0,vz=0;
+  if(lb&&now>lb.at){
+    var dtS=(now-lb.at)/1000;
+    vx=(ball.x-lb.x)/dtS; vy=(ball.y-lb.y)/dtS; vz=(ball.z-lb.z)/dtS;
+    if(Math.abs(vx)>900)vx=0; if(Math.abs(vy)>900)vy=0;
+    if(Math.abs(vz)>900)vz=0;
+  }
+  MP.lastBallSend={x:ball.x,y:ball.y,z:ball.z,at:now};
+  return {x:Math.round(ball.x),y:Math.round(ball.y),z:Math.round(ball.z),
+    vx:Math.round(vx),vy:Math.round(vy),vz:Math.round(vz),
+    state:ball.state,spin:Math.round(ball.spin*10)/10};
+}
 function mpSendState(force){
   if(MP.role!=='host') return;
   // 名前は変わったときと強制送信時だけ送る（毎回のペイロードを軽くする）
@@ -2998,12 +3083,12 @@ function mpSendState(force){
     bigKey:MP.bigT>0?MP.bigKey:'',bigVars:MP.bigT>0?MP.bigVars:null,count:MP.count,goal:GOAL,
     players:MP.players.map(function(p){
       return {x:Math.round(p.x),y:Math.round(p.y),z:Math.round(p.z),
-        vx:Math.round(p.vx),vy:Math.round(p.vy),face:p.face,pose:p.pose,
+        vx:Math.round(p.vx),vy:Math.round(p.vy),
+        vz:Math.round(p.vz||0),face:p.face,pose:p.pose,
         fallen:Math.round(p.fallen*10)/10,stumble:Math.round(p.stumble*10)/10,
         run:Math.round(p.run*10)/10};
     }),
-    ball:{x:Math.round(ball.x),y:Math.round(ball.y),z:Math.round(ball.z),
-      state:ball.state,spin:Math.round(ball.spin*10)/10}};
+    ball:mpBallState()};
   if(sendNames){ msg.names=MP.names; msg.chars=MP.chars; }
   mpSend(msg);
 }
@@ -3037,13 +3122,15 @@ function mpApplyState(s){
   MP.clock=s.clock; MP.paused=!!s.paused; MP.winner=s.winner;
   if(s.big||s.bigKey) mpBigFromState(s);
   // 補間用に受信時刻付きでためる（古い分は捨てる）
-  var nowMs=performance.now(), lastSnap=MP.snapshots[MP.snapshots.length-1];
-  if(lastSnap&&nowMs-lastSnap.at>250){
-    // 長い途絶のあとの再開で描画位置が一気に飛ばないよう、
-    // 直前の位置を「いま描いている時刻」に置いてから新しい状態へ寄せる
-    MP.snapshots.push({at:nowMs-mpInterpDelay(),
-      players:lastSnap.players,ball:lastSnap.ball});
+  var nowMs=performance.now();
+  if(MP.lastSnapRecvAt){
+    var gap=nowMs-MP.lastSnapRecvAt;
+    if(gap>10&&gap<1000)
+      MP.snapEma=MP.snapEma?MP.snapEma*0.75+gap*0.25:gap;
   }
+  MP.lastSnapRecvAt=nowMs;
+  // 長い途絶のあとの再開も、速度つき単調補間でそのままつなぐ
+  // （直前位置を張り直すと、予測で進んだ分だけ後戻りして見えるため）
   MP.snapshots.push({at:nowMs,players:s.players,ball:s.ball});
   while(MP.snapshots.length>2&&
         performance.now()-MP.snapshots[0].at>1000) MP.snapshots.shift();
@@ -3338,7 +3425,7 @@ function mpOnMessage(m,from){
    up{1|2}（各ゲスト→ホスト）。Bluetooth対戦は従来どおり。 */
 var ONLINE_CONFIG={databaseURL:'https://the-basketball-k3286-default-rtdb.asia-southeast1.firebasedatabase.app',apiKey:'AIzaSyBvctcEaUht807qZ2-g4jZCSfqZN8XT7rw'};
 var OnlineLink={
-  code:'',token:'',uid:'',seq:0,lastSeq:{},sources:[],closed:true,
+  code:'',token:'',uid:'',seqBy:{},lastSeq:{},sources:[],closed:true,
   queues:{},inflight:{},listenGen:0,
   slot:0,joinedSlots:{}, // guest: 自分の枠 / host: 参加済みの枠
   configured:function(){ return !!(ONLINE_CONFIG.databaseURL&&ONLINE_CONFIG.apiKey); },
@@ -3396,7 +3483,7 @@ var OnlineLink={
   host:function(){
     var self=this; this.closeSources(); this.listenSpecs=[];
     this.closed=false; this.code=this.makeCode();
-    this.seq=0; this.lastSeq={}; this.slot=0; this.joinedSlots={};
+    this.seqBy={}; this.lastSeq={}; this.slot=0; this.joinedSlots={};
     this.queues={}; this.inflight={};
     btSetStatus(t('creatingCode'));
     this.req('PUT','/rooms/'+this.code,
@@ -3424,7 +3511,7 @@ var OnlineLink={
   join:function(code){
     var self=this; this.closeSources(); this.listenSpecs=[];
     this.closed=false; this.code=code;
-    this.seq=0; this.lastSeq={}; this.slot=0;
+    this.seqBy={}; this.lastSeq={}; this.slot=0;
     this.queues={}; this.inflight={};
     btSetStatus(t('joiningRoom',{code:code}));
     this.req('GET','/rooms/'+code+'/meta').then(function(meta){
@@ -3469,32 +3556,46 @@ var OnlineLink={
     mpOnMessage(v.msg,from);
   },
   // peer指定あり＝その選手だけに届く個別宛て（welcome等）。なし＝全員宛て。
-  // 経路ごとに1件ずつ順番に送る（並行PUTは完了順が入れ替わり、
-  // 古いseqが後から届いて捨てられたり、滞留して相手が止まって見えるため）。
-  // state/inputは最新だけ残して古い未送信分は捨てる。
+  // state/inputは最新だけが意味を持つため、書き込み完了を待たず最大3件まで
+  // 並行送信する（1件ずつ直列だと往復遅延がそのまま更新間隔になり、
+  // 相手がカクカクする。古いseqは受信側で捨てられる）。
+  // action/start/banner等のイベントは別seq空間（ch末尾e）で直列送信し、
+  // state/inputに追い越されて捨てられないようにする。
+  // 旧版も受信時にenvelopeのchでseqを分けて判定するため互換性は保たれる。
   send:function(obj,peer){
     if(this.closed||!this.code) return;
-    var ch=MP.role==='host'
+    var path=MP.role==='host'
       ? (peer?'down'+peer:'down')
       : 'up'+(this.slot||MP.myId||1);
+    var stream=(obj.t==='state'||obj.t==='input');
+    var ch=stream?path:path+'e';
     var q=this.queues[ch]||(this.queues[ch]=[]);
-    if(obj.t==='state'||obj.t==='input'){
-      for(var i=q.length-1;i>=0;i--) if(q[i].t===obj.t) q.splice(i,1);
+    if(stream){
+      for(var i=q.length-1;i>=0;i--) if(q[i].obj.t===obj.t) q.splice(i,1);
     }
-    q.push(obj);
+    q.push({obj:obj,path:path});
     this.pump(ch);
   },
   pump:function(ch){
-    if(this.inflight[ch]||this.closed) return;
+    if(this.closed) return;
     var q=this.queues[ch];
-    if(!q||!q.length) return;
-    var obj=q.shift(), self=this;
-    this.inflight[ch]=true;
-    this.seq++;
-    this.req('PUT','/rooms/'+this.code+'/'+ch,
-      {seq:this.seq,from:MP.role,ch:ch,msg:obj})
-    .catch(function(){ /* 次の定期送信で回復する */ })
-    .then(function(){ self.inflight[ch]=false; self.pump(ch); });
+    if(!q) return;
+    var limit=(ch.slice(-1)==='e')?1:3;
+    var self=this;
+    while(q.length&&(this.inflight[ch]||0)<limit){
+      var item=q.shift();
+      this.inflight[ch]=(this.inflight[ch]||0)+1;
+      var seq=(this.seqBy[ch]=(this.seqBy[ch]||0)+1);
+      (function(ch2,path,seq2,obj){
+        self.req('PUT','/rooms/'+self.code+'/'+path,
+          {seq:seq2,from:MP.role,ch:ch2,msg:obj})
+        .catch(function(){ /* 次の定期送信で回復する */ })
+        .then(function(){
+          self.inflight[ch2]--;
+          self.pump(ch2);
+        });
+      })(ch,item.path,seq,item.obj);
+    }
   },
   close:function(){
     this.closed=true;
@@ -3561,7 +3662,8 @@ window.__mp={
     var out=null; var old=window.AndroidBt;
     window.AndroidBt={send:function(s){ out=JSON.parse(s); }};
     mpSendState(false); window.AndroidBt=old; MP.role=keep; return out; },
-  interp:function(){ return {delay:mpInterpDelay(),snapshots:MP.snapshots.length}; },
+  interp:function(){ return {delay:mpInterpDelay(),snapshots:MP.snapshots.length,snapEma:Math.round(MP.snapEma)}; },
+  lerp:mpLerpSnapPos, sample:mpSampleSnapshots,
   snapshot:function(){ var keep=MP.role; MP.role='host';
     var out=null; var old=window.AndroidBt;
     window.AndroidBt={send:function(s){ out=JSON.parse(s); }};

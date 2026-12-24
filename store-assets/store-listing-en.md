@@ -67,7 +67,9 @@ Free to play. Ads are shown on the start screen and the game-over screen only
 
 ## What's new (release notes draft, max 500 characters)
 
-Latest (v3.9, published 2026-12-24):
+Latest (v4.0, not yet published): Smoother online and Bluetooth versus play; dunks and shots stutter less.
+
+Previous (v3.9, published 2026-12-24):
 
 > Enter your player name at the top of the versus lobby. After creating or
 > joining a room, the code entry and join buttons now hide so the waiting
