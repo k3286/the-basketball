@@ -106,7 +106,6 @@
     <div class="card settings-card">
       <h2 id="settingsTitle">設定</h2>
       <div class="settings-scroll">
-        <label class="name-row"><span id="nameLabel">名前</span><input id="playerName" maxlength="10" autocomplete="off" placeholder="未入力ならキャラ名"></label>
         <div class="setting-row">
           <button type="button" id="btnSoundSetting" aria-pressed="true">音 ON</button></div>
         <p class="lang-title" id="langTitle">言語 / Language</p>
@@ -133,6 +132,7 @@
   <div id="btLobby" hidden>
     <div class="card">
       <h2 id="lobbyTitle">Bluetooth対戦</h2>
+      <label class="name-row lobby-name-row"><span id="lobbyNameLabel">名前</span><input id="lobbyPlayerName" class="name-input" maxlength="10" autocomplete="off" placeholder="未入力ならキャラ名"><span id="lobbyNameDisplay" class="lobby-name-display" hidden></span></label>
       <ol id="lobbySteps" class="lobby-steps"></ol>
       <p class="how" id="btStatus"></p>
       <div id="roomCodeBox" hidden>

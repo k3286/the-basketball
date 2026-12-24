@@ -4,8 +4,8 @@
    論理コート 420x600、ジョイスティック式ドラッグ、check/dead の攻守交代、
    パーティクル・ポーズ描画まで試作と同じ。Android版の追加は
    遊び方・設定／フィードバック／更新のお知らせ／広告表示判定。 */
-const APP_VERSION = '3.8';
-const APP_VERSION_CODE = 29;
+const APP_VERSION = '3.9';
+const APP_VERSION_CODE = 30;
 
 /* ---------- 言語（日本語／英語） ----------
    既定は端末言語（日本語→日本語、それ以外→英語）。設定画面で
@@ -58,7 +58,7 @@ ja:{
     '<b>終了・メニュー</b>：開始画面と試合終了画面の「アプリを終了」で確認のあと終了します。試合終了画面の「メニューへ戻る」で開始画面に戻れます',
     '<b>広告</b>：開始画面と試合終了画面の下にバナー広告が表示されます。ゲーム中は表示されません。地域によっては、広告に関する同意の確認が表示されます。同意の変更は設定画面の「広告のプライバシー設定」からできます',
     '<b>対戦の交代</b>（Bluetooth・オンライン共通）：ブロックやスティールで止めた人が次のオフェンス。それ以外（得点・ミス・時間切れ）は次の順番の人がオフェンスになります（2人対戦だけは、得点した人が次もオフェンス）',
-    '<b>名前</b>：開始画面の「設定」で名前（10文字まで）を入れられます。対戦相手にもその名前で表示されます。未入力ならキャラクター名になります',
+    '<b>名前</b>：対戦ロビー（オンライン／Bluetooth）の先頭で名前（10文字まで）を入れられます。対戦相手にもその名前で表示されます。未入力ならキャラクター名になります',
     '<b>設定・アプリ情報</b>：開始画面の「設定」で音のON/OFF、言語（自動／日本語／English）、広告のプライバシー設定を変えられます。バージョン、遊び方、プライバシーポリシー、フィードバック、更新の確認は「アプリ情報」にまとまっています'
   ],
   nameLabel:'名前', namePlaceholder:'未入力ならキャラ名',
@@ -174,7 +174,7 @@ en:{
     '<b>Exit / Menu</b>: Tap “Exit” on the start or game-over screen and confirm to close the app. “Menu” on the game-over screen returns to the start screen.',
     '<b>Ads</b>: A banner ad appears below the start and game-over screens only, never during play. Depending on your region, you may be asked for consent about ads. You can change your choice anytime from “Ad privacy options” in Settings.',
     '<b>Possession in matches</b> (Bluetooth / online): A block or steal gives the ball to that defender. Otherwise the next player in order gets it (in 2-player games, the scorer keeps it).',
-    '<b>Name</b>: Enter your name (up to 10 characters) in “Settings” on the start screen. Opponents see that name. Leave it blank to use your character name.',
+    '<b>Name</b>: Enter your name (up to 10 characters) at the top of the versus lobby (online/Bluetooth). Opponents see that name. Leave it blank to use your character name.',
     '<b>Settings / App info</b>: Sound on/off, language (Auto / 日本語 / English) and ad privacy options are in “Settings” on the start screen. Version, How to play, Privacy policy, Send feedback and Check for updates are grouped under “App info”.'
   ],
   nameLabel:'Name', namePlaceholder:'Blank = character name',
@@ -369,7 +369,7 @@ function charById(id){
 function validCharId(id){ return charById(id).id; }
 var myCharId='usual';
 try{ myCharId=validCharId(localStorage.getItem(CHAR_KEY)); }catch(e){ /* 保存できない環境では初期値 */ }
-/* プレイヤー名（v3.8）: 設定で入力、端末に保存。未入力ならキャラクター名。
+/* プレイヤー名（v3.8、v3.9でロビーにも入力欄）: 対戦ロビー（オンライン／Bluetooth）の先頭で入力。未入力ならキャラクター名。
    対戦では名前を同期し、旧バージョン相手（名前なし）でも壊れない。 */
 var NAME_KEY='the-basketball-player-name';
 function cleanPlayerName(v){
@@ -379,7 +379,7 @@ var playerName='';
 try{ playerName=cleanPlayerName(localStorage.getItem(NAME_KEY)); }catch(e){ /* 保存できない環境では未入力 */ }
 function myDisplayName(){ return playerName||charName(charById(myCharId)); }
 function syncNameUI(){
-  var inp=document.getElementById('playerName');
+  var inp=document.getElementById('lobbyPlayerName');
   if(inp&&document.activeElement!==inp) inp.value=playerName;
   var ny=document.getElementById('nameYou');
   if(ny) ny.textContent=myDisplayName();
@@ -1938,8 +1938,8 @@ function applyLang(){
   setText('infoFeedbackLabel','feedback'); setText('infoPrivacyLabel','privacy');
   setText('btnPrivacyOptions','privacyOptions'); refreshPrivacyOptionsBtn();
   setText('btnHelpClose','close');
-  setText('nameLabel','nameLabel');
-  var nameInp=document.getElementById('playerName');
+  setText('lobbyNameLabel','nameLabel');
+  var nameInp=document.getElementById('lobbyPlayerName');
   if(nameInp) nameInp.placeholder=t('namePlaceholder');
   syncNameUI();
   if(!MP.active) setText('nameCpu','cpu');
@@ -1973,7 +1973,7 @@ function applyLang(){
     if(label) label.textContent=charName(c);
     b.setAttribute('aria-label',t('charAria',{name:charName(c),num:c.num}));
   });
-  setText('lobbyTitle',document.getElementById('onlineBox').hidden?'btTitle':'onlineTitle');
+  setText('lobbyTitle',lobbyOnline?'onlineTitle':'btTitle');
   setText('btnBtHost','btHost'); setText('btnBtJoin','btJoin');
   setText('btnOnlineHost','onlineHost'); setText('btnOnlineJoin','onlineJoin');
   setText('roomCodeLabel','roomCodeLabel');
@@ -2180,13 +2180,15 @@ document.getElementById('btnSettingsClose').addEventListener('click',function(){
   document.getElementById('settings').hidden=true;
 });
 document.getElementById('btnSoundSetting').addEventListener('click',toggleSound);
-/* プレイヤー名: 入力のたびに保存（最大10文字、未入力ならキャラ名） */
-document.getElementById('playerName').addEventListener('input',function(e){
-  setPlayerName(e.target.value);
-});
-document.getElementById('playerName').addEventListener('change',function(e){
-  e.target.value=playerName;   // 前後の空白や使えない文字を落とした形に戻す
-});
+/* プレイヤー名: 対戦ロビー先頭の欄で、入力のたびに保存
+   （最大10文字、未入力ならキャラ名） */
+(function(){
+  var inp=document.getElementById('lobbyPlayerName'); if(!inp) return;
+  inp.addEventListener('input',function(e){ setPlayerName(e.target.value); });
+  inp.addEventListener('change',function(e){
+    e.target.value=playerName;   // 前後の空白や使えない文字を落とした形に戻す
+  });
+})();
 /* 試合終了画面からメニューへ: 対戦中は退出、1人プレイは開始画面へ戻す */
 document.getElementById('btnMenuOver').addEventListener('click',function(){
   if(MP.active){ mpLeave(t('leftMatch')); return; }
@@ -3117,6 +3119,7 @@ function btRenderPlayers(){
     ul.appendChild(li);
   });
   document.getElementById('btPlayersHead').hidden=MP.names.length===0;
+  syncLobbyUI();
   var start=document.getElementById('btnBtStart');
   start.hidden=MP.role!=='host';
   var ready=MP.count>=2;
@@ -3139,25 +3142,37 @@ function btRenderDevices(){
     box.appendChild(b);
   });
 }
+var lobbyOnline=false;
+/* ロビーの状態表示（v3.9）: 部屋を作る／参加する前は名前欄・手順・作成/参加UI、
+   待機中（作成後・参加後）は部屋コード・参加者・開始/キャンセルのみ。
+   ホストが自分のコードを入力できてしまうような表示はしない。 */
+function syncLobbyUI(){
+  var waiting=!!MP.active;
+  document.getElementById('onlineBox').hidden=!lobbyOnline||waiting;
+  document.getElementById('btBox').hidden=lobbyOnline||waiting;
+  document.getElementById('lobbySteps').hidden=waiting;
+  document.getElementById('lobbyPlayerName').hidden=waiting;
+  var disp=document.getElementById('lobbyNameDisplay');
+  disp.hidden=!waiting; disp.textContent=myDisplayName();
+  document.getElementById('btDevices').hidden=
+    lobbyOnline||!waiting||MP.role!=='guest'||MP.names.length>0;
+}
 function syncLobbySteps(){
   var box=document.getElementById('lobbySteps'); if(!box) return;
-  var online=!document.getElementById('onlineBox').hidden;
-  box.innerHTML=STRINGS[LANG][online?'onlineSteps':'btSteps'].map(function(x){
+  box.innerHTML=STRINGS[LANG][lobbyOnline?'onlineSteps':'btSteps'].map(function(x){
     return '<li>'+x+'</li>'; }).join('');
 }
 function showRoomCode(code){
   var box=document.getElementById('roomCodeBox'); if(!box) return;
   document.getElementById('roomCodeBig').textContent=code;
   box.hidden=!code;
-  document.getElementById('lobbySteps').hidden=!!code;
 }
 function openLobby(online){
+  lobbyOnline=online;
   document.getElementById('btLobby').hidden=false;
-  document.getElementById('onlineBox').hidden=!online;
-  document.getElementById('btBox').hidden=online;
   document.getElementById('lobbyTitle').textContent=t(online?'onlineTitle':'btTitle');
   showRoomCode('');
-  syncLobbySteps();
+  syncLobbySteps(); syncNameUI(); syncLobbyUI();   // 保存済みの名前をロビー欄に初期表示
 }
 function copyRoomCode(){
   var code=document.getElementById('roomCodeBig').textContent;
@@ -3249,7 +3264,10 @@ window.__btEvent=function(type,json){
       for(var i=1;i<3;i++) if(MP.names[i]) MP.count=i+1;
       btRenderPlayers();
       btSetStatus(t('peerLeftWait'));
-    }else btSetStatus(t('disconnectedRetry'));
+    }else{
+      btSetStatus(t('disconnectedRetry'));
+      if(MP.role==='guest'){ MP.active=false; MP.role=null; btRenderPlayers(); }
+    }
   }else if(type==='message'){
     var m={};
     try{ m=JSON.parse(d.data||'{}'); }catch(e){ return; }
@@ -3398,7 +3416,10 @@ var OnlineLink={
         });
         self.listen('/rooms/'+self.code+'/up'+slot,function(v){ self.onMessage(v,slot); });
       });
-    }).catch(function(){ btSetStatus(t('roomCreateFail')); });
+    }).catch(function(){
+      btSetStatus(t('roomCreateFail'));
+      MP.active=false; MP.role=null; showRoomCode(''); btRenderPlayers();
+    });
   },
   join:function(code){
     var self=this; this.closeSources(); this.listenSpecs=[];
@@ -3416,6 +3437,7 @@ var OnlineLink={
       self.listen('/rooms/'+code+'/down'+slot,function(v){ self.onMessage(v,0); });
     }).catch(function(e){
       btSetStatus(t(e&&e.message==='full'?'roomFull':'roomNotFound'));
+      MP.active=false; MP.role=null; btRenderPlayers();
     });
   },
   // 空き枠（1→2の順）を取る。書き込み後に読み戻して自分のuidか確かめる

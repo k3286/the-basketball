@@ -412,21 +412,21 @@ body {
     radial-gradient(circle at 92% 94%, rgba(227,179,65,.12) 0 3px, transparent 4px),
     linear-gradient(165deg, #202020, #121212 55%);
   background-size: 15px 15px, 240px 240px, 260px 260px, 250px 250px, 100% 100%;
-  border: 3px solid #f5f5f5; border-radius: 16px;
-  box-shadow: 0 0 0 3px #000, 6px 6px 0 rgba(184,92,20,.85);
+  border: 2.5px solid #f5f5f5; border-radius: 16px;
+  box-shadow: 0 0 0 2px #000, 4px 4px 0 rgba(184,92,20,.8);
 }
 .card h1 {
   font-weight: 900; font-style: italic; color: #e3b341;
-  -webkit-text-stroke: 5px #000; paint-order: stroke fill;
-  text-shadow: 3px 3px 0 rgba(184,84,122,.75);
+  -webkit-text-stroke: 4px #000; paint-order: stroke fill;
+  text-shadow: 2px 2px 0 rgba(184,84,122,.7);
   transform: rotate(-1deg);
 }
 .card h2 { font-weight: 900; font-style: italic; color: #fff;
-  text-shadow: 2.5px 2.5px 0 #b8547a; transform: rotate(-1deg); }
+  text-shadow: 2px 2px 0 #b8547a; transform: rotate(-1deg); }
 .sub { color: #5b93a8; font-style: italic; letter-spacing: .14em; }
 .how { color: #f0f0f0; }
-button { border: 3px solid #000; border-radius: 12px; background: #262626; color: #fff;
-  font-weight: 900; box-shadow: 0 5px 0 #000; }
+button { border: 2.5px solid #000; border-radius: 12px; background: #262626; color: #fff;
+  font-weight: 900; box-shadow: 0 4px 0 #000; }
 button:active { transform: translateY(3px); box-shadow: 0 2px 0 #000; }
 button:disabled { opacity: .45; }
 .primary { background: linear-gradient(180deg, #e3b341, #d97c26); color: #161000; }
@@ -436,7 +436,7 @@ button:disabled { opacity: .45; }
   box-shadow: 0 6px 0 #000, 5px 5px 0 #b8547a;
 }
 #btnStart:active, #btnAgain:active, #btnBtStart:active { box-shadow: 0 2px 0 #000, 3px 3px 0 #b8547a; }
-.ghost { background: #1b1b1b; border: 3px solid #5b93a8; color: #fff; }
+.ghost { background: #1b1b1b; border: 2.5px solid #5b93a8; color: #fff; }
 .menu-card .char-entry {
   background: linear-gradient(100deg, #3d0a2e, #0a2a3d);
   border: 3px solid #f5f5f5; box-shadow: 0 5px 0 #000, 4px 4px 0 #5b93a8;
@@ -520,66 +520,72 @@ button.info-link:active { background: #262626; transform: none; }
 .update-banner { background: #b8547a; color: #fff; font-weight: bold; }
 .update-banner-btn { background: #e3b341; color: #161000; border: 2.5px solid #000; }
 
-/* ---- v3.8 対戦ロビーの余白と部屋コード、プレイヤー名 ----
-   重複する初期説明文を外し、手順を短くして、空いた分を余白と
-   部屋コードの大きさに回す。テーマ色は v3.7 の抑えめのまま。 */
-#btLobby { padding: 10px 4px; }
-#btLobby .card { max-width: 480px; padding: 18px 16px 14px; overflow-y: auto; }
-#btLobby h2 { margin-bottom: 14px; }
-.lobby-steps { font-size: 14.5px; line-height: 1.6; margin: 0 0 14px; padding-left: 1.5em; }
-.lobby-steps li + li { margin-top: 6px; }
-#btStatus { font-size: 14px; line-height: 1.55; min-height: 0; margin: 0 0 14px; }
+/* ---- v3.8/v3.9 対戦ロビー ----
+   重複する初期説明文を外し、項目の間隔は10pxで均等に。
+   大きすぎて安っぽくならないよう一段抑えつつ、文字は読みやすく、
+   ボタン・入力欄は44px以上を守る。テーマ色は抑えめのまま。 */
+#btLobby { padding: 10px 6px; }
+#btLobby .card { max-width: 460px; padding: 16px 16px 12px; overflow-y: auto; }
+#btLobby h2 { font-size: clamp(21px,5.6vw,25px); margin-bottom: 12px; }
+.lobby-name-row { margin-bottom: 10px; text-align: left; font-size: 15px; }
+.lobby-name-display { flex: 1; min-width: 0; font-size: 16px; overflow: hidden;
+  text-overflow: ellipsis; white-space: nowrap; }
+.lobby-steps { font-size: 14px; line-height: 1.55; margin: 0 0 10px; padding-left: 1.5em; }
+.lobby-steps li + li { margin-top: 4px; }
+#btStatus { font-size: 13.5px; line-height: 1.5; min-height: 0; margin: 0 0 10px; }
 #btStatus:empty { display: none; }
-#btLobby .menu-btns { gap: 12px; margin-bottom: 12px; }
-#btLobby button { min-height: 52px; padding: 13px 10px; }
-#btLobby .ghost { margin-bottom: 12px; }
+#btLobby .menu-btns { gap: 10px; margin-bottom: 10px; }
+#btLobby button { min-height: 48px; padding: 11px 10px; font-size: 15.5px; }
+#btLobby .ghost { margin-bottom: 10px; }
 #btBox { flex-direction: column; }
 #btBox button { width: 100%; }
 #btnBtClose { margin-bottom: 0; }
-#btnBtStart { margin-bottom: 12px; }
-.bt-head { margin-bottom: 6px; }
-.bt-players { margin-bottom: 12px; line-height: 1.8; }
-#btLobby .ver { margin-top: 12px; font-size: 12.5px; }
-/* 部屋コード入力: 大きな等幅数字で目立たせる */
-#onlineBox label { display: block; text-align: left; margin: 2px 0 12px; }
-#roomCodeLabel { display: block; font-size: 17px; font-weight: 900; margin-bottom: 8px; }
+#btnBtStart { margin-bottom: 10px; font-size: 17px; }
+.bt-list { gap: 8px; margin-bottom: 10px; }
+.bt-list:empty { margin-bottom: 0; }
+.bt-head { margin-bottom: 4px; font-size: 13.5px; }
+.bt-players { margin-bottom: 10px; font-size: 14.5px; line-height: 1.7; }
+#btLobby .ver { margin-top: 10px; font-size: 12px; }
+/* 部屋コード入力: 目立つが大きすぎない等幅数字 */
+#onlineBox label { display: block; text-align: left; margin: 0 0 10px; }
+#roomCodeLabel { display: block; font-size: 15px; font-weight: 900; margin-bottom: 6px; }
 #onlineCode {
-  width: 100%; box-sizing: border-box; height: 60px; padding: 8px 10px;
+  width: 100%; box-sizing: border-box; height: 54px; padding: 8px 10px;
   font-family: ui-monospace, Menlo, Consolas, monospace;
-  font-size: 28px; font-weight: 900; letter-spacing: .35em; text-align: center;
-  color: #e3b341; background: #0d0d0d; border: 3px solid #e3b341;
-  border-radius: 12px; box-shadow: 5px 5px 0 rgba(184,84,122,.8); outline: none;
+  font-size: 24px; font-weight: 900; letter-spacing: .32em; text-align: center;
+  color: #e3b341; background: #0d0d0d; border: 2.5px solid #e3b341;
+  border-radius: 12px; box-shadow: 3px 3px 0 rgba(184,84,122,.75); outline: none;
 }
 #onlineCode::placeholder { color: #5a5a5a; }
 #onlineCode:focus { border-color: #fff; }
-#btnOnlineJoin { width: 100%; }
-/* ホストの部屋コード表示: パネルで大きく */
+#btnOnlineJoin { width: 100%; margin-bottom: 10px; }
+/* ホストの部屋コード表示: パネルで目立たせる（40px程度） */
 #roomCodeBox {
-  background: #0d0d0d; border: 3px solid #e3b341; border-radius: 14px;
-  padding: 14px 12px 12px; margin-bottom: 14px;
-  box-shadow: 5px 5px 0 rgba(184,84,122,.8);
+  background: #0d0d0d; border: 2.5px solid #e3b341; border-radius: 14px;
+  padding: 12px; margin-bottom: 10px;
+  box-shadow: 3px 3px 0 rgba(184,84,122,.75);
 }
-.room-code-label { font-size: 15px; font-weight: 900; letter-spacing: .12em; color: #e3b341; }
-#roomCodeBig { margin: 6px 0 12px; font-size: clamp(40px, 12vw, 52px); line-height: 1.1; letter-spacing: .22em; }
+.room-code-label { font-size: 13.5px; font-weight: 900; letter-spacing: .12em; color: #e3b341; }
+#roomCodeBig { margin: 4px 0 10px; font-size: clamp(34px,10vw,40px); line-height: 1.1; letter-spacing: .2em;
+  text-shadow: 2px 2px 0 rgba(184,84,122,.65); }
 #roomCodeBox .menu-btns { margin-bottom: 0; }
-#roomCodeBox .ghost { margin-bottom: 0; min-height: 48px; }
-/* 設定のプレイヤー名 */
+#roomCodeBox .menu-btns button { flex: 1; }
+#roomCodeBox .ghost { margin-bottom: 0; min-height: 46px; font-size: 14.5px; }
+/* プレイヤー名（対戦ロビー先頭） */
 .name-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; font-weight: 900; }
 .name-row span { flex: none; }
-#playerName {
+.name-input {
   flex: 1; min-width: 0; height: 48px; padding: 8px 12px; box-sizing: border-box;
-  font-family: inherit; font-size: 17px; font-weight: 700;
-  color: #fff; background: #0d0d0d; border: 3px solid #5b93a8; border-radius: 12px; outline: none;
+  font-family: inherit; font-size: 16px; font-weight: 700;
+  color: #fff; background: #0d0d0d; border: 2.5px solid #5b93a8; border-radius: 12px; outline: none;
 }
-#playerName::placeholder { color: #8a8a8a; font-weight: normal; font-size: 14px; }
-#playerName:focus { border-color: #e3b341; }
-.tname { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.name-input::placeholder { color: #8a8a8a; font-weight: normal; font-size: 13.5px; }
+.name-input:focus { border-color: #e3b341; }
 @media (max-height: 720px) {
-  #btLobby .card { padding: 14px 14px 12px; }
+  #btLobby .card { padding: 13px 14px 10px; }
   #btLobby h2 { margin-bottom: 10px; }
-  .lobby-steps { margin-bottom: 10px; }
-  .lobby-steps li + li { margin-top: 4px; }
-  #btLobby button { min-height: 48px; padding: 11px 10px; }
-  #onlineCode { height: 54px; font-size: 26px; }
-  #roomCodeBig { font-size: 40px; }
+  #btLobby button { min-height: 46px; padding: 10px; }
+  #onlineCode { height: 50px; font-size: 22px; }
+  #roomCodeBig { font-size: 34px; }
 }
+.tname { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

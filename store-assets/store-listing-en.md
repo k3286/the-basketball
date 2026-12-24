@@ -1,6 +1,6 @@
 # The Basketball — English store listing draft
 
-Created: 2026-12-24. Status: v3.7 (versionCode 28) published on Google Play
+Created: 2026-12-24. Status: v3.9 (versionCode 30) to be submitted to production; v3.7 (versionCode 28) currently published on Google Play
 on 2026-12-24 at 16:27 JST (100%, 176 countries/regions).
 Distribution: 176 countries/regions (excluding Vietnam and Brazil).
 UMP consent (EEA/UK/Switzerland + US state opt-out) is integrated in v3.3.
@@ -67,7 +67,13 @@ Free to play. Ads are shown on the start screen and the game-over screen only
 
 ## What's new (release notes draft, max 500 characters)
 
-Latest (v3.7, published 2026-12-24):
+Latest (v3.9, to be submitted):
+
+> Enter your player name at the top of the versus lobby. After creating or
+> joining a room, the code entry and join buttons now hide so the waiting
+> screen stays clear. Screen sizes and spacing are tidier too.
+
+Previous (v3.7, published 2026-12-24):
 
 > Tidied up every screen except gameplay: a clearer start screen, Menu and
 > Exit buttons on the game-over screen, easier character select, a bigger
@@ -94,7 +100,7 @@ For the English release (v3.3, published 2026-12-24):
 - Help page (English): https://k3286.github.io/the-basketball/help-en.html
   (page in `docs/help-en.html`, published)
 - Screenshots: the set submitted with v3.3 shows the pre-v3.5 UI and old
-  character names. Retake from the current v3.7 screens before the next
+  character names. Retake from the current v3.9 screens before the next
   listing update (Japanese current screens are in `../docs/images/`).
 - Feature graphic: check whether the current graphic contains Japanese text;
   if it does, prepare an English version for the English listing. The app icon
