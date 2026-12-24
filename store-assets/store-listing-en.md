@@ -67,7 +67,8 @@ Free to play. Ads are shown on the start screen and the game-over screen only
 
 ## What's new (release notes draft, max 500 characters)
 
-Latest (v4.2, not yet published): Lower memory use in rendering for steadier movement.
+Latest (v4.3, not yet published): New background music — hip-hop normally, driving rock at match point, and a faster, hotter version when both players are on match point.
+Previous (v4.2, not yet published): Lower memory use in rendering for steadier movement.
 Previous (v4.1, not yet published): Even smoother online and Bluetooth versus play.
 Previous (v4.0): Smoother online and Bluetooth versus play; dunks and shots stutter less.
 

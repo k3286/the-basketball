@@ -7,7 +7,7 @@ take on the CPU, challenge 2–3 nearby phones over Bluetooth, or play online
 with 2–3 people anywhere using a 6-digit room code.
 
 - Package name: `jp.k3286.thebasketball`
-- Current version: 4.2 (versionCode 33; lower memory use and fewer allocations in rendering — no more wasted full-screen backdrop painting, HUD/button updates only on change, reused objects in drawing/interpolation/input, cached noise buffer and lazy BGM loading. Includes v4.1: even smoother versus/CPU play (pre-rendered static court, fixed sub-step simulation, faster state/input sending, shorter interpolation delay, velocity lead for your own player). Includes v4.0: smoother online/Bluetooth versus — parallel state/input sending, adaptive interpolation delay, velocity-aware monotonic Hermite interpolation, input throttling, parallel Bluetooth writes with stale-input dropping, so dunks and shots no longer stutter. Includes v3.9: the player-name field now sits at the top of the versus lobby (online/Bluetooth) so you can enter it while creating or joining a room. While waiting after creating/joining, the create button, code entry and join button are hidden — only the room code, players and Start/Cancel show. Lobby elements are a step smaller with even spacing. Includes v3.8: roomier versus lobby, bigger room-code entry and display, and a player name (up to 10 characters, blank uses your character name) shown to opponents. v3.7 removed the redundant "Sound" label next to the Sound ON/OFF button in Settings, and renamed the characters (Ryota No. 7 / Marcus No. 23 / Lucas No. 1 / Zolg No. 99 / Charlie No. 36), and toned the theme colours down (softer splatter/halftone, muted accents, calm orange/amber lead). v3.6 added the whole-app hip-hop / street-basketball
+- Current version: 4.3 (versionCode 34; new voice-free music — hip-hop normally, driving rock at match point, and the same riff faster and hotter at 180 BPM when both are on match point, about 0.72 MB in total. Includes v4.2: lower memory use and fewer allocations in rendering — no more wasted full-screen backdrop painting, HUD/button updates only on change, reused objects in drawing/interpolation/input, cached noise buffer and lazy BGM loading. Includes v4.1: even smoother versus/CPU play (pre-rendered static court, fixed sub-step simulation, faster state/input sending, shorter interpolation delay, velocity lead for your own player). Includes v4.0: smoother online/Bluetooth versus — parallel state/input sending, adaptive interpolation delay, velocity-aware monotonic Hermite interpolation, input throttling, parallel Bluetooth writes with stale-input dropping, so dunks and shots no longer stutter. Includes v3.9: the player-name field now sits at the top of the versus lobby (online/Bluetooth) so you can enter it while creating or joining a room. While waiting after creating/joining, the create button, code entry and join button are hidden — only the room code, players and Start/Cancel show. Lobby elements are a step smaller with even spacing. Includes v3.8: roomier versus lobby, bigger room-code entry and display, and a player name (up to 10 characters, blank uses your character name) shown to opponents. v3.7 removed the redundant "Sound" label next to the Sound ON/OFF button in Settings, and renamed the characters (Ryota No. 7 / Marcus No. 23 / Lucas No. 1 / Zolg No. 99 / Charlie No. 36), and toned the theme colours down (softer splatter/halftone, muted accents, calm orange/amber lead). v3.6 added the whole-app hip-hop / street-basketball
   theme — asphalt background, halftone dots, spray splatter, sticker-style
   thick outlines with hard shadows, graffiti-style title, tilted labels;
   layout and controls unchanged — and Settings now follows the scoresheet
@@ -64,10 +64,11 @@ with 2–3 people anywhere using a 6-digit room code.
   or blocks attacks next; otherwise possession rotates). Only match state,
   inputs and an anonymous ID are sent. See `docs/online-multiplayer-plan.md`
   (Japanese) for details.
-- Music: plays during matches only. Funk normally, a dramatic orchestral
-  track when a player is one point from winning, and choir plus heavy drums
-  when both players are on match point, crossfading between them. The tracks
-  are bundled in `app/src/main/assets/app/bgm/` (original synthesized music).
+- Music: plays during matches only. Hip-hop normally, driving rock when a
+  player is one point from winning, and the same riff faster and hotter when
+  both players are on match point, crossfading between them (no vocals).
+  The 96 kbps short-loop tracks are bundled in
+  `app/src/main/assets/app/bgm/` (original synthesized music).
   Sound OFF stops music and effects together; pausing or finishing a match
   also stops the music.
 

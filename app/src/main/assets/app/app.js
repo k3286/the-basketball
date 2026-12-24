@@ -4,8 +4,8 @@
    論理コート 420x600、ジョイスティック式ドラッグ、check/dead の攻守交代、
    パーティクル・ポーズ描画まで試作と同じ。Android版の追加は
    遊び方・設定／フィードバック／更新のお知らせ／広告表示判定。 */
-const APP_VERSION = '4.2';
-const APP_VERSION_CODE = 33;
+const APP_VERSION = '4.3';
+const APP_VERSION_CODE = 34;
 
 /* ---------- 言語（日本語／英語） ----------
    既定は端末言語（日本語→日本語、それ以外→英語）。設定画面で
@@ -518,8 +518,8 @@ var SFX={
 };
 
 /* ---------- BGM（v1.9） ----------
-   通常はファンク、どちらかが先取まであと1点（リーチ）で運命風オーケストラ、
-   両者リーチで合唱＋激しいドラム。切り替えはクロスフェード。
+   通常はヒップホップ、どちらかが先取まであと1点（リーチ）で疾走感ロック、
+   両者リーチで同じリフを速く熱くした版。声はなし。切り替えはクロスフェード。
    開始画面では鳴らさず、試合中だけ。音OFF・一時停止・試合終了で止まる。
    Bluetooth対戦でも各端末が自分のスコア表示から判定して鳴らす（同期不要）。 */
 var BGM_TRACKS=[
@@ -612,9 +612,9 @@ window.__bgm={
   state:function(){
     return {desired:bgm.desired,current:bgm.current,soundOn:soundOn,
       tracks:BGM_TRACKS.map(function(t,i){ var el=bgm.els[i];
-        return el?{paused:el.paused,
+        return el?{created:true,paused:el.paused,
           volume:Math.round(el.volume*100)/100,src:el.getAttribute('src')}
-          :{paused:true,volume:0,src:t.src}; })};
+          :{created:false,paused:true,volume:0,src:t.src}; })};
   }
 };
 
