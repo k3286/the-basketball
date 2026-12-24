@@ -11,8 +11,8 @@ with 2–3 people anywhere using a 6-digit room code.
   via the UMP SDK and US state opt-out support — ads are not initialised or
   requested until consent allows it, and consent can be changed from the
   settings screen — plus the v3.2 in-app English/Japanese switching).
-  Version 3.1 (versionCode 22) was released on Google Play in Japan on
-  24 December 2026 and fixes the ball seams to a real basketball
+  Version 3.3 (versionCode 24) was released on Google Play on
+  24 December 2026 (100%, 176 countries/regions) and fixes the ball seams to a real basketball
   layout, and includes character selection (classic No. 7, red No. 23,
   purple-and-gold No. 1, alien No. 99, monkey No. 36 — opponents see you in
   the outfit you chose), a textured ball, and smoother versus play.
@@ -21,8 +21,9 @@ with 2–3 people anywhere using a 6-digit room code.
   page is `docs/help-en.html`, the English privacy policy is
   `docs/privacy-policy-en.html`, and research on expanding distribution
   countries is in `store-assets/overseas-distribution-checklist.md`.
-  The app is currently distributed in Japan only; English screenshots and
-  additional countries will follow with the v3.3 release.
+  Since v3.3 (24 December 2026) the app is distributed in 176
+  countries/regions (excluding Vietnam and Brazil) with an English store
+  listing and English screenshots.
 - Characters: choose your look from "Choose Character" on the start screen;
   your choice is remembered. The CPU gets a different character at random,
   and in Bluetooth and online versus your choice is synced so opponents see

@@ -1,6 +1,6 @@
 # The Basketball — English store listing draft
 
-Created: 2026-12-24. Status: submitted to Play production review with v3.3
+Created: 2026-12-24. Status: published on Google Play with v3.3 on 2026-12-24
 (versionCode 24) on 2026-12-24 — in review, auto-publish on approval.
 Distribution: 176 countries/regions (excluding Vietnam and Brazil).
 UMP consent (EEA/UK/Switzerland + US state opt-out) is integrated in v3.3.
@@ -68,7 +68,7 @@ Free to play. Ads are shown on the start screen and the game-over screen only
 
 ## What's new (release notes draft, max 500 characters)
 
-For the English release (v3.3, in review):
+For the English release (v3.3, published 2026-12-24):
 
 > Now in English! The whole game — menus, how-to-play and versus modes — is
 > available in English. Play solo against the CPU, or challenge 2–3 players
