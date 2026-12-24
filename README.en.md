@@ -7,7 +7,7 @@ take on the CPU, challenge 2–3 nearby phones over Bluetooth, or play online
 with 2–3 people anywhere using a 6-digit room code.
 
 - Package name: `jp.k3286.thebasketball`
-- Current version: 3.6 (versionCode 27; whole-app hip-hop / street-basketball
+- Current version: 3.7 (versionCode 28; removed the redundant "Sound" label next to the Sound ON/OFF button in Settings, and renamed the characters (Ryota No. 7 / Marcus No. 23 / Lucas No. 1 / Zolg No. 99 / Charlie No. 36), and toned the theme colours down (softer splatter/halftone, muted accents, calm orange/amber lead). v3.6 added the whole-app hip-hop / street-basketball
   theme — asphalt background, halftone dots, spray splatter, sticker-style
   thick outlines with hard shadows, graffiti-style title, tilted labels;
   layout and controls unchanged — and Settings now follows the scoresheet
@@ -26,8 +26,8 @@ with 2–3 people anywhere using a 6-digit room code.
   settings screen — plus the v3.2 in-app English/Japanese switching).
   Version 3.3 (versionCode 24) was released on Google Play on
   24 December 2026 (100%, 176 countries/regions) and fixes the ball seams to a real basketball
-  layout, and includes character selection (classic No. 7, red No. 23,
-  purple-and-gold No. 1, alien No. 99, monkey No. 36 — opponents see you in
+  layout, and includes character selection (Ryota No. 7, Marcus No. 23,
+  Lucas No. 1, Zolg No. 99, Charlie No. 36 — opponents see you in
   the outfit you chose), a textured ball, and smoother versus play.
 - English support: in-app English/Japanese switching arrived in v3.2. The English store
   listing draft is in `store-assets/store-listing-en.md`, the English how-to
@@ -169,5 +169,5 @@ Same approach as our other apps: at startup the app fetches
 shows a notice if a newer versionCode is available.
 
 - `docs/version.json` is only raised **after** the release is published on
-  Play. It is currently `{"versionCode":24,"versionName":"3.3"}`; v3.6 will
+  Play. It is currently `{"versionCode":24,"versionName":"3.3"}`; v3.7 will
   be raised only after its production release.

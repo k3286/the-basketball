@@ -9,8 +9,8 @@ Japanese original: `store-listing-and-declarations.md` in this folder.
 Notes on wording:
 - No real team names, player names, league names, or anything that suggests an
   official product.
-- Character names below use jersey numbers and uniform colours only. In-app English names are Classic No. 7 / Red No. 23 / Purple No. 1 /
-  Alien No. 99 / Monkey No. 36.
+- In-app English character names are Ryota No. 7 / Marcus No. 23 / Lucas No. 1 /
+  Zolg No. 99 / Charlie No. 36.
 - "The Basketball" is a very generic name, so check for existing apps with the
   same or a similar name on Play before submitting.
 

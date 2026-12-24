@@ -191,7 +191,7 @@
 3. Bluetooth対戦の部屋画面（3人、参加者のキャラクター名表示）— screenshot-3-bluetooth 相当
 4. 遊び方・設定画面（英語）— screenshot-4-help 相当
 5. 試合終了画面（英語）— screenshot-5-gameover 相当
-6. キャラクター選択画面（宇宙人99）— screenshot-6-character 相当
+6. キャラクター選択画面（ゾルグ99）— screenshot-6-character 相当
 
 あわせて確認:
 - フィーチャーグラフィック（1024×500）に日本語文字が入っていれば英語版を作成。

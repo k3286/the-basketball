@@ -4,8 +4,8 @@
    論理コート 420x600、ジョイスティック式ドラッグ、check/dead の攻守交代、
    パーティクル・ポーズ描画まで試作と同じ。Android版の追加は
    遊び方・設定／フィードバック／更新のお知らせ／広告表示判定。 */
-const APP_VERSION = '3.6';
-const APP_VERSION_CODE = 27;
+const APP_VERSION = '3.7';
+const APP_VERSION_CODE = 28;
 
 /* ---------- 言語（日本語／英語） ----------
    既定は端末言語（日本語→日本語、それ以外→英語）。設定画面で
@@ -30,7 +30,7 @@ ja:{
   diff_easy:'やさしい', diff_normal:'ふつう', diff_hard:'つよい',
   goalBtn:'{n}点先取', target:'{n}点先取',
   charEntry:'{name}', charTapHint:'タップでキャラクター変更', start:'試合開始', helpBtn:'遊び方',
-  settingsBtn:'設定', settingsTitle:'設定', soundLabel:'音',
+  settingsBtn:'設定', settingsTitle:'設定',
   diffLabel:'難易度', goalLabel:'点数', versusLabel:'対戦（2〜3人）',
   btEntry:'Bluetooth', onlineEntry:'オンライン', menuBtn:'メニューへ戻る',
   exitApp:'アプリを終了', exitConfirm:'アプリを終了しますか？',
@@ -54,7 +54,7 @@ ja:{
     '<b>Bluetooth対戦</b>：近くのスマホ2〜3台で対戦できます。1台が「部屋を作る」、他の人は「部屋に参加する」でそのスマホを選んでください。オフェンス1人に対してディフェンスは最大2人です',
     '<b>オンライン対戦</b>：離れた人とも2〜3人で対戦できます。1人が「オンラインの部屋を作る」で6桁の部屋コードを出し、他の人はそのコードを入力して参加してください。集まったら部屋を作った人が「対戦を始める」を押します。インターネット接続が必要です',
     '<b>BGM</b>：試合中は音楽が流れます。どちらかが先取まであと1点（リーチ）になると曲が変わり、両者リーチではさらに激しくなります。「音 OFF」（試合画面・設定画面）で効果音と一緒に止まります',
-    '<b>キャラクター</b>：開始画面のキャラクター表示をタップして、いつもの・黒人（23）・白人（1）・宇宙人（99）・お猿（36）から選べます。選んだ姿は覚えていて、Bluetooth対戦・オンライン対戦でも相手にその姿で見えます',
+    '<b>キャラクター</b>：開始画面のキャラクター表示をタップして、りょうた 7・マーカス 23・ルーカス 1・ゾルグ 99・チャーリー 36から選べます。選んだ姿は覚えていて、Bluetooth対戦・オンライン対戦でも相手にその姿で見えます',
     '<b>終了・メニュー</b>：開始画面と試合終了画面の「アプリを終了」で確認のあと終了します。試合終了画面の「メニューへ戻る」で開始画面に戻れます',
     '<b>広告</b>：開始画面と試合終了画面の下にバナー広告が表示されます。ゲーム中は表示されません。地域によっては、広告に関する同意の確認が表示されます。同意の変更は設定画面の「広告のプライバシー設定」からできます',
     '<b>対戦の交代</b>（Bluetooth・オンライン共通）：ブロックやスティールで止めた人が次のオフェンス。それ以外（得点・ミス・時間切れ）は次の順番の人がオフェンスになります（2人対戦だけは、得点した人が次もオフェンス）',
@@ -146,7 +146,7 @@ en:{
   diff_easy:'Easy', diff_normal:'Normal', diff_hard:'Hard',
   goalBtn:'First to {n}', target:'First to {n}',
   charEntry:'{name}', charTapHint:'Tap to change character', start:'Play', helpBtn:'How to play',
-  settingsBtn:'Settings', settingsTitle:'Settings', soundLabel:'Sound',
+  settingsBtn:'Settings', settingsTitle:'Settings',
   diffLabel:'Difficulty', goalLabel:'Points', versusLabel:'Versus (2–3 players)',
   btEntry:'Bluetooth', onlineEntry:'Online', menuBtn:'Menu',
   exitApp:'Exit', exitConfirm:'Exit the app?',
@@ -170,7 +170,7 @@ en:{
     '<b>Bluetooth</b>: Play on 2–3 nearby phones. One player creates a room, the others join and pick that phone. One offense vs up to two defense.',
     '<b>Online</b>: Play 2–3 people from anywhere. One player creates a room and shares the 6-digit code; the others enter it to join. The host taps “Start match”. Internet required.',
     '<b>BGM</b>: Music plays during matches and changes at match point, and again when both are at match point. “Sound OFF” stops it with the effects.',
-    '<b>Characters</b>: Tap the character on the start screen to choose Classic No. 7, Red No. 23, Purple No. 1, Alien No. 99, or Monkey No. 36. Your choice is saved and shown to opponents.',
+    '<b>Characters</b>: Tap the character on the start screen to choose Ryota No. 7, Marcus No. 23, Lucas No. 1, Zolg No. 99, or Charlie No. 36. Your choice is saved and shown to opponents.',
     '<b>Exit / Menu</b>: Tap “Exit” on the start or game-over screen and confirm to close the app. “Menu” on the game-over screen returns to the start screen.',
     '<b>Ads</b>: A banner ad appears below the start and game-over screens only, never during play. Depending on your region, you may be asked for consent about ads. You can change your choice anytime from “Ad privacy options” in Settings.',
     '<b>Possession in matches</b> (Bluetooth / online): A block or steal gives the ball to that defender. Otherwise the next player in order gets it (in 2-player games, the scorer keeps it).',
@@ -338,23 +338,23 @@ var diffKey='normal';
    顔・肌・髪・ユニフォーム色・背番号だけを変える。
    実在チームのロゴ・名前は使わず、色の雰囲気だけ寄せている。 */
 var CHARACTERS=[
-  {id:'usual', nameJa:'いつもの', nameEn:'Classic', skin:'#f2c79b', hair:'#26221f',
+  {id:'usual', nameJa:'りょうた', nameEn:'Ryota', skin:'#f2c79b', hair:'#26221f',
    color:'#2f7bff', dark:'#1750b8', trim:'rgba(255,255,255,0.85)',
    num:'7', numColor:'rgba(255,255,255,0.92)', stripe:'#2f7bff',
    ring:'rgba(47,123,255,0.9)'},
-  {id:'black', nameJa:'黒人', nameEn:'Red', skin:'#6e3b21', hair:null,
+  {id:'black', nameJa:'マーカス', nameEn:'Marcus', skin:'#6e3b21', hair:null,
    color:'#d81f2a', dark:'#191919', trim:'#ffffff',
    num:'23', numColor:'#ffffff', stripe:'#d81f2a',
    ring:'rgba(216,31,42,0.9)'},
-  {id:'white', nameJa:'白人', nameEn:'Purple', skin:'#ffe0bd', hair:'#f2c94c',
+  {id:'white', nameJa:'ルーカス', nameEn:'Lucas', skin:'#ffe0bd', hair:'#f2c94c',
    color:'#552583', dark:'#3d1a63', trim:'#fdb927',
    num:'1', numColor:'#fdb927', stripe:'#552583',
    ring:'rgba(140,80,210,0.95)'},
-  {id:'alien', nameJa:'宇宙人', nameEn:'Alien', skin:'#7ac74f', hair:null, alien:true,
+  {id:'alien', nameJa:'ゾルグ', nameEn:'Zolg', skin:'#7ac74f', hair:null, alien:true,
    color:'#cfd8dc', dark:'#90a4ae', trim:'#19b5c9',
    num:'99', numColor:'#0d5c6b', stripe:'#19b5c9',
    ring:'rgba(25,181,201,0.95)'},
-  {id:'monkey', nameJa:'お猿', nameEn:'Monkey', skin:'#8a5a33', hair:'#6e4525', monkey:true,
+  {id:'monkey', nameJa:'チャーリー', nameEn:'Charlie', skin:'#8a5a33', hair:'#6e4525', monkey:true,
    color:'#f5c518', dark:'#d9a40f', trim:'#6e4525',
    num:'36', numColor:'#5a3a1a', stripe:'#d9a40f',
    ring:'rgba(245,197,24,0.95)'}
@@ -364,7 +364,7 @@ function charName(c){ return LANG==='en'?c.nameEn:c.nameJa; }
 function charNameNum(c){ return t('charNameNum',{name:charName(c),num:c.num}); }
 function charById(id){
   for(var i=0;i<CHARACTERS.length;i++) if(CHARACTERS[i].id===id) return CHARACTERS[i];
-  return CHARACTERS[0];   // 不明な値は「いつもの」（旧バージョン相手でも壊れない）
+  return CHARACTERS[0];   // 不明な値は「りょうた」（旧バージョン相手でも壊れない）
 }
 function validCharId(id){ return charById(id).id; }
 var myCharId='usual';
@@ -1482,11 +1482,11 @@ function drawHead(p,headY,f,fallen){
   }
   ctx.fillStyle=skin;
   ctx.beginPath(); ctx.arc(0,headY,12.5,0,Math.PI*2); ctx.fill();
-  if(p.hair){     // スキンヘッド・宇宙人は髪なし
+  if(p.hair){     // スキンヘッド・ゾルグは髪なし
     ctx.fillStyle=p.hair;
     ctx.beginPath(); ctx.arc(0,headY-2.5,12.5,Math.PI*1.02,Math.PI*1.98); ctx.fill();
   }
-  if(!c.alien){   // ヘッドバンド（宇宙人は触角）
+  if(!c.alien){   // ヘッドバンド（ゾルグは触角）
     ctx.fillStyle=p.color;
     ctx.fillRect(-12.5,headY-7,25,5);
   }else{
@@ -1884,7 +1884,7 @@ function applyLang(){
   setText('subTitle','subtitle');
   var how=document.getElementById('howIntro'); if(how) how.innerHTML=t('howIntro');
   setText('btnStart','start'); setText('btnSettings','settingsBtn');
-  setText('settingsTitle','settingsTitle'); setText('soundLabel','soundLabel');
+  setText('settingsTitle','settingsTitle');
   setText('diffLabel','diffLabel'); setText('goalLabel','goalLabel');
   setText('versusLabel','versusLabel'); setText('charEntryHint','charTapHint');
   setText('btnMenuOver','menuBtn'); setText('btnSettingsClose','close');
@@ -2332,7 +2332,7 @@ window.__theBasketball = {
    ただし2人対戦だけは従来どおり、得点した人が次もオフェンス。 */
 /* 対戦の選手の姿は各自のキャラクター選択で決まる（v3.0）。
    旧バージョンの相手はキャラクター情報を送らないので、その場合は
-   「いつもの」の姿で表示する（壊れない）。 */
+   「りょうた」の姿で表示する（壊れない）。 */
 MP={
   active:false, role:null, transport:'bt', // 'bt' | 'online'
           // 'host' | 'guest'
