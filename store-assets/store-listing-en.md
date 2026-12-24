@@ -1,7 +1,7 @@
 # The Basketball — English store listing draft
 
-Created: 2026-12-24. Status: published on Google Play with v3.3 on 2026-12-24
-(versionCode 24) on 2026-12-24 — in review, auto-publish on approval.
+Created: 2026-12-24. Status: v3.7 (versionCode 28) published on Google Play
+on 2026-12-24 at 16:27 JST (100%, 176 countries/regions).
 Distribution: 176 countries/regions (excluding Vietnam and Brazil).
 UMP consent (EEA/UK/Switzerland + US state opt-out) is integrated in v3.3.
 Japanese original: `store-listing-and-declarations.md` in this folder.
