@@ -70,7 +70,8 @@ Free to play. Ads are shown on the start screen and the game-over screen only
 
 ## What's new (release notes draft, max 500 characters)
 
-Latest (v4.4): Fixed a hang that could occur on the game-over screen.
+Latest (v4.5, published 2026-12-25): Improved guest-side movement in online versus so it stutters less; defense can move during shots, actions show right away, and a small connection readout appears during online matches.
+Previous (v4.4, published 2026-12-25): Fixed a hang that could occur on the game-over screen.
 Previous (v4.3, published 2026-12-25): New background music — hip-hop normally, driving rock at match point, and a faster, hotter version when both players are on match point.
 Included in v4.3 (v4.2): Lower memory use in rendering for steadier movement.
 Included in v4.3 (v4.1): Even smoother online and Bluetooth versus play.
