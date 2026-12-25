@@ -108,7 +108,10 @@ https://k3286.github.io/the-basketball/privacy-policy.html
 - 価格: 無料
 - 配信国: 全世界（176の国／地域。ベトナム・ブラジルは除外）。v4.3が2026-12-25 06:01に本番公開済み（100%）
 - 広告同意: UMP SDK組み込み済み（EEA・英国・スイス向け同意フォーム、米国州法オプトアウト。同意が要る地域では同意できるまで広告を初期化・要求しない。設定画面に「広告のプライバシー設定」入口）。AdMobの欧州／米国向け同意メッセージは2026-12-24に公開済み。AdMobストア連携は2026-12-24に完了し、同日に審査承認・広告配信制限解除済み（準備完了）
-- バージョン: v4.5（versionCode 36、オンライン対戦ゲスト移動改善）2026-12-25本番公開済み（100%、176か国/地域）。docs/version.json は36/4.5
+- バージョン: v4.6（versionCode 37、オンライン対戦の送信量を実効に合わせる改善）2026-12-26本番公開済み（100%、176か国/地域）。docs/version.json 37/4.6
+- v4.6リリースノート案（ja-JP）: オンライン対戦で、通信の送りすぎによる遅れを減らすよう送信のしかたを調整しました。左上の通信表示に、送信待ちと破棄数も出るようになります。
+- v4.6リリースノート案（en-US）: Tuned online versus sending to reduce lag from over-sending. The connection readout now also shows queue wait and dropped updates.
+- v4.5（versionCode 36、オンライン対戦ゲスト移動改善）2026-12-25本番公開済み（100%、176か国/地域）
 - v4.5リリースノート（ja-JP）: オンライン対戦で、部屋に参加した側（ゲスト）の移動がカクカクしにくくなるよう改善しました。シュート中も守備で動け、ボタンの反応もすぐ画面に出ます。対戦中は左上に通信状態が小さく表示されます。
 - v4.5リリースノート（en-US）: Improved guest-side movement in online versus so it stutters less. You can move on defense during shots, button actions show right away, and a small connection readout appears during online matches.
 - v4.4リリースノート案（ja-JP）: 試合終了画面で固まることがある問題を修正しました。

@@ -4,8 +4,8 @@
    論理コート 420x600、ジョイスティック式ドラッグ、check/dead の攻守交代、
    パーティクル・ポーズ描画まで試作と同じ。Android版の追加は
    遊び方・設定／フィードバック／更新のお知らせ／広告表示判定。 */
-const APP_VERSION = '4.4';
-const APP_VERSION_CODE = 35;
+const APP_VERSION = '4.6';
+const APP_VERSION_CODE = 37;
 
 /* ---------- 言語（日本語／英語） ----------
    既定は端末言語（日本語→日本語、それ以外→英語）。設定画面で
@@ -2556,8 +2556,49 @@ MP={
   nextPoss:0, nextReason:'', paused:false, winner:-1,
   big:'', bigT:0, bigKey:'', bigVars:null, pendingBlock:0, dunkFrom:null,
   sendT:0, inputT:0, lastInput:'', lastInputSendAt:0, lastInputMag:0, started:false, lastBallSend:null,
-  lastStateAt:0, lastInputAt:[0,0,0], linkWarnAt:0
+  lastStateAt:0, lastInputAt:[0,0,0], linkWarnAt:0, lastInputSeq:[0,0,0],
+  // 通信計測（v4.5）: 受信間隔・PUT所要・入力→反映の平滑値と、
+  // ゲストの見た目先行表示（予測）。送信時刻は固定長リングで保持し
+  // 毎フレームの生成を避ける。
+  net:{put:0,reflect:0,queue:0,drop:0,inputSeq:0,lastAck:0,sent:[],statAt:0,pred:null}
 };
+function mpNetEma(cur,v){ return cur?cur*0.75+v*0.25:v; }
+function mpNetMarkSent(n){
+  var ring=MP.net.sent;
+  ring.push({n:n,at:performance.now()});
+  if(ring.length>32) ring.splice(0,ring.length-32);
+}
+function mpNetAck(ack){
+  if(!ack||ack<=MP.net.lastAck) return;
+  var now=performance.now(), ring=MP.net.sent;
+  for(var i=0;i<ring.length;i++){
+    if(ring[i].n===ack){
+      MP.net.reflect=mpNetEma(MP.net.reflect,now-ring[i].at);
+      break;
+    }
+  }
+  MP.net.lastAck=ack;
+  while(ring.length&&ring[0].n<=ack) ring.shift();
+}
+/* 通信状態を小さく表示する（オンライン対戦中のみ、0.5秒ごと）。
+   邪魔にならないよう左上の小さな文字だけにする。 */
+function mpNetShow(){
+  var elx=document.getElementById('netStat');
+  if(!elx) return;
+  var show=MP.active&&MP.transport==='online'&&MP.started&&MP.mode!=='over';
+  if(!show){ if(!elx.hidden) elx.hidden=true; return; }
+  var now=performance.now();
+  if(now-MP.net.statAt<500&&!elx.hidden) return;
+  MP.net.statAt=now;
+  var parts=[];
+  if(MP.snapEma) parts.push(Math.round(MP.snapEma)+'ms');
+  if(MP.net.put) parts.push('PUT '+Math.round(MP.net.put));
+  if(MP.net.reflect) parts.push('反映 '+Math.round(MP.net.reflect));
+  if(MP.net.queue>=1) parts.push('待 '+Math.round(MP.net.queue));
+  if(MP.net.drop) parts.push('棄 '+MP.net.drop);
+  elx.textContent=parts.length?('通信 '+parts.join(' / ')):'通信 --';
+  elx.hidden=false;
+}
 function mpOff(){ return MP.players[MP.poss]; }
 function mpDefs(){ return MP.players.filter(function(_,i){ return i!==MP.poss; }); }
 function mpShortName(i){ return i===0?t('host'):t('opponentN',{n:i}); }
@@ -2597,7 +2638,8 @@ function mpBigFromState(s){
 function mpMakePlayers(count){
   MP.players=[]; MP.inputs=[];
   MP.snapshots=[]; MP.smoothInputs=[]; MP.snapEma=0; MP.lastSnapRecvAt=0;
-  MP.delayCur=0; MP.delayAt=0; MP.lastRt=0;
+  MP.delayCur=0; MP.delayAt=0; MP.lastRt=0; MP.net.pred=null;
+  MP.net.queue=0; MP.net.drop=0;
   for(var i=0;i<count;i++){
     var p=mkPlayer(MP.chars[i]||(i===MP.myId?myCharId:'usual'));
     MP.players.push(p);
@@ -2699,8 +2741,55 @@ function mpAction(id,action){
 }
 function mpLocalAction(action){
   audio();
-  if(MP.role==='host') mpAction(MP.myId,action);
-  else mpSend({t:'action',a:action});
+  if(MP.role==='host'){ mpAction(MP.myId,action); return; }
+  mpPredictLocal(action);
+  var n=++MP.net.inputSeq; mpNetMarkSent(n);
+  mpSend({t:'action',a:action,n:n});
+}
+/* ゲストの見た目先行表示（v4.5）: ボタンを押した瞬間にポーズ／
+   ジャンプ／ドリブル技のダッシュだけ先に見せる。判定はホストのまま。
+   ホスト状態に同じポーズが現れたら予測を終え、現れなければ
+   短時間で自然に戻す（跳ばない）。 */
+function mpPredictLocal(action){
+  var me=MP.players[MP.myId];
+  if(!me||!MP.started||MP.paused||me.fallen>0) return;
+  var now=performance.now(), pred=null;
+  if(action.indexOf('move:')===0){
+    var type=action.slice(5), M=MOVES[type];
+    if(!M||MP.mode!=='play'||MP.poss!==MP.myId||me.moveCool>0||me.z>0) return;
+    var iv=inputVector();
+    var rx=RIM.x-me.x, ry=RIM.y-me.y, rm=Math.sqrt(rx*rx+ry*ry)||1, dx,dy;
+    if(iv.mag>0.1){ dx=iv.x; dy=iv.y; }
+    else if(type==='cross'){ dx=-me.face; dy=-0.30; }
+    else if(type==='behind'){ dx=me.face*0.85; dy=0.55; }
+    else { dx=rx/rm; dy=ry/rm; }
+    if(type==='cross'&&Math.abs(dx)<0.55) dx=(dx<0?-1:1)*0.85;
+    var dm=Math.sqrt(dx*dx+dy*dy)||1; dx/=dm; dy/=dm;
+    me.dashVx=dx*M.speed; me.dashVy=dy*M.speed;
+    me.dashCurve=(type==='spin')?((me.x<210?-1:1)*2.4):0;
+    me.moveT=me.moveDur=M.dur; me.moveType=type; me.moveCool=M.cool;
+    if(type==='cross'||type==='behind') me.face=dx>=0?1:-1;
+    pred={pose:'move',until:now+M.dur*1000+400,jumpAt:0,jumpDur:0,jumpH:0};
+  }else if(action==='main'){
+    if(MP.poss===MP.myId){
+      if(MP.mode!=='play'||me.stumble>0) return;
+      pred={pose:isDunkRange(me)?'dunk':'shoot',until:now+750,
+        jumpAt:now,jumpDur:0.7,jumpH:52};
+    }else{
+      if(!(MP.mode==='play'||MP.mode==='shot'||MP.mode==='dunk')) return;
+      if(me.z>0||me.stumble>0) return;
+      pred={pose:'block',until:now+700,jumpAt:now,jumpDur:0.8,jumpH:62};
+    }
+  }else if(action==='sub'&&MP.mode==='play'){
+    if(MP.poss===MP.myId)
+      pred={pose:'fake',until:now+650,jumpAt:0,jumpDur:0,jumpH:0};
+    else{
+      if(me.stumble>0) return;
+      me.lunge=0.28;
+      pred={pose:'steal',until:now+600,jumpAt:0,jumpDur:0,jumpH:0};
+    }
+  }
+  if(pred){ MP.net.pred=pred; me.pose=pred.pose; me.poseT=0.5; }
 }
 function mpFake(){
   var o=mpOff();
@@ -2944,7 +3033,12 @@ function mpUpdate(dt){
     }
   }
   MP.sendT-=dt;
-  if(MP.sendT<=0){ MP.sendT=0.034; mpSendState(false); } // 約30回/秒（v4.1）
+  if(MP.sendT<=0){
+    // オンラインはPUT往復（実機約190ms）に合わせて約15回/秒へ（v4.6）。
+    // 送りすぎると同時送信枠を古い状態が占め、逆転破棄と待ちが増える。
+    // Bluetoothは往復が短いため従来どおり約30回/秒。
+    MP.sendT=MP.transport==='online'?0.067:0.034; mpSendState(false);
+  }
 }
 function mpMovePlayer(p,iv,dt){
   if(!iv) iv={x:0,y:0,mag:0};
@@ -3082,11 +3176,13 @@ function mpGuestUpdate(dt){
   var key=iv.x.toFixed(2)+','+iv.y.toFixed(2)+','+iv.mag.toFixed(2);
   var nowIn=performance.now();
   var stopped=iv.mag<0.05&&MP.lastInputMag>=0.05;
-  if((key!==MP.lastInput&&nowIn-MP.lastInputSendAt>=20)||
+  var inputGap=MP.transport==='online'?40:20; // オンラインは変化時40ms間隔（v4.6）
+  if((key!==MP.lastInput&&nowIn-MP.lastInputSendAt>=inputGap)||
      MP.inputT<=0||stopped){
     MP.lastInput=key; MP.lastInputMag=iv.mag;
     MP.inputT=0.05; MP.lastInputSendAt=nowIn;
-    mpSend({t:'input',x:iv.x,y:iv.y,mag:iv.mag});
+    var seq=++MP.net.inputSeq; mpNetMarkSent(seq);
+    mpSend({t:'input',x:iv.x,y:iv.y,mag:iv.mag,n:seq});
   }
   // 状態が届かなくなったら知らせて、受信の張り直しを試みる
   if(MP.started&&MP.mode!=='over'&&MP.lastStateAt&&
@@ -3097,17 +3193,32 @@ function mpGuestUpdate(dt){
     mpSend({t:'ping'});
     if(MP.transport==='online') OnlineLink.relisten();
   }
-  // 自分の選手は先に動かして遅れを感じにくくする
+  // 自分の選手は先に動かして遅れを感じにくくする（v4.5で拡張）。
+  // シュート／ダンク中も守備側はホスト側で動けるので、ゲスト守備も
+  // 同じく先行移動する（以前はここで止まって操作感が悪かった）。
   var me=MP.players[MP.myId];
-  if(me&&MP.mode==='play'&&!MP.paused){
-    var sp=me.stumble>0?80:(me.z>0?60:224);
-    if(me.fallen<=0&&me.moveT<=0){
-      me.x+=iv.x*iv.mag*sp*dt; me.y+=iv.y*iv.mag*sp*dt;
-      me.vx=iv.x*iv.mag*sp; me.vy=iv.y*iv.mag*sp;
-      if(Math.abs(me.vx)>14) me.face=me.vx>0?1:-1;
+  var canMove=MP.mode==='play'||
+    (MP.poss!==MP.myId&&(MP.mode==='shot'||MP.mode==='dunk'));
+  if(me&&canMove&&!MP.paused){
+    if(me.moveT>0&&MP.net.pred&&MP.net.pred.pose==='move'){
+      // ドリブル技のダッシュも先行表示する
+      applyDash(me,dt);
+      me.moveT-=dt;
+      if(me.moveT<=0){ me.moveT=0; me.moveType=null; }
       clampCourt(me);
+    }else{
+      var sp=me.stumble>0?80:(me.z>0?60:224);
+      if(me.fallen<=0&&me.moveT<=0){
+        me.x+=iv.x*iv.mag*sp*dt; me.y+=iv.y*iv.mag*sp*dt;
+        me.vx=iv.x*iv.mag*sp; me.vy=iv.y*iv.mag*sp;
+        if(Math.abs(me.vx)>14) me.face=me.vx>0?1:-1;
+        clampCourt(me);
+      }
     }
+    if(me.moveCool>0) me.moveCool-=dt;
+    if(me.lunge>0) me.lunge-=dt;
   }
+  mpNetShow();
   var smp=mpSampleSnapshots(performance.now());
   if(smp){
     var extra=MP.mode==='play'&&!MP.paused?smp.extra:0;
@@ -3125,6 +3236,15 @@ function mpGuestUpdate(dt){
           if(sb.vx<-30&&pos.x>p.x) pos.x=p.x;
           if(sb.vy>30&&pos.y<p.y) pos.y=p.y;
           if(sb.vy<-30&&pos.y>p.y) pos.y=p.y;
+        }
+        // 1フレームの移動量に上限を付け、受信の塊で跳んで見えない
+        // ようにする（瞬間移動は除く。v4.5）
+        var stepX=pos.x-p.x, stepY=pos.y-p.y;
+        var stepD=Math.sqrt(stepX*stepX+stepY*stepY);
+        var stepCap=520*dt+1;
+        if(stepD>stepCap&&stepD<=90){
+          pos.x=p.x+stepX*stepCap/stepD;
+          pos.y=p.y+stepY*stepCap/stepD;
         }
         p.x=pos.x; p.y=pos.y; p.z=pos.z;
       }
@@ -3150,18 +3270,55 @@ function mpGuestUpdate(dt){
         // 後ろへ引っ張られてカクつくため、移動中は弱く、停止時は強く寄せる。
         // 最新状態は通信遅延の分だけ過去。速度で少し先読みした位置へ
         // 寄せると、移動中に後ろへ引っ張られる感覚が減る（v4.1）。
-        var lead=Math.min((MP.snapEma||80)/2000,0.08);
+        // 先読み量は入力→反映の実測（片道≒半分）から決める（v4.5）
+        var oneWay=MP.net.reflect?MP.net.reflect/2:(MP.snapEma||80);
+        var lead=Math.min(oneWay/1000,0.15);
         var tx=latest.x+(latest.vx||0)*lead;
         var ty=latest.y+(latest.vy||0)*lead;
-        var err=Math.sqrt((me.x-tx)*(me.x-tx)+(me.y-ty)*(me.y-ty));
-        var rate=err>64?10:(iv.mag>0.1?2.2:8);
-        var k=1-Math.exp(-dt*rate);
-        me.x+=(tx-me.x)*k; me.y+=(ty-me.y)*k;
+        var ex=tx-me.x, ey=ty-me.y;
+        var err=Math.sqrt(ex*ex+ey*ey);
+        var cx,cy;
+        if(iv.mag>0.1&&err<=64){
+          // 進行方向のずれは弱く直し（後ろへ引っ張らない）、
+          // 横ずれは少し強く直す（v4.5）
+          var par=ex*iv.x+ey*iv.y;
+          var px=par*iv.x, py=par*iv.y;
+          var kPar=1-Math.exp(-dt*1.1), kPerp=1-Math.exp(-dt*4.5);
+          cx=px*kPar+(ex-px)*kPerp;
+          cy=py*kPar+(ey-py)*kPerp;
+        }else{
+          var rate=err>64?10:6;
+          var k=1-Math.exp(-dt*rate);
+          cx=ex*k; cy=ey*k;
+        }
+        // 修正速度に上限を付け、1フレームで跳ばないようにする
+        var maxStep=(err>64?300:150)*dt;
+        var step=Math.sqrt(cx*cx+cy*cy);
+        if(step>maxStep&&step>0){ cx*=maxStep/step; cy*=maxStep/step; }
+        me.x+=cx; me.y+=cy;
       }
       me.z=latest.z;
-      // 自分のポーズ・向きは遅らせず最新状態を使う
       me.face=latest.face; me.pose=latest.pose;
       me.fallen=latest.fallen; me.stumble=latest.stumble;
+      // 見た目先行表示の維持／終了（v4.5）: ホスト状態に同じポーズが
+      // 現れたら予測完了。現れなければ期限までポーズとジャンプ高さを
+      // 保ち、期限切れで最新状態へ自然に戻す。
+      var pred=MP.net.pred;
+      if(pred){
+        if(latest.pose===pred.pose&&pred.pose!=='move'){
+          MP.net.pred=null;
+        }else if(performance.now()>pred.until){
+          MP.net.pred=null;
+          if(me.moveT>0&&pred.pose==='move'){ me.moveT=0; me.moveType=null; }
+        }else{
+          me.pose=pred.pose;
+          if(pred.jumpDur>0){
+            var jp=(performance.now()-pred.jumpAt)/1000/pred.jumpDur;
+            if(jp>=0&&jp<1)
+              me.z=Math.max(me.z,Math.sin(jp*Math.PI)*pred.jumpH);
+          }
+        }
+      }
     }
   }
   if(ball.state==='dribble') mpBallDribble(dt);
@@ -3288,6 +3445,7 @@ function mpSendState(force){
   if(sendNames){ MP.lastNamesKey=namesKey; MP.lastCharsKey=charsKey; }
   var msg={t:'state',mode:MP.mode,poss:MP.poss,scores:MP.scores,
     clock:Math.round(MP.clock*10)/10,paused:MP.paused,winner:MP.winner,
+    ack:MP.lastInputSeq.slice(),
     big:MP.bigT>0?tIn('ja',MP.bigKey||MP.big,MP.bigVars||undefined):'',
     bigKey:MP.bigT>0?MP.bigKey:'',bigVars:MP.bigT>0?MP.bigVars:null,count:MP.count,goal:GOAL,
     players:MP.players.map(function(p){
@@ -3303,6 +3461,7 @@ function mpSendState(force){
 }
 function mpApplyState(s){
   MP.lastStateAt=performance.now();
+  if(s.ack) mpNetAck(s.ack[MP.myId]);
   var hudChanged=MP.mode!==s.mode||MP.poss!==s.poss||MP.paused!==!!s.paused||
     MP.winner!==s.winner||MP.count!==s.count||
     JSON.stringify(MP.scores)!==JSON.stringify(s.scores);
@@ -3340,7 +3499,20 @@ function mpApplyState(s){
   MP.lastSnapRecvAt=nowMs;
   // 長い途絶のあとの再開も、速度つき単調補間でそのままつなぐ
   // （直前位置を張り直すと、予測で進んだ分だけ後戻りして見えるため）
-  MP.snapshots.push({at:nowMs,players:s.players,ball:s.ball});
+  // バースト受信（止まったあと塊で届く）では、ホスト側で約34ms間隔
+  // だった状態が同時刻に並び、補間が跳ぶ／NaNになる。到着時刻を
+  // 推定間隔で広げて並べ直す（v4.5）。通常受信では影響しない。
+  var snapAt=nowMs, prevSnap=MP.snapshots[MP.snapshots.length-1];
+  if(prevSnap&&snapAt<prevSnap.at+12){
+    var moved=0;
+    for(var pi=0;pi<s.players.length;pi++){
+      var pp=prevSnap.players[pi];
+      if(pp) moved=Math.max(moved,Math.abs(s.players[pi].x-pp.x),
+        Math.abs(s.players[pi].y-pp.y));
+    }
+    if(moved>4) snapAt=prevSnap.at+30;
+  }
+  MP.snapshots.push({at:snapAt,players:s.players,ball:s.ball});
   while(MP.snapshots.length>2&&
         performance.now()-MP.snapshots[0].at>1000) MP.snapshots.shift();
   if(MP.snapshots.length>24) MP.snapshots.splice(0,MP.snapshots.length-24);
@@ -3389,7 +3561,7 @@ function mpPauseRequest(btn){
   mpSendState(true);
 }
 function mpLeave(message){
-  MP.active=false; MP.role=null; MP.started=false; MP.mode='lobby'; MP.chars=[];
+  MP.active=false; MP.net.pred=null; mpNetShow(); MP.role=null; MP.started=false; MP.mode='lobby'; MP.chars=[];
   mpCloseTransport();
   document.getElementById('btLobby').hidden=true;
   document.getElementById('over').hidden=true;
@@ -3576,8 +3748,10 @@ function mpOnMessage(m,from){
     if(m.t==='input'){
       var inp=MP.inputs[id]||(MP.inputs[id]={x:0,y:0,mag:0});
       inp.x=m.x||0; inp.y=m.y||0; inp.mag=clamp(m.mag||0,0,1);
+      if(m.n) MP.lastInputSeq[id]=m.n;
       MP.lastInputAt[id]=performance.now();
     }else if(m.t==='action'){
+      if(m.n) MP.lastInputSeq[id]=m.n;
       MP.lastInputAt[id]=performance.now();
       mpAction(id,m.a||'');
     }else if(m.t==='ping'){
@@ -3766,7 +3940,7 @@ var OnlineLink={
     mpOnMessage(v.msg,from);
   },
   // peer指定あり＝その選手だけに届く個別宛て（welcome等）。なし＝全員宛て。
-  // state/inputは最新だけが意味を持つため、書き込み完了を待たず最大3件まで
+  // state/inputは最新だけが意味を持つため、書き込み完了を待たず最大2件まで（v4.6）
   // 並行送信する（1件ずつ直列だと往復遅延がそのまま更新間隔になり、
   // 相手がカクカクする。古いseqは受信側で捨てられる）。
   // action/start/banner等のイベントは別seq空間（ch末尾e）で直列送信し、
@@ -3781,26 +3955,30 @@ var OnlineLink={
     var ch=stream?path:path+'e';
     var q=this.queues[ch]||(this.queues[ch]=[]);
     if(stream){
-      for(var i=q.length-1;i>=0;i--) if(q[i].obj.t===obj.t) q.splice(i,1);
+      for(var i=q.length-1;i>=0;i--)
+        if(q[i].obj.t===obj.t){ q.splice(i,1); MP.net.drop++; }
     }
-    q.push({obj:obj,path:path});
+    q.push({obj:obj,path:path,at:performance.now()});
     this.pump(ch);
   },
   pump:function(ch){
     if(this.closed) return;
     var q=this.queues[ch];
     if(!q) return;
-    var limit=(ch.slice(-1)==='e')?1:3;
+    var limit=(ch.slice(-1)==='e')?1:2;
     var self=this;
     while(q.length&&(this.inflight[ch]||0)<limit){
       var item=q.shift();
+      if(item.at) MP.net.queue=mpNetEma(MP.net.queue,performance.now()-item.at);
       this.inflight[ch]=(this.inflight[ch]||0)+1;
       var seq=(this.seqBy[ch]=(this.seqBy[ch]||0)+1);
       (function(ch2,path,seq2,obj){
+        var putAt=performance.now();
         self.req('PUT','/rooms/'+self.code+'/'+path,
           {seq:seq2,from:MP.role,ch:ch2,msg:obj})
         .catch(function(){ /* 次の定期送信で回復する */ })
         .then(function(){
+          MP.net.put=mpNetEma(MP.net.put,performance.now()-putAt);
           self.inflight[ch2]--;
           self.pump(ch2);
         });
@@ -3873,6 +4051,12 @@ window.__mp={
     window.AndroidBt={send:function(s){ out=JSON.parse(s); }};
     mpSendState(false); window.AndroidBt=old; MP.role=keep; return out; },
   interp:function(){ return {delay:mpInterpDelay(),snapshots:MP.snapshots.length,snapEma:Math.round(MP.snapEma)}; },
+  net:function(){ return {gap:Math.round(MP.snapEma),put:Math.round(MP.net.put),
+    reflect:Math.round(MP.net.reflect),queue:Math.round(MP.net.queue),drop:MP.net.drop,pred:MP.net.pred?MP.net.pred.pose:null,
+    stat:(document.getElementById('netStat')||{}).textContent||'',
+    statHidden:!!(document.getElementById('netStat')||{}).hidden}; },
+  localAction:mpLocalAction, guestUpdate:mpGuestUpdate,
+  setModePoss:function(mode,poss){ MP.mode=mode; MP.poss=poss; MP.started=true; },
   lerp:mpLerpSnapPos, sample:mpSampleSnapshots,
   snapshot:function(){ var keep=MP.role; MP.role='host';
     var out=null; var old=window.AndroidBt;
