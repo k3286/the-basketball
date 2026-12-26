@@ -1,6 +1,6 @@
 # ザ・バスケ ストア掲載文案・申告回答メモ
 
-作成: 2026-12-20／最新化: 2026-12-26（v4.7＝versionCode 38はオンライン対戦のFirebase常時接続化で2026-12-26に本番公開済み（100%、176か国/地域）。v4.6＝versionCode 37も2026-12-26に本番公開済み。v4.4＝versionCode 35は試合終了画面ハング対策で2026-12-25に本番公開済み。v4.3＝versionCode 34は2026-12-25 06:01に本番公開済み（100%、176か国/地域）。v4.0〜v4.2の滑らかさ・メモリ改善とBGM差し替えを含む。v3.3で英語対応・全世界配信・UMP組み込み済み）
+作成: 2026-12-20／最新化: 2026-12-27（v4.8＝versionCode 39はオンライン対戦のWebRTC直接接続化＋Firebase経由時の送信間引き・予測強化＋長い名前の表示修正で、2026-12-27に本番公開済み（100%、176か国/地域）。v4.7＝versionCode 38はオンライン対戦のFirebase常時接続化で2026-12-26に本番公開済み（100%、176か国/地域）。v4.6＝versionCode 37も2026-12-26に本番公開済み。v4.4＝versionCode 35は試合終了画面ハング対策で2026-12-25に本番公開済み。v4.3＝versionCode 34は2026-12-25 06:01に本番公開済み（100%、176か国/地域）。v4.0〜v4.2の滑らかさ・メモリ改善とBGM差し替えを含む。v3.3で英語対応・全世界配信・UMP組み込み済み）
 
 英語版文案: `store-listing-en.md`（アプリ名 'The Basketball: 1on1 Game'・短い説明・詳しい説明・リリースノート案。v3.3で英語掲載情報として提出済み）。
 配信国拡大の調査記録: `overseas-distribution-checklist.md`（実施済み分は下記のとおり）。
@@ -66,6 +66,7 @@ https://k3286.github.io/the-basketball/privacy-policy.html
 ### データセーフティ
 - 開発者による個人情報の収集: なし（氏名・住所などの個人情報や試合記録を収集しない）
 - オンライン対戦（使うときだけ）: Google Firebase（Realtime Database／Authentication、匿名ログイン）経由で、試合状態・ボタン操作・部屋コード・キャラクターの種類・匿名IDを対戦相手とやり取りする。部屋の情報は対戦終了時に削除。オンライン対戦を使わなければ送信なし
+- オンライン対戦の直接接続（v4.8〜、新版同士のみ）: WebRTCで端末同士を直接つなぐため、IPアドレスなどの接続情報が対戦相手の端末と交換され、接続設定情報が一時的にFirebaseの部屋に保存される（部屋削除で消える）。開発者は収集・保存しない。データセーフティ確認結果（2026-12-27提出時）: 「おおよその現在地」は申告済み。目的は分析／広告／不正防止等で「アプリの機能」はなし。提出時警告なし。区分追加なしで提出済み
 - キャラクター選択・点数設定などの設定: 端末内にのみ保存し、開発者サーバーへ送信しない（対戦時はキャラクターの種類だけが相手に伝わる）
 - データの共有: 広告配信のため、Google AdMobが以下を取得・利用する場合あり
 - 広告ID（Android広告ID、アプリセットID）: 広告表示・計測のため
@@ -108,7 +109,10 @@ https://k3286.github.io/the-basketball/privacy-policy.html
 - 価格: 無料
 - 配信国: 全世界（176の国／地域。ベトナム・ブラジルは除外）。v4.3が2026-12-25 06:01に本番公開済み（100%）
 - 広告同意: UMP SDK組み込み済み（EEA・英国・スイス向け同意フォーム、米国州法オプトアウト。同意が要る地域では同意できるまで広告を初期化・要求しない。設定画面に「広告のプライバシー設定」入口）。AdMobの欧州／米国向け同意メッセージは2026-12-24に公開済み。AdMobストア連携は2026-12-24に完了し、同日に審査承認・広告配信制限解除済み（準備完了）
-- バージョン: v4.7（versionCode 38、オンライン対戦をFirebase常時接続化）2026-12-26本番公開済み（100%、176か国/地域）。docs/version.json は38/4.7
+- バージョン: v4.8（versionCode 39、オンライン対戦をWebRTC直接接続化）2026-12-27本番公開済み（100%、176か国/地域）。docs/version.json は39/4.8
+- v4.8リリースノート（ja-JP、公開済み）: オンライン対戦で、新しいバージョン同士は端末同士を直接つないで遅れを減らしました。つなげない場合は自動で従来の方式に戻り、旧バージョンの相手ともそのまま対戦できます。長い名前がスコア表示からはみ出す問題も直しました。
+- v4.8リリースノート（en-US、公開済み）: Online versus between newer versions now connects devices directly to reduce delay. If that is not possible it falls back automatically, and matches against older versions still work. Also fixed long names overflowing the score display.
+- v4.7（versionCode 38、オンライン対戦をFirebase常時接続化）2026-12-26本番公開済み（100%、176か国/地域）
 - v4.7リリースノート案（ja-JP）: オンライン対戦の通信を常時接続に変え、操作が相手に伝わるまでの遅れを減らしました。旧バージョンの相手ともそのまま対戦できます。
 - v4.7リリースノート案（en-US）: Online versus now uses a persistent connection, so your moves reach your opponent with less delay. Matches against older versions still work.
 - v4.6（versionCode 37、オンライン対戦の送信量を実効に合わせる改善）2026-12-26本番公開済み（100%、176か国/地域）
