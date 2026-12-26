@@ -1,6 +1,6 @@
 # ザ・バスケ ストア掲載文案・申告回答メモ
 
-作成: 2026-12-20／最新化: 2026-12-25（v4.4＝versionCode 35は試合終了画面ハング対策で2026-12-25に本番公開済み。v4.3＝versionCode 34は2026-12-25 06:01に本番公開済み（100%、176か国/地域）。v4.0〜v4.2の滑らかさ・メモリ改善とBGM差し替えを含む。v3.3で英語対応・全世界配信・UMP組み込み済み）
+作成: 2026-12-20／最新化: 2026-12-26（v4.7＝versionCode 38はオンライン対戦のFirebase常時接続化で2026-12-26に本番公開済み（100%、176か国/地域）。v4.6＝versionCode 37も2026-12-26に本番公開済み。v4.4＝versionCode 35は試合終了画面ハング対策で2026-12-25に本番公開済み。v4.3＝versionCode 34は2026-12-25 06:01に本番公開済み（100%、176か国/地域）。v4.0〜v4.2の滑らかさ・メモリ改善とBGM差し替えを含む。v3.3で英語対応・全世界配信・UMP組み込み済み）
 
 英語版文案: `store-listing-en.md`（アプリ名 'The Basketball: 1on1 Game'・短い説明・詳しい説明・リリースノート案。v3.3で英語掲載情報として提出済み）。
 配信国拡大の調査記録: `overseas-distribution-checklist.md`（実施済み分は下記のとおり）。
@@ -108,7 +108,10 @@ https://k3286.github.io/the-basketball/privacy-policy.html
 - 価格: 無料
 - 配信国: 全世界（176の国／地域。ベトナム・ブラジルは除外）。v4.3が2026-12-25 06:01に本番公開済み（100%）
 - 広告同意: UMP SDK組み込み済み（EEA・英国・スイス向け同意フォーム、米国州法オプトアウト。同意が要る地域では同意できるまで広告を初期化・要求しない。設定画面に「広告のプライバシー設定」入口）。AdMobの欧州／米国向け同意メッセージは2026-12-24に公開済み。AdMobストア連携は2026-12-24に完了し、同日に審査承認・広告配信制限解除済み（準備完了）
-- バージョン: v4.6（versionCode 37、オンライン対戦の送信量を実効に合わせる改善）2026-12-26本番公開済み（100%、176か国/地域）。docs/version.json 37/4.6
+- バージョン: v4.7（versionCode 38、オンライン対戦をFirebase常時接続化）2026-12-26本番公開済み（100%、176か国/地域）。docs/version.json は38/4.7
+- v4.7リリースノート案（ja-JP）: オンライン対戦の通信を常時接続に変え、操作が相手に伝わるまでの遅れを減らしました。旧バージョンの相手ともそのまま対戦できます。
+- v4.7リリースノート案（en-US）: Online versus now uses a persistent connection, so your moves reach your opponent with less delay. Matches against older versions still work.
+- v4.6（versionCode 37、オンライン対戦の送信量を実効に合わせる改善）2026-12-26本番公開済み（100%、176か国/地域）
 - v4.6リリースノート案（ja-JP）: オンライン対戦で、通信の送りすぎによる遅れを減らすよう送信のしかたを調整しました。左上の通信表示に、送信待ちと破棄数も出るようになります。
 - v4.6リリースノート案（en-US）: Tuned online versus sending to reduce lag from over-sending. The connection readout now also shows queue wait and dropped updates.
 - v4.5（versionCode 36、オンライン対戦ゲスト移動改善）2026-12-25本番公開済み（100%、176か国/地域）

@@ -1,6 +1,6 @@
 # The Basketball — English store listing draft
 
-Created: 2026-12-24. Status: v4.4 (versionCode 35, game-over screen hang fix) published on Google Play on 2026-12-25 (100%, 176 countries/regions). v4.3 (versionCode 34) published on Google Play on 2026-12-25 06:01 JST (100%, 176 countries/regions), including the v4.0–v4.2 smoothness/memory improvements and the new music. Previous production release: v3.9 (versionCode 30) on 2026-12-24 at 19:20 JST.
+Created: 2026-12-24. Status: v4.7 (versionCode 38, persistent Firebase connection for online versus) published on Google Play on 2026-12-26 (100%, 176 countries/regions); v4.6 (versionCode 37) also published on 2026-12-26. v4.4 (versionCode 35, game-over screen hang fix) published on Google Play on 2026-12-25 (100%, 176 countries/regions). v4.3 (versionCode 34) published on Google Play on 2026-12-25 06:01 JST (100%, 176 countries/regions), including the v4.0–v4.2 smoothness/memory improvements and the new music. Previous production release: v3.9 (versionCode 30) on 2026-12-24 at 19:20 JST.
 Distribution: 176 countries/regions (excluding Vietnam and Brazil).
 UMP consent (EEA/UK/Switzerland + US state opt-out) is integrated in v3.3.
 Japanese original: `store-listing-and-declarations.md` in this folder.
@@ -70,7 +70,8 @@ Free to play. Ads are shown on the start screen and the game-over screen only
 
 ## What's new (release notes draft, max 500 characters)
 
-Latest (v4.6, published 2026-12-26): Tuned online versus sending to reduce lag from over-sending; the connection readout now also shows queue wait and dropped updates.
+Latest (v4.7, published 2026-12-26): Online versus now uses a persistent connection, so your moves reach your opponent with less delay. Matches against older versions still work.
+Previous (v4.6, published 2026-12-26): Tuned online versus sending to reduce lag from over-sending; the connection readout now also shows queue wait and dropped updates.
 Previous (v4.5, published 2026-12-25): Improved guest-side movement in online versus so it stutters less; defense can move during shots, actions show right away, and a small connection readout appears during online matches.
 Previous (v4.4, published 2026-12-25): Fixed a hang that could occur on the game-over screen.
 Previous (v4.3, published 2026-12-25): New background music — hip-hop normally, driving rock at match point, and a faster, hotter version when both players are on match point.
