@@ -109,7 +109,10 @@ https://k3286.github.io/the-basketball/privacy-policy.html
 - 価格: 無料
 - 配信国: 全世界（176の国／地域。ベトナム・ブラジルは除外）。v4.3が2026-12-25 06:01に本番公開済み（100%）
 - 広告同意: UMP SDK組み込み済み（EEA・英国・スイス向け同意フォーム、米国州法オプトアウト。同意が要る地域では同意できるまで広告を初期化・要求しない。設定画面に「広告のプライバシー設定」入口）。AdMobの欧州／米国向け同意メッセージは2026-12-24に公開済み。AdMobストア連携は2026-12-24に完了し、同日に審査承認・広告配信制限解除済み（準備完了）
-- バージョン: v4.8（versionCode 39、オンライン対戦をWebRTC直接接続化）2026-12-27本番公開済み（100%、176か国/地域）。docs/version.json は39/4.8
+- バージョン: v4.9（versionCode 40、オンライン対戦の試合が始まらない問題の修正）審査中（2026-12-27提出、100%、176か国/地域）。docs/version.json は公開中の39/4.8のまま
+- v4.9リリースノート（ja-JP、提出済み）: オンライン対戦で、試合が始まらないことがある問題を直しました。
+- v4.9リリースノート（en-US、提出済み）: Fixed an issue where online matches could fail to start.
+- v4.8（versionCode 39、オンライン対戦をWebRTC直接接続化）2026-12-27本番公開済み（100%、176か国/地域）
 - v4.8リリースノート（ja-JP、公開済み）: オンライン対戦で、新しいバージョン同士は端末同士を直接つないで遅れを減らしました。つなげない場合は自動で従来の方式に戻り、旧バージョンの相手ともそのまま対戦できます。長い名前がスコア表示からはみ出す問題も直しました。
 - v4.8リリースノート（en-US、公開済み）: Online versus between newer versions now connects devices directly to reduce delay. If that is not possible it falls back automatically, and matches against older versions still work. Also fixed long names overflowing the score display.
 - v4.7（versionCode 38、オンライン対戦をFirebase常時接続化）2026-12-26本番公開済み（100%、176か国/地域）

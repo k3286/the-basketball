@@ -70,7 +70,9 @@ Free to play. Ads are shown on the start screen and the game-over screen only
 
 ## What's new (release notes draft, max 500 characters)
 
-Release notes (v4.8, published 2026-12-27): Online versus between newer versions now connects devices directly to reduce delay. If that is not possible it falls back automatically, and matches against older versions still work. Also fixed long names overflowing the score display.
+Release notes (v4.9, submitted 2026-12-27, in review): Fixed an issue where online matches could fail to start.
+
+Previous (v4.8, published 2026-12-27): Online versus between newer versions now connects devices directly to reduce delay. If that is not possible it falls back automatically, and matches against older versions still work. Also fixed long names overflowing the score display.
 
 Previous (v4.7, published 2026-12-26): Online versus now uses a persistent connection, so your moves reach your opponent with less delay. Matches against older versions still work.
 Previous (v4.6, published 2026-12-26): Tuned online versus sending to reduce lag from over-sending; the connection readout now also shows queue wait and dropped updates.
