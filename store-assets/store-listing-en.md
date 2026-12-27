@@ -70,7 +70,7 @@ Free to play. Ads are shown on the start screen and the game-over screen only
 
 ## What's new (release notes draft, max 500 characters)
 
-Release notes (v5.0, versionCode 41, submitted 2026-12-27, in review): Fixed an issue where online matches could fail to start. Bluetooth versus movement is smoother too.
+Release notes (v5.0, versionCode 41, published to production 2026-12-27 12:34 JST): Fixed an issue where online matches could fail to start. Bluetooth versus movement is smoother too.
 Release notes (v4.9, published 2026-12-27 12:04 JST): Fixed an issue where online matches could fail to start.
 
 Previous (v4.8, published 2026-12-27): Online versus between newer versions now connects devices directly to reduce delay. If that is not possible it falls back automatically, and matches against older versions still work. Also fixed long names overflowing the score display.
