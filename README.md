@@ -187,8 +187,8 @@ Bluetooth対戦・オンライン対戦のテストは通信をモックした�
 自分の versionCode より新しい版があれば知らせます。
 
 - `docs/version.json` は **Playで公開されてから** 上げます（先に上げない）。
-  現在は本番公開済みのv5.0に合わせて
-  `{"versionCode": 41, "versionName": "5.0"}` です。審査中の
+  現在は本番公開済みのv5.1に合わせて
+  `{"versionCode": 42, "versionName": "5.1"}` です。審査中の
   v5.2（versionCode 43）が公開されたら、その時点で上げます。
 - GitHub Pages はリポジトリの Settings → Pages で
   「Deploy from a branch / main / /docs」を選ぶと有効になります。

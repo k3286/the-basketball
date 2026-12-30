@@ -175,6 +175,6 @@ Same approach as our other apps: at startup the app fetches
 shows a notice if a newer versionCode is available.
 
 - `docs/version.json` is only raised **after** the release is published on
-  Play. It currently matches the production release v5.0:
-  `{"versionCode": 41, "versionName": "5.0"}`. Raise it once v5.2
-  (versionCode 42, in review) is published.
+  Play. It currently matches the production release v5.1:
+  `{"versionCode": 42, "versionName": "5.1"}`. Raise it once v5.2
+  (versionCode 43, in review) is published.
